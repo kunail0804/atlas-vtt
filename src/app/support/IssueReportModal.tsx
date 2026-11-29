@@ -7,6 +7,7 @@ import { formatDiagnostics, type IssueDiagnostics } from './diagnostics';
 import { formatErrors, type LoggedError } from './errorLog';
 import { ISSUE_AREAS, ISSUE_TYPES, type IssueArea, type IssueType } from './issueCategories';
 import { formatReportMarkdown, issueForm, type IssueForm, type IssueReport } from './issueReport';
+import { MAX_ISSUE_URL_LENGTH, newIssueUrl } from './issueUrl';
 import { ATLAS_NATIVE_MODAL_CLASSES } from '../ui/nativeModal';
 import { t } from '../i18n';
 import { showNotice } from '../ui/notice';
@@ -24,7 +25,6 @@ export interface IssueReportModalOptions {
   errors: LoggedError[];
   openExternal: (url: string) => void;
   copyText: (text: string) => Promise<void>;
-  submitReport: (report: IssueReport, requestId: string) => Promise<{ number: number; url: string }>;
 }
 
 const TYPE_LABEL_ID = 'atlas-issue-report-type-label';
@@ -35,14 +35,10 @@ function selectOptions<T extends string>(labels: Record<T, string>): SelectOptio
   return (Object.entries(labels) as [T, string][]).map(([value, label]) => ({ value, label }));
 }
 
-/** Submits a report in Obsidian and keeps the draft until the service confirms creation. */
+/** Writes a report in Obsidian and opens it as a new issue of the fork, filled in, in the browser: nothing is sent from Atlas. */
 export class IssueReportModal extends Modal {
   private type: IssueType;
   private area: IssueArea;
-  private submitting = false;
-  private submission: { body: string; id: string } | undefined;
-  private submitButton: HTMLButtonElement | undefined;
-  private statusEl: HTMLElement | undefined;
   private title = '';
   private description = '';
   private steps = '';
@@ -196,9 +192,6 @@ export class IssueReportModal extends Modal {
   }
 
   private renderActions(): void {
-    // The status sits above the actions so the buttons stay flush with the dialog's bottom edge.
-    this.statusEl = this.contentEl.createEl('p', { cls: 'atlas-issue-report-status' });
-    this.statusEl.setAttribute('role', 'alert');
     const actions = this.contentEl.createDiv({ cls: 'atlas-issue-report-actions' });
     createAtlasButton(actions, {
       text: t('issue.copy'),
@@ -206,7 +199,11 @@ export class IssueReportModal extends Modal {
       size: 'sm',
       onClick: () => runInBackground(this.copyReport(), 'Copying the issue report', t('issue.clipboardFailed')),
     });
-    this.submitButton = createAtlasButton(actions, { text: t('issue.submit'), size: 'sm', onClick: () => { void this.submit(); } });
+    createAtlasButton(actions, {
+      text: t('issue.submit'),
+      size: 'sm',
+      onClick: () => runInBackground(this.openIssue(), 'Opening the issue report', t('issue.clipboardFailed')),
+    });
   }
 
   private applyWording(): void {
@@ -243,41 +240,18 @@ export class IssueReportModal extends Modal {
     showNotice(t('issue.copied'));
   }
 
-  private async submit(): Promise<void> {
-    if (this.submitting) return;
+  /** Opens the fork's new-issue page with the report; one too long for a link goes through the clipboard. */
+  private async openIssue(): Promise<void> {
     const report = this.validate();
     if (!report) return;
-    const body = JSON.stringify(report);
-    if (this.submission?.body !== body) {
-      this.submission = { body, id: crypto.randomUUID() };
+    const url = newIssueUrl(report);
+    if (url.length <= MAX_ISSUE_URL_LENGTH) {
+      this.options.openExternal(url);
+    } else {
+      await this.options.copyText(formatReportMarkdown(report));
+      this.options.openExternal(newIssueUrl(report, { withBody: false }));
+      showNotice(t('issue.pasteReport'), 15_000);
     }
-    this.submitting = true;
-    const controls = [...this.contentEl.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>('input, textarea, [role="combobox"]')];
-    const disabled = controls.map(control => control.disabled);
-    controls.forEach(control => { control.disabled = true; });
-    this.statusEl?.setText('');
-    if (this.submitButton) {
-      this.submitButton.disabled = true;
-      this.submitButton.textContent = t('issue.submitting');
-    }
-    try {
-      const receipt = await this.options.submitReport(report, this.submission.id);
-      this.clearContent();
-      this.setTitle(t('issue.submitted'));
-      this.contentEl.createEl('p', { text: t('issue.submittedAs', { number: String(receipt.number) }) });
-      const actions = this.contentEl.createDiv({ cls: 'atlas-issue-report-actions' });
-      createAtlasButton(actions, { text: t('issue.view'), variant: 'outline', size: 'sm', onClick: () => this.options.openExternal(receipt.url) });
-      createAtlasButton(actions, { text: t('common.close'), size: 'sm', onClick: () => this.close() });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : t('issue.sendFailed');
-      this.statusEl?.setText(t('issue.stillHere', { message }));
-    } finally {
-      this.submitting = false;
-      controls.forEach((control, index) => { control.disabled = disabled[index]!; });
-      if (this.submitButton) {
-        this.submitButton.disabled = false;
-        this.submitButton.textContent = t('issue.submit');
-      }
-    }
+    this.close();
   }
 }

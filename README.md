@@ -6,17 +6,13 @@
 
 A game system agnostic virtual tabletop for tabletop RPGs that runs inside [Obsidian](https://obsidian.md). 
 
-The guides, with screenshots and clips of every feature, are on **[atlas-vtt.dev](https://atlas-vtt.dev)**.
-
-I built Atlas as part of my bachelor's thesis to give the TTRPG community a virtual tabletop that's open source, hackable, and free to use. Every file Atlas creates, every token, every map, every world you build, stays yours and stays local. It follows the same philosophy as Obsidian: your work lives on your machine, in formats you control, with no account and no server in between. Atlas VTT also has an online play service, Atlas Online, to share your maps with players over the internet. Atlas Online requires an account and an internet connection.
+I built Atlas as part of my bachelor's thesis to give the TTRPG community a virtual tabletop that's open source, hackable, and free to use. Every file Atlas creates, every token, every map, every world you build, stays yours and stays local. It follows the same philosophy as Obsidian: your work lives on your machine, in formats you control, with no account and no server in between. This fork (`kunail0804/atlas-vtt`) adds online play through a relay that runs on your own machine: your players join your table from their web browsers.
 
 TTRPG worlds in my opinion are something very personal and players and DMs get attached to them. That attachment deserves better than a subscription and someone else's database. Atlas makes sure your creative output stays yours, just like a sheet of paper would.
 
 Ease of use matters just as much to me. Atlas aims for a minimal, streamlined interface that feels native to Obsidian, with clear controls and simple workflows that keep your attention on the game.
 
 AtlasVTT is desktop only for now
-
-Documentation at: [atlas-vtt.dev](https://atlas-vtt.dev/)
 
 ![Atlas VTT showing a battle map, character tokens, a linked statblock, and the initiative tracker](.github/images/atlas-overview.webp)
 
@@ -41,12 +37,6 @@ Keep scenes, maps, encounters, and characters together in collections. Use folde
 
 ![Atlas VTT collection manager with character tokens, folders, tags, and actions for spawning tokens and linking statblocks](.github/images/collection-manager.webp)
 
-## Atlas Sidebar
-
-[Atlas Sidebar](https://github.com/atlas-vtt/atlas-sidebar) is an optional companion plugin. It turns Obsidian's tabs into a vertical list with pinned tabs, folders, essentials and spaces, and keeps a pin at the top that takes you back to your scene in one click.
-
-[![Atlas Sidebar, vertical tabs for Atlas VTT. The sidebar with the Atlas pin and the open notes beside a world map in Atlas.](.github/images/atlas-sidebar.webp)](https://github.com/atlas-vtt/atlas-sidebar)
-
 ## Install
 
 To run campaigns with this fork (`kunail0804/atlas-vtt`), install the `atlas` launcher and Docker. The
@@ -55,30 +45,9 @@ launcher puts the fork's plugin in your vault. Follow the guide for your system:
 - [Install Atlas VTT on Linux](docs/install/linux.md)
 - [Install Atlas VTT on Windows](docs/install/windows.md)
 
-The steps below install the official plugin from Obsidian's community plugins.
-
-Requires **Obsidian 1.8.7 or newer on desktop**. Atlas VTT is available through Obsidian's community plugins.
-
-1. Open **Settings → Community plugins** and turn off **Restricted mode** if it is enabled.
-2. Select **Browse** and search for **Atlas VTT**.
-3. Select **Install**, then **Enable**.
-
-Check for updates under **Settings → Community plugins**.
-
-New to Atlas? [Start here](https://atlas-vtt.dev/docs/start/install) takes you from installing it to showing your first map to your players.
-
-Want to try upcoming features early? Beta builds are available through BRAT, see [.github/beta-testing.md](.github/beta-testing.md).
-
-In the beta, **Random tables → New table** turns pasted text into a Markdown table in your collection. Copy a table from a PDF, spreadsheet, website or Markdown note, enter its name and review the preview before choosing **Save and roll**.
+**Random tables → New table** turns pasted text into a Markdown table in your collection. Copy a table from a PDF, spreadsheet, website or Markdown note, enter its name and review the preview before choosing **Save and roll**.
 
 The imports stay on your device. The XLSX reader uses the `http://schemas.openxmlformats.org` XML namespace identifiers locally and makes no requests to that address.
-
-<details>
-<summary>Manual installation</summary>
-
-Download `main.js`, `manifest.json`, and `styles.css` from a [GitHub release](https://github.com/ByteMirror/atlas-vtt/releases). Place them in `<your vault>/.obsidian/plugins/atlas-vtt/`, then enable Atlas VTT under **Settings → Community plugins**.
-
-</details>
 
 ## Your first scene
 
@@ -92,11 +61,11 @@ Download `main.js`, `manifest.json`, and `styles.css` from a [GitHub release](ht
 
 Atlas works offline with files in your vault. It has no telemetry or ads, and you need no account to use it. Scenes are saved as `.atlasmap` files, and the rest of your library (tokens, encounters, collection settings, game system presets) as JSON files in the `atlas-vtt` folder, so it syncs with your vault. With Obsidian Sync, turn on "Sync all other types".
 
-If you use an external image URL for a token or map background, or copy an externally hosted image from a note, Atlas downloads that image from the supplied address. To tell you when an update is out, Atlas reads the version number of its newest release from GitHub (`raw.githubusercontent.com`) once when Obsidian starts and then every hour. Nothing about you or your vault is sent, and you can switch this off in **Settings → Atlas VTT → Updates**. Vault images require no network access. When you open the documentation panel, Atlas loads `https://atlas-vtt.dev/docs` in a frame inside the map view; nothing about you or your vault is sent. Signing in to an Atlas account is optional (**Settings → Atlas VTT → Atlas account**): you approve the sign-in at `https://atlas-vtt.dev/device`, and the token is kept in Obsidian's secret storage on this device and sent only to `https://api.atlas-vtt.dev` and, while online play runs, `https://play.atlas-vtt.dev`. When you explicitly submit an issue report, Atlas sends it to `https://srv1871379.hstgr.cloud/atlas/reports`, which creates a public GitHub issue. Online play (closed beta) is off until you turn it on in the command palette's **Experimental features** page. Hosting a table needs an Atlas account, and a running table connects to `https://play.atlas-vtt.dev`, which passes the scene your players may see on to their browsers and keeps none of it. What players need of it as files, sound on the Sound page included, is stored at `https://assets.atlas-vtt.dev` for up to 30 days after you last shared it. Players need no account. See [PRIVACY.md](PRIVACY.md) for details.
+If you use an external image URL for a token or map background, or copy an externally hosted image from a note, Atlas downloads that image from the supplied address. Vault images require no network access. To tell you when an update is out, Atlas reads the tags of the campaign image (`kunail0804/atlas-relay` on Docker Hub) once when Obsidian starts and then every hour. Nothing about you or your vault is sent, and you can switch this off in **Settings → Atlas VTT → Updates**. Compendium sources you download come from the fork's releases on GitHub. **Report an issue** sends nothing: it opens a new issue of the fork, filled in, in your browser, for you to post with your GitHub account. Online play is off until you turn it on in the command palette's **Experimental features** page. It talks to the relay your launcher runs on your machine, over loopback; your players reach that relay through a Cloudflare Tunnel at your campaign's public address, and it stores the files they need on your machine. Players need no account. See [PRIVACY.md](PRIVACY.md) for details.
 
 ## Help and contributing
 
-Found a bug or have an idea? Run the **Report an issue** command inside Obsidian or use **Settings → Atlas VTT → Help and feedback**. Atlas fills in your versions and submits your report directly, without a GitHub account or a second form; see [.github/reporting-issues.md](.github/reporting-issues.md). To contribute code, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Found a bug or have an idea? Run the **Report an issue** command inside Obsidian or use **Settings → Atlas VTT → Help and feedback**. Atlas fills in your versions and opens the report as a new issue of the fork in your browser, for you to post with your GitHub account; see [.github/reporting-issues.md](.github/reporting-issues.md). To contribute code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 <details>
 <summary>Build from source</summary>

@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import type { App } from 'obsidian';
 import { Button } from '../packages/components/primitives/button';
-import { CommunityLink } from './CommunityLink';
 import { PreferenceToggle } from './PreferenceToggle';
 import { ReleaseEntry } from './ReleaseEntry';
 import type { ChangelogOptions } from './types';
@@ -30,7 +29,6 @@ export function ChangelogContent(props: Props): React.JSX.Element {
         {previous.map(release => entry(release, false))}
       </section>}
     </div>
-    <CommunityLink />
     <div className="atlas-changelog-footer">
       <div className="atlas-changelog-preferences">
         <PreferenceToggle label={t('settings.updates.showAfterUpdates')} checked={showOnUpdate} onChange={checked => {

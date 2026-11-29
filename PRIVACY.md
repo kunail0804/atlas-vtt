@@ -1,34 +1,30 @@
 # Privacy and network use
 
-Atlas VTT works offline. Maps, tokens, notes, audio and settings stay in your vault. Atlas connects to the internet only to look for a newer version of itself (which you can switch off) and when you choose to: to sign in to your Atlas account, to host online play, to submit an issue report, to show the documentation, or to load an image from a web address.
+Atlas VTT works offline. Maps, tokens, notes, audio and settings stay in your vault. Atlas connects to the internet only to look for a newer version of itself (which you can switch off) and when you choose to: to download a compendium source, to load an image from a web address, or to open an issue report in your browser. Online play talks to the relay that runs on your own machine.
 
 - No telemetry, no analytics, no ads.
-- You need no account to use Atlas. An Atlas account is optional: only hosting online play needs one.
+- You need no account to use Atlas. Online play signs in to your own relay, not to an outside service.
 - No code is downloaded or executed from the internet, and the plugin does not update itself.
 
 ## Network access
 
-**Update check.** Once when Obsidian starts and then every hour, Atlas reads `manifest.json` from `https://raw.githubusercontent.com/atlas-vtt/atlas-vtt/HEAD/manifest.json`, the file Obsidian itself installs Atlas from, and compares its version number with yours. The request carries nothing about you or your vault; GitHub sees your IP address, as with any web request. Atlas never downloads or installs the update: **Update** opens the plugin's page in Obsidian, where Obsidian installs it. Switch the check off in **Settings → Atlas VTT → Updates → Check for updates**; while it is off, Atlas makes no such request unless you press **Check now**.
+**Update check.** Once when Obsidian starts and then every hour, Atlas reads the list of tags of the campaign image, `kunail0804/atlas-relay` on Docker Hub (`https://hub.docker.com/v2/repositories/kunail0804/atlas-relay/tags`), and compares the newest version it names with yours. The request carries nothing about you or your vault; Docker Hub sees your IP address, as with any web request. Atlas never downloads or installs the update: **Update** copies the launcher's command (`atlas start`) to the clipboard, and starting the campaign again brings the new plugin. **What's new** opens the releases of the fork on GitHub (`https://github.com/kunail0804/atlas-vtt/releases`) in your browser. Switch the check off in **Settings → Atlas VTT → Updates → Check for updates**; while it is off, Atlas makes no such request unless you press **Check now**.
+
+**Compendium sources.** When you download a compendium source, Atlas fetches its file from the fork's releases on GitHub (`https://github.com/kunail0804/atlas-vtt/releases/download/…`) and checks it against the fingerprint it expects before installing anything. GitHub sees your IP address.
 
 If you set a token or map background to an `http://` or `https://` image URL, or copy an image that a note embeds from an external URL, that image is downloaded from the address in question. Images stored in your vault cause no network traffic.
 
-**Documentation.** Only when you open the documentation panel (the command palette's **Documentation**, or the command **Open documentation**) does Atlas load `https://atlas-vtt.dev/docs` in a frame inside the map view, as a browser would show it, with its pages, search, images and clips. The request carries nothing about you or your vault; Cloudflare, which serves the site, sees your IP address, as with any web request. While the panel is open, the site's own [privacy notice](https://atlas-vtt.dev/legal/privacy) applies to what you do there. Closing the panel unloads the page.
-
-**Your Atlas account.** Signing in is optional, and you can do it in **Settings → Atlas VTT → Atlas account** or from online play. Atlas then asks the account service at `https://api.atlas-vtt.dev` for a sign-in code and opens `https://atlas-vtt.dev/device` in your browser, where you approve this device; Atlas asks the service every few seconds until you have. The sign-in token is kept in Obsidian's secret storage on this device (Obsidian 1.11.4 or newer; older versions cannot sign in), never in the plugin's data or in a synced file, and is sent only to `https://api.atlas-vtt.dev` (to ask which account is signed in and to sign out) and, while online play runs, to `https://play.atlas-vtt.dev`. **Sign out** ends the session on the server too; a server that no longer accepts the token makes Atlas forget it. What the account service keeps, and for how long, is in the [Atlas privacy notice](https://atlas-vtt.dev/legal/privacy).
-
-## Online play (closed beta)
+## Online play
 
 Online play lets you host a table that your players join from their web browsers. It is off until you turn on **Online play** in the command palette's **Experimental features** page. While it is off, Atlas makes no connection for it.
 
-**Your account.** To host a table you sign in with your Atlas account, as described under **Your Atlas account** above. While online play is in closed beta, hosting also needs an invite key, which you redeem on the [account page](https://atlas-vtt.dev/account). There you can also export or delete your account. What the account service keeps, and for how long, is in the [Atlas privacy notice](https://atlas-vtt.dev/legal/privacy).
+**Your relay.** The table server is the relay of your campaign, which the launcher runs on your own machine in a Docker container. Atlas talks to it over loopback (`http://127.0.0.1:8787`), which never leaves your machine: signing in, starting a table and uploading the files your players need all go there. The sign-in token is kept in Obsidian's secret storage on this device (Obsidian 1.11.4 or newer; older versions cannot sign in), never in the plugin's data or in a synced file, and is sent only to that relay. The relay keeps the token, its tables and the uploaded files in its own data folder on your machine.
 
-**Running a table.** Nothing is sent until you start a table. While it runs, Atlas connects to the table server at `https://play.atlas-vtt.dev` over an encrypted WebSocket and sends what your players may see: the scene you share as they see it (map, tokens, fog and lighting), images you show them, and what happens at the table, such as dice rolls, chat, loot you hand out, and their characters' sheets, quests and world map. The files your players need (maps, token art, animated maps, handouts and the images you show, the texts and images of their quests and sheets, and, if you use the Sound page, copies of its music and ambience converted on your computer) are uploaded once from your computer to the Atlas Online store at `https://assets.atlas-vtt.dev`, kept at Cloudflare in the EU, and loaded by the players' browsers from there; each copy has a name only your players are given, is deleted 30 days after you last shared it or when you delete your account, and your vault keeps the only lasting copy. Everything else passes through the server, which keeps none of it. For each table it keeps your account number, check values (hashes) of the table's secret, its join code and the players' keys, when the table was made, and a short tag that names no one. A table is deleted when you end it, when you start another, or 24 hours after you leave it. Players need no account: they join with your link, the join code and a name of their choice, which the server holds only while they are connected or waiting to be let in. The [Atlas privacy notice](https://atlas-vtt.dev/legal/privacy) describes the table server in full.
-
-**Sound at a table.** While a table runs with sound switched on, Atlas also sends your players a small description of what plays: which stored copy, how loud, and when, without the names of sounds or moods. Their pages and your Atlas ask the table server for the time now and then so that everyone hears the same moment; the server keeps nothing of it. Players' volume settings stay on their devices. **Send sound to players** on the Sound page switches all of this off on this device.
+**Running a table.** Nothing is sent until you start a table. Your players reach the relay through a Cloudflare Tunnel, at your campaign's public address, and receive what they may see: the scene you share as they see it (map, tokens, fog and lighting), images you show them, and what happens at the table, such as dice rolls, chat, loot you hand out, and their characters' sheets, quests and world map. The files they need (maps, token art, handouts, sounds) are stored by your relay under names only your players are given, and loaded by their browsers from it. Cloudflare carries the players' traffic to your machine and sees their IP addresses, as with any web request. Players need no account: they join with your link, the join code and a name of their choice.
 
 **On this device.** The running table, its log and your players' sheets are kept in `atlas-vtt/.atlas-data/online.json`, a folder sync tools do not carry.
 
-**Error reports and feedback.** **Send error reports** (Settings → Atlas VTT, off by default) sends online play's own errors to `https://play.atlas-vtt.dev`, without the table's code, secret, join code or the players' names. They are kept for 30 days. Feedback you send from the online panel goes there too, with diagnostics only if you include them, and is kept for 180 days.
+**Error reports and feedback.** **Send error reports** (off by default) sends online play's own errors to your relay, without the table's code, secret, join code or the players' names. Feedback you send from the online panel goes there too. The relay writes both to files in its data folder (`feedback.jsonl`, `reports.jsonl`, up to 1 MB each); nothing goes further.
 
 ## Files outside the vault
 
@@ -45,32 +41,18 @@ Atlas VTT converts imported images in background workers so Obsidian stays respo
 ## Issue reports
 
 The **Report an issue** command and **Settings → Atlas VTT → Help and feedback**
-open a form inside Obsidian. **Submit report** sends the filled report over HTTPS
-to the Atlas reporting service. The service
-publishes it as a public GitHub issue and returns a confirmation. No GitHub
-account is required. Nothing is sent merely by opening the form.
+open a form inside Obsidian. Nothing is sent from Atlas. **Open on GitHub** opens
+the fork's new-issue page (`https://github.com/kunail0804/atlas-vtt/issues/new`)
+in your browser, with the report filled in; the issue exists only once you post
+it there, with your GitHub account, and it is then public. A report too long for
+a link is copied to your clipboard for you to paste into that page. **Copy
+report** writes the report to your clipboard without opening anything.
 
 The report includes the text you enter and the Atlas, Obsidian and Electron
 versions, operating system, interface language and active theme. Community
 plugin names/versions and recent Atlas errors are optional. Automated diagnostics
 exclude vault names, file paths, note contents and map data; your own report
-text is published as entered.
-
-Players at an online table can report an issue from **More → Report an issue**
-on the player page. **Submit report** sends the report from their browser over
-HTTPS to the same reporting service, which publishes it the same way. Nothing is
-sent merely by opening the form. The report includes the text the player enters,
-the page's version, the browser and operating system by name only, and the
-interface language; recent page errors are optional. Before it is sent, the
-page takes the table's code, the join code and the player's key and name out of
-the text. It never includes the table, its map, tokens, notes or chat.
-
-The reporting service processes your IP address for abuse prevention. It stores
-a daily keyed address hash for up to 24 hours, not the raw IP. It retains request
-identifiers, report hashes and issue receipts to prevent duplicate submissions;
-it does not retain report bodies separately from GitHub. **Copy report** writes
-the report to your clipboard without sending it. See
-[.github/reporting-issues.md](.github/reporting-issues.md).
+text is posted as entered.
 
 ## Clipboard and local storage
 

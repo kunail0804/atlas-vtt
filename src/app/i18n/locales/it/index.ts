@@ -108,7 +108,6 @@ import { widgets } from './widgets';
 import { account } from './account';
 import { assetGrid } from './assetGrid';
 import { deviceFiles } from './deviceFiles';
-import { docs } from './docs';
 import { fog } from './fog';
 import { initRules } from './initRules';
 import { itemBundle } from './itemBundle';
@@ -117,7 +116,6 @@ import { openings } from './openings';
 import { playerBar } from './playerBar';
 import { rooms } from './rooms';
 import { selection } from './selection';
-import { siteFrame } from './siteFrame';
 import { table } from './table';
 import { tabletDiag } from './tabletDiag';
 import { uvtt } from './uvtt';
@@ -237,7 +235,6 @@ export const it = {
   ...account,
   ...assetGrid,
   ...deviceFiles,
-  ...docs,
   ...fog,
   ...initRules,
   ...itemBundle,
@@ -246,7 +243,6 @@ export const it = {
   ...playerBar,
   ...rooms,
   ...selection,
-  ...siteFrame,
   ...table,
   ...tabletDiag,
   ...uvtt,

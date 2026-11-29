@@ -1,4 +1,4 @@
-import { ATLAS_GITHUB_URL } from '../support/communityLinks';
+import { ATLAS_RELEASES_URL } from '../support/forkLinks';
 import { t } from '../i18n';
 import { showNotice } from '../ui/notice';
 import atlasIconUrl from '../assets/brand/atlas-icon.webp';
@@ -6,10 +6,6 @@ import { createAtlasButton } from '../ui/atlasButton';
 
 /** What updates the fork: `atlas start` pulls the newest image and puts its plugin into the vault. */
 export const UPDATE_COMMAND = 'atlas start';
-
-export function releaseNotesUrl(version: string): string {
-  return `${ATLAS_GITHUB_URL}/releases/tag/${encodeURIComponent(version)}`;
-}
 
 /**
  * Says how the update comes: the campaign started again with the launcher, which pulls the newest
@@ -21,7 +17,7 @@ export function openUpdate(): void {
   showNotice(t('settings.updates.howToUpdate', { command: UPDATE_COMMAND }), 15_000);
 }
 
-/** Says that `version` is out, with Update and What's new; it stays until it is clicked, and `acted` hears that it was. */
+/** Says that `version` is out, with Update and What's new (the fork's releases); it stays until it is clicked, and `acted` hears that it was. */
 export function announceUpdate(version: string, acted: () => void = () => undefined): void {
   const message = createFragment();
   const card = message.createDiv({ cls: 'atlas-vtt-plugin atlas-update-notice' });
@@ -46,6 +42,6 @@ export function announceUpdate(version: string, acted: () => void = () => undefi
   notes.addEventListener('click', () => {
     acted();
     notice.hide();
-    window.open(releaseNotesUrl(version));
+    window.open(ATLAS_RELEASES_URL);
   });
 }

@@ -27,7 +27,6 @@ import { dice } from './dice';
 import { diceLab } from './diceLab';
 import { diceRoll } from './diceRoll';
 import { diceSettings } from './diceSettings';
-import { docs } from './docs';
 import { draw } from './draw';
 import { dungeon } from './dungeon';
 import { dungeonProp } from './dungeonProp';
@@ -93,7 +92,6 @@ import { search } from './search';
 import { selection } from './selection';
 import { senses } from './senses';
 import { settings } from './settings';
-import { siteFrame } from './siteFrame';
 import { snapshots } from './snapshots';
 import { sort } from './sort';
 import { statblock } from './statblock';
@@ -154,7 +152,6 @@ export const de: Translation = {
   ...diceLab,
   ...diceRoll,
   ...diceSettings,
-  ...docs,
   ...draw,
   ...dungeon,
   ...dungeonProp,
@@ -220,7 +217,6 @@ export const de: Translation = {
   ...selection,
   ...senses,
   ...settings,
-  ...siteFrame,
   ...snapshots,
   ...sort,
   ...statblock,
