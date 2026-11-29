@@ -28,7 +28,6 @@ export interface UISlice extends ViewUIState {
   /** `addsCombatants`: opening a token or an encounter there adds it to initiative beside the map. */
   openAssetManager: (tab?: UISlice['assetManagerInitialTab'], addsCombatants?: boolean) => void;
   setHotkeyHelpOpen: (open: boolean) => void;
-  setDocsOpen: (open: boolean) => void;
   closeAssetManager: () => void;
   /** Opens or closes the palette; `page` names the page it opens on. */
   setCommandPaletteOpen: (open: boolean, page?: string) => void;
@@ -73,7 +72,6 @@ export function createInitialUIState(drawTool: DrawToolChoices = DEFAULT_DRAW_TO
   | 'isFloorPositioning'
   | 'isDiceLogOpen'
   | 'isHotkeyHelpOpen'
-  | 'isDocsOpen'
   | 'isAssetManagerOpen'
   | 'assetManagerInitialTab'
   | 'assetManagerAddsCombatants'
@@ -105,7 +103,6 @@ export function createInitialUIState(drawTool: DrawToolChoices = DEFAULT_DRAW_TO
     isFloorPositioning: false,
     isDiceLogOpen: false,
     isHotkeyHelpOpen: false,
-    isDocsOpen: false,
     isAssetManagerOpen: false,
     assetManagerInitialTab: undefined,
     assetManagerAddsCombatants: false,
@@ -147,7 +144,6 @@ export function createUIActions(
   | 'setFloorPositioning'
   | 'setDiceLogOpen'
   | 'setHotkeyHelpOpen'
-  | 'setDocsOpen'
   | 'openAssetManager'
   | 'closeAssetManager'
   | 'setCommandPaletteOpen'
@@ -183,7 +179,6 @@ export function createUIActions(
     setFloorPositioning: (on) => set((draft) => { draft.isFloorPositioning = on; }),
     setDiceLogOpen: (open) => set((draft) => { draft.isDiceLogOpen = open; }),
     setHotkeyHelpOpen: (open) => set((draft) => { draft.isHotkeyHelpOpen = open; }),
-    setDocsOpen: (open) => set((draft) => { draft.isDocsOpen = open; }),
     // The palette, the dice tray and the asset manager open where the toolbar editor's tray sits, or over the map: each ends edit mode.
     openAssetManager: (tab, addsCombatants = false) => set((draft) => {
       draft.isAssetManagerOpen = true;

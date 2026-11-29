@@ -356,7 +356,6 @@ export interface ViewAtlasState extends ViewState {
   setFloorPositioning: UISlice['setFloorPositioning'];
   setDiceLogOpen: UISlice['setDiceLogOpen'];
   setHotkeyHelpOpen: UISlice['setHotkeyHelpOpen'];
-  setDocsOpen: UISlice['setDocsOpen'];
   openAssetManager: UISlice['openAssetManager'];
   closeAssetManager: UISlice['closeAssetManager'];
   setCommandPaletteOpen: UISlice['setCommandPaletteOpen'];

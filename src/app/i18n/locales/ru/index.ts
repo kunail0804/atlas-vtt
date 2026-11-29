@@ -105,7 +105,6 @@ import { uvttFloors } from './uvttFloors';
 import { videoMap } from './videoMap';
 import { account } from './account';
 import { deviceFiles } from './deviceFiles';
-import { docs } from './docs';
 import { draw } from './draw';
 import { experimental } from './experimental';
 import { fog } from './fog';
@@ -117,7 +116,6 @@ import { measure } from './measure';
 import { playerBar } from './playerBar';
 import { rooms } from './rooms';
 import { selection } from './selection';
-import { siteFrame } from './siteFrame';
 import { table } from './table';
 import { tableTv } from './tableTv';
 import { tabletDiag } from './tabletDiag';
@@ -232,7 +230,6 @@ export const ru: Translation = {
   ...videoMap,
   ...account,
   ...deviceFiles,
-  ...docs,
   ...draw,
   ...experimental,
   ...fog,
@@ -244,7 +241,6 @@ export const ru: Translation = {
   ...playerBar,
   ...rooms,
   ...selection,
-  ...siteFrame,
   ...table,
   ...tableTv,
   ...tabletDiag,

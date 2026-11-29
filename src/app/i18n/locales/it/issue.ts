@@ -28,7 +28,6 @@ export const issue = {
   "issue.area.settings": "Impostazioni, comandi e aggiornamenti",
   "issue.area.online": "Gioco online",
   "issue.area.unknown": "Non so / altro",
-  "issue.intro": "Invia la segnalazione direttamente da Atlas. La segnalazione e i dati diagnostici inclusi verranno pubblicati su GitHub. Non serve un account GitHub.",
   "issue.typeLabel": "Tipo di problema",
   "issue.areaLabel": "Area",
   "issue.titleLabel": "Titolo",
@@ -44,13 +43,6 @@ export const issue = {
   "issue.environment": "Dettagli dell’ambiente che verranno inclusi",
   "issue.copy": "Copia segnalazione",
   "issue.clipboardFailed": "Impossibile accedere agli appunti.",
-  "issue.submit": "Invia segnalazione",
   "issue.missing": "Aggiungi prima un titolo e una descrizione.",
   "issue.copied": "Segnalazione copiata. Incollala in una nuova issue su GitHub.",
-  "issue.submitting": "Invio…",
-  "issue.submitted": "Segnalazione inviata",
-  "issue.submittedAs": "Segnalazione inviata come #{number}. Grazie per il tuo aiuto nel migliorare Atlas.",
-  "issue.view": "Visualizza issue",
-  "issue.sendFailed": "Impossibile inviare la segnalazione.",
-  "issue.stillHere": "{message} La tua segnalazione è ancora qui. Riprova oppure copiala per salvarla."
 } satisfies Translation;
