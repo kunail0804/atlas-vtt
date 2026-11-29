@@ -55,6 +55,15 @@ export function showDoorMenu(store: ViewAtlasStore, wallId: string, screenX: num
 }
 
 /** The wall tool's context menu: a light under the pointer, else the wall selection. */
+/** Whether `showWallMenu` opens a menu at a world point: on a light, on a wall or its end, and anywhere while walls are selected. */
+export function wallMenuAt(context: LightingMenuContext, worldX: number, worldY: number): boolean {
+  const { walls, wallRenderer } = context;
+  return context.lightAt(worldX, worldY) !== null
+    || wallRenderer.hitTestVertices(worldX, worldY) !== null
+    || wallRenderer.hitTestWalls(worldX, worldY) !== null
+    || walls.hasSelection();
+}
+
 export function showWallMenu(context: LightingMenuContext, worldX: number, worldY: number, screenX: number, screenY: number): void {
   const { walls, wallRenderer, store } = context;
   const lightId = context.lightAt(worldX, worldY);
@@ -81,8 +90,8 @@ export function showWallMenu(context: LightingMenuContext, worldX: number, world
 
   if (segment?.type === 'solid') {
     entries.push(
-      { type: 'item', label: t('wall.placeDoor'), icon: 'door-open', onClick: () => context.doors.start(segment.id, 'door', at) },
-      { type: 'item', label: t('wall.placeSecretDoor'), icon: 'lock', onClick: () => context.doors.start(segment.id, 'secret-door', at) },
+      { type: 'item', label: t('wall.placeDoor'), icon: 'door-open', onClick: () => context.doors.place(segment.id, 'door', at) },
+      { type: 'item', label: t('wall.placeSecretDoor'), icon: 'lock', onClick: () => context.doors.place(segment.id, 'secret-door', at) },
     );
   }
 
