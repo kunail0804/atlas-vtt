@@ -26,7 +26,7 @@ export const TEXT = {
     documents: 'Documents du personnage',
     otherSource: 'Autres pages',
     backToSheet: '← Retour à la fiche',
-    missing: (name: string): string => `« ${name} » n'est pas dans le compendium de la campagne.`,
+    missing: (name: string): string => `« ${name} » n'est pas dans le compendium du monde.`,
     loading: 'La page arrive…',
     back: '← Toutes les pages',
     edit: 'Modifier',

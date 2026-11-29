@@ -1,4 +1,4 @@
-import { ATLAS_DISCORD_URL, ATLAS_GITHUB_URL } from '../support/communityLinks';
+import { ATLAS_REPOSITORY_URL } from '../support/forkLinks';
 import type { IssueReporter } from '../support/IssueReporter';
 import type { AtlasSettingSection } from './settingSections';
 import { t } from '../i18n';
@@ -25,19 +25,11 @@ export function supportSettingsSection(reporter: IssueReporter): AtlasSettingSec
         },
       },
       {
-        name: t('settings.support.discord'),
-        desc: t('settings.support.discordDesc'),
-        aliases: ['discord', 'community', 'chat', 'help'],
-        render: setting => {
-          addSettingButton(setting, { text: t('settings.support.joinDiscord'), onClick: () => { window.open(ATLAS_DISCORD_URL); } });
-        },
-      },
-      {
         name: 'GitHub',
         desc: t('settings.support.githubDesc'),
         aliases: ['github', 'source code', 'repository', 'releases'],
         render: setting => {
-          addSettingButton(setting, { text: t('settings.support.openGithub'), onClick: () => { window.open(ATLAS_GITHUB_URL); } });
+          addSettingButton(setting, { text: t('settings.support.openGithub'), onClick: () => { window.open(ATLAS_REPOSITORY_URL); } });
         },
       },
     ],

@@ -47,7 +47,7 @@ body.theme-light {
  *  Courier Prime, Copyright 2015 The Courier Prime Project Authors
  *  (https://github.com/quoteunquoteapps/CourierPrime), licensed under the SIL Open Font License, Version 1.1.
  *  Licence text: https://openfontlicense.org
- *  Credits: https://github.com/atlas-vtt/atlas-vtt/blob/main/THIRD_PARTY_NOTICES.md
+ *  Credits: https://github.com/kunail0804/atlas-vtt/blob/main/THIRD_PARTY_NOTICES.md
  */
 
 // Atlas' display face: the 3D dice panel's numbers (dice-roll.scss), the dashboard's wordmark
@@ -170,8 +170,6 @@ body.theme-light {
   @import '../src/app/react/components/dice-log/dice-roll-log.scss';
   @import '../src/app/react/components/dice/rolled-dice.scss';
   @import '../src/app/react/components/loot/loot-roller.scss';
-  @import '../src/app/react/components/siteFrame/site-frame.scss';
-  @import '../src/app/react/components/documentation/docs-panel.scss';
   @import '../src/app/pixi/lighting/light-panel.scss';
   @import '../src/app/pixi/lighting/light-popover.scss';
   @import '../src/app/react/components/loot/loot-source-tree.scss';

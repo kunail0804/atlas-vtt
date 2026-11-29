@@ -20,8 +20,6 @@ import { compendium } from './compendium';
 import { quest } from './quest';
 import { dashboard } from './dashboard';
 import { dice } from './dice';
-import { docs } from './docs';
-import { siteFrame } from './siteFrame';
 import { itemBundle } from './itemBundle';
 import { itemReview } from './itemReview';
 import { account } from './account';
@@ -149,8 +147,6 @@ export const en = {
   ...quest,
   ...dashboard,
   ...dice,
-  ...docs,
-  ...siteFrame,
   ...diceLab,
   ...diceRoll,
   ...diceSettings,

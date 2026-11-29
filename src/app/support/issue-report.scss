@@ -70,14 +70,6 @@
     }
   }
 
-  .atlas-issue-report-status {
-    margin: $spacing-l 0 0;
-    color: var(--text-error);
-    font-size: $font-ui-small;
-
-    &:empty { display: none; }
-  }
-
   .atlas-issue-report-actions {
     display: flex;
     justify-content: flex-end;
