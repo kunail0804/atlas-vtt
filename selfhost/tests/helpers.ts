@@ -137,7 +137,7 @@ export async function until(check: () => boolean, what: string, ms = 5_000): Pro
  * Puts `bytes` into the test relay's asset store as the GM's Atlas does (salt, offer, upload in one
  * body) and gives the reference players are sent: the page then fetches it from the relay by its id.
  */
-export async function storeAsset(test: TestRelay, bytes: Uint8Array, mime: string, kind: 'image' | 'text' = 'image'): Promise<AssetRef> {
+export async function storeAsset(test: TestRelay, bytes: Uint8Array, mime: string, kind: 'image' | 'text' | 'audio' = 'image'): Promise<AssetRef> {
   const tokenResponse = await fetch(`${test.gmOrigin}/auth/device/token`, { method: 'POST' });
   const { access_token: token } = (await tokenResponse.json()) as { access_token: string };
   const authorization = `Bearer ${token}`;

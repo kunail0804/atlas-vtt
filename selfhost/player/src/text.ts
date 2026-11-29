@@ -26,7 +26,7 @@ export const TEXT = {
     documents: 'Documents du personnage',
     otherSource: 'Autres pages',
     backToSheet: '← Retour à la fiche',
-    missing: (name: string): string => `« ${name} » n'est pas dans le compendium de la campagne.`,
+    missing: (name: string): string => `« ${name} » n'est pas dans le compendium du monde.`,
     loading: 'La page arrive…',
     back: '← Toutes les pages',
     edit: 'Modifier',
@@ -172,6 +172,17 @@ export const TEXT = {
       gone: 'Ce dessin n\'existe plus.',
       busy: 'La carte du MJ ne peut pas prendre de dessin pour l\'instant.',
     } satisfies Record<DrawRefusal, string>,
+  },
+  sound: {
+    menu: 'Son',
+    prompt: 'La table joue de la musique ou une ambiance. Ton navigateur attend ton accord pour la faire entendre.',
+    enable: 'Activer le son',
+    later: 'Plus tard',
+    music: 'Musique',
+    ambience: 'Ambiance',
+    dice: 'Dés',
+    mute: 'Couper le son',
+    states: { off: 'Son coupé sur cet appareil.', 'needs-tap': 'Le son attend ton accord.', joining: 'Le son démarre…', playing: 'Tu entends la table.' },
   },
   seat: {
     /** The code of their own the GM made for a player of the campaign: with it they take their seat from any device. */

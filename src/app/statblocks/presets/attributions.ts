@@ -54,7 +54,7 @@ export const CAIRN_SOURCE: TemplateSource = {
 /**
  * The notice the DRAW STEEL Creator License requires, naming only the Draw
  * Steel parts of Atlas as the product. It must stand whole wherever it is
- * shown (the app, README.md, atlas-vtt.dev), so it is all `attribution`: its
+ * shown (the app, README.md), so it is all `attribution`: its
  * non-affiliation line is part of it, and no `trademarkNotice` repeats it.
  */
 export const DRAW_STEEL_NOTICE = 'The Draw Steel statblock template and system preset in Atlas VTT are an independent product published under the DRAW STEEL Creator License and are not affiliated with MCDM Productions, LLC. DRAW STEEL © 2026 MCDM Productions, LLC.';

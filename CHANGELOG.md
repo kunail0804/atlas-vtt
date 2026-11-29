@@ -41,8 +41,6 @@
 
 Thanks to my Patreon supporters Aaron, Aaron W Scott, Aiden Hatcher, Andrew, Anna B. Meyer, basilisk, Bradley Bell, Carl Corneil, Chris Del Gigante, Daniel Mensinga, Daria Ambrose, Deus Ex Minima, Dewwww, Dom Bosco, Eskil Bolsøy, George Young, Giodude, Hannes Pingel, Ionazh, Jake kulig, Josh Zindler, Joshua Herrin, Kevin Hait, Krangal, LittleBlueShyGuy, Markus Baumann, Michael Breuer, MrEhm, Nick, Pau Benazet Montobbio, SamDark, Scaradeus, ShonkyMapCo, Tim, Tim Roddick-Hull, Tobias Redlich, Voider Elf, Xethgnur, z-lf and Zack Samuels. You mean everything to me :heart:
 
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
-
 ## 0.18.0 — Initiative, dice and seven languages
 
 2026-11-21
@@ -125,8 +123,6 @@ Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 Thanks to my Patreon supporters Aaron, Aaron W Scott, Aiden Hatcher, Andrew, Anna B. Meyer, basilisk, Bradley Bell, Carl Corneil, Chris Del Gigante, Daniel Mensinga, Daria Ambrose, Deus Ex Minima, Dewwww, Dom Bosco, Eskil Bolsøy, George Young, Giodude, Hannes Pingel, Ionazh, Jake kulig, Josh Zindler, Joshua Herrin, Kevin Hait, Krangal, LittleBlueShyGuy, Markus Baumann, Michael Breuer, MrEhm, Nick, Pau Benazet Montobbio, SamDark, Scaradeus, ShonkyMapCo, Tim, Tim Roddick-Hull, Tobias Redlich, Voider Elf, Xethgnur, z-lf and Zack Samuels. You mean everything to me :heart:
 
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
-
 ## 0.17.0 — Documentation and the dice tray
 
 2026-11-18
@@ -180,8 +176,6 @@ Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 
 Thanks to my Patreon supporters Aaron, Aaron W Scott, Aiden Hatcher, Andrew, Anna B. Meyer, basilisk, Bradley Bell, Carl Corneil, Chris Del Gigante, Daniel Mensinga, Daria Ambrose, Deus Ex Minima, Dewwww, Dom Bosco, Eskil Bolsøy, George Young, Giodude, Hannes Pingel, Ionazh, Jake kulig, Josh Zindler, Joshua Herrin, Kevin Hait, Krangal, LittleBlueShyGuy, Markus Baumann, Michael Breuer, MrEhm, Nick, Pau Benazet Montobbio, SamDark, Scaradeus, ShonkyMapCo, Silo Slate, Tim, Tim Roddick-Hull, Tobias Redlich, Voider Elf, Xethgnur, z-lf and Zack Samuels. You mean everything to me :heart:
-
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 ## 0.16.0 — Draw, Text and Fog tools
 
@@ -250,8 +244,6 @@ Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 
 Thanks to my Patreon supporters Aaron, Aaron W Scott, Aiden Hatcher, Andrew, Anna B. Meyer, basilisk, Bradley Bell, Carl Corneil, Chris Del Gigante, Daniel Mensinga, Daria Ambrose, Deus Ex Minima, Dewwww, Eskil Bolsøy, George Young, Giodude, Hannes Pingel, Ionazh, Josh Zindler, Joshua Herrin, Kevin Hait, Krangal, LittleBlueShyGuy, Markus Baumann, Michael Breuer, MrEhm, Nick, Pau Benazet Montobbio, SamDark, Scaradeus, ShonkyMapCo, Silo Slate, Tim, Tim Roddick-Hull, Voider Elf, Xethgnur, z-lf and Zack Samuels. You mean everything to me :heart:
-
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 ## 0.15.0 — Measure tool, spell effects and movement
 
@@ -347,8 +339,6 @@ Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 Thanks to my Patreon supporters Aaron, Aaron W Scott, Aiden Hatcher, Andrew, Anna B. Meyer, basilisk, Bradley Bell, Carl Corneil, Chris Del Gigante, Daniel Mensinga, Daria Ambrose, Deus Ex Minima, Dewwww, Eskil Bolsøy, George Young, Giodude, Hannes Pingel, Ionazh, Josh Zindler, Joshua Herrin, Kevin Hait, Krangal, LittleBlueShyGuy, Markus Baumann, Michael Breuer, MrEhm, Nick, Pau Benazet Montobbio, SamDark, Scaradeus, ShonkyMapCo, Silo Slate, Tim, Tim Roddick-Hull, Voider Elf, Xethgnur, z-lf and Zack Samuels. You mean everything to me :heart:
 
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
-
 ## 0.14.0 — Rooms, pin names and a tidier lighting tool
 
 2026-11-10
@@ -391,8 +381,6 @@ Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 Thanks to my Patreon supporters Aaron, Aaron W Scott, Aiden Hatcher, Andrew, Anna B. Meyer, basilisk, Bradley Bell, Carl Corneil, Chris Del Gigante, Daria Ambrose, Deus Ex Minima, Dewwww, Eskil Bolsøy, George Young, Giodude, Hannes Pingel, Ionazh, Joshua Herrin, Kevin Hait, Krangal, LittleBlueShyGuy, Markus Baumann, Michael Breuer, Nick, Pau Benazet Montobbio, Pavel Zinoviev, SamDark, Scaradeus, ShonkyMapCo, Silo Slate, Tim, Voider Elf, Xethgnur, z-lf and Zack Samuels. You mean everything to me :heart:
 
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
-
 ## 0.13.1 — Scene tab dragging, TrueScale staging and sound sync
 
 2026-11-06
@@ -412,8 +400,6 @@ Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 
 Thanks to my Patreon supporters Aaron, Aaron W Scott, Aiden Hatcher, Andrew, Anna B. Meyer, basilisk, Bradley Bell, Carl Corneil, Chris Del Gigante, Daria Ambrose, Deus Ex Minima, Dewwww, George Young, Giodude, Hannes Pingel, Ionazh, Kevin Hait, Krangal, LittleBlueShyGuy, Markus Baumann, Michael Breuer, Pau Benazet Montobbio, Pavel Zinoviev, SamDark, Scaradeus, ShonkyMapCo, Silo Slate, Tim, Voider Elf, Xethgnur, z-lf and Zack Samuels. You mean everything to me :heart:
-
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 ## 0.13.0 — Sound and fog edges
 
@@ -465,8 +451,6 @@ Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 Thanks to my Patreon supporters Aaron, Aaron W Scott, Andrew, Anna B. Meyer, basilisk, Bradley Bell, Carl Corneil, Chris Del Gigante, Daria Ambrose, Deus Ex Minima, Dewwww, George Young, Giodude, Hannes Pingel, Ionazh, Kevin Hait, Krangal, Markus Baumann, Michael Breuer, Pau Benazet Montobbio, Pavel Zinoviev, SamDark, Scaradeus, ShonkyMapCo, Silo Slate, Tim, Voider Elf, Xethgnur, z-lf and Zack Samuels. You mean everything to me :heart:
 
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
-
 ## 0.12.1 — TrueScale fixes, levels and multi-token actions
 
 2026-11-02
@@ -493,8 +477,6 @@ Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 
 Thanks to my Patreon supporters Aaron, Aaron W Scott, Andrew, Anna B. Meyer, Bradley Bell, Carl Corneil, Chris Del Gigante, Daria Ambrose, Deus Ex Minima, Dewwww, George Young, Giodude, Hannes Pingel, Ionazh, Kevin Hait, Krangal, Markus Baumann, Michael Breuer, Pau Benazet Montobbio, Pavel Zinoviev, SamDark, Scaradeus, ShonkyMapCo, Silo Slate, Tim, Voider Elf, Xethgnur, z-lf and Zack Samuels. You mean everything to me :heart:
-
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 ## 0.12.0 — TrueScale and the player window bar
 
@@ -586,8 +568,6 @@ Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 Thanks to my Patreon supporters Aaron, Andrew, Bradley Bell, Carl Corneil, Chris Del Gigante, Daria Ambrose, Deus Ex Minima, Dewwww, George Young, Giodude, Hannes Pingel, Ionazh, Kevin Hait, Krangal, Markus Baumann, Michael Breuer, Pavel Zinoviev, s g, SamDark, Scaradeus, ShonkyMapCo, Silo Slate, Tim, Voider Elf, Xethgnur and Zack Samuels. You mean everything to me :heart:
 
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
-
 ## 0.10.2 — Token numbers, dark maps and the main window
 
 2026-10-28
@@ -654,8 +634,6 @@ Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 Thanks to my Patreon supporters Aaron, Andrew, Bradley Bell, Carl Corneil, Daria Ambrose, Deus Ex Minima, Dewwww, Giodude, Ionazh, Kevin Hait, Michael Breuer, Pavel Zinoviev, s g, SamDark, Scaradeus, Silo Slate, Tim, Xethgnur and Zack Samuels. You mean everything to me :heart:
 
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
-
 ## 0.9.1 — Dynamic lighting for everyone and a richer player sheet online
 
 2026-10-22
@@ -692,8 +670,6 @@ Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 Thanks to my Patreon supporters @ekorngutt  , @theandrew93, @giodude  , @imhkr , @ionazh  , @menacingspade  , @m0eb1us  , @.orlon  , @.samdark  , @scaradeus  , @sero_sen  , @xethgnur  , @_zlf__21340  and @zookus  . You mean everything to me :heart:
 
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
-
 ## 0.9.0 — Encounter builder, recovery actions and a new initiative tracker
 
 2026-10-20
@@ -727,11 +703,9 @@ Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 - New Abilities tab which allows players to input their character's abilities
 - Let players move only on their turn
 - Atlas Dice Chrome Extension - Rolls on DnDBeyond or for Daggerheart on Demiplane  
-  sync with Atlas Online: https://github.com/atlas-vtt/atlas-dice
+  sync with Atlas Online
 
 Thanks to my Patreon supporters @ekorngutt  , @theandrew93, @giodude  , @imhkr , @ionazh  , @menacingspade  , @m0eb1us  , @.orlon  , @.samdark  , @scaradeus  , @sero_sen  , @xethgnur  , @_zlf__21340  and @zookus  . You mean everything to me :heart:
-
-Help me develop Atlas: https://www.patreon.com/cw/atlas_vtt
 
 ## 0.8.0 — Online play and native statblocks
 

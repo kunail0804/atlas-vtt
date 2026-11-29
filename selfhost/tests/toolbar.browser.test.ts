@@ -82,7 +82,7 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('the player toolbar
     // Chat and book stand open together.
     await page.click('.atlas-bottom-toolbar-row__start button');
     await page.waitForSelector('.atlas-online-log');
-    await page.click('.atlas-bottom-toolbar-row__end button');
+    await page.click('.player-book button');
     await page.waitForSelector('.book:not([hidden])');
     expect(await page.locator('.atlas-online-log').count()).toBe(1);
     await shot('chat-and-book');
@@ -92,7 +92,7 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('the player toolbar
     await page.locator('.player-toolbar .atlas-tool-group .atlas-dropdown-trigger').first().click();
     expect(await page.locator('.atlas-online-log').count()).toBe(1);
     await page.click('.atlas-bottom-toolbar-row__start button');
-    await page.click('.atlas-bottom-toolbar-row__end button');
+    await page.click('.player-book button');
 
     // The GM takes what the player's Draw tool asks for and sends the map's drawings to all, telling the
     // player which are theirs (`draw-mine`), as the plugin's PlayerDrawings does; its rules are its own tests'.

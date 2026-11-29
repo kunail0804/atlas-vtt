@@ -83,8 +83,8 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('the compendium pag
     share.playerJoined(anaId);
 
     // No character, but shared pages: the book opens on them.
-    await page.waitForSelector('.atlas-bottom-toolbar-row__end button', { timeout: 5_000 });
-    await page.click('.atlas-bottom-toolbar-row__end button');
+    await page.waitForSelector('.player-book button', { timeout: 5_000 });
+    await page.click('.player-book button');
     await page.click('.book-tab[data-tab="compendium"]');
     await page.waitForSelector('.cpd-entry');
     // By book, then by kind, each a folder the player closes and opens.
@@ -137,7 +137,7 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('the compendium pag
     await until(() => gm.joined.length === 2, 'seated again', 10_000);
     expect(gm.joined[1]?.id).toBe(anaId);
     share.playerJoined(anaId);
-    await page.click('.atlas-bottom-toolbar-row__end button');
+    await page.click('.player-book button');
     await page.click('.book-tab[data-tab="compendium"]');
     await page.waitForSelector('.cpd-entry');
     expect(await page.locator('.cpd-entry').allTextContents()).toEqual(['Goblin']);

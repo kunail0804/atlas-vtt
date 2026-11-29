@@ -85,7 +85,6 @@ import { deviceFiles } from './deviceFiles';
 import { diceLab } from './diceLab';
 import { diceRoll } from './diceRoll';
 import { diceSettings } from './diceSettings';
-import { docs } from './docs';
 import { draw } from './draw';
 import { dungeon } from './dungeon';
 import { dungeonProp } from './dungeonProp';
@@ -109,7 +108,6 @@ import { rest } from './rest';
 import { rooms } from './rooms';
 import { selection } from './selection';
 import { senses } from './senses';
-import { siteFrame } from './siteFrame';
 import { statblockEditor } from './statblockEditor';
 import { table } from './table';
 import { tableTv } from './tableTv';
@@ -213,7 +211,6 @@ export const zh: Translation = {
   ...diceLab,
   ...diceRoll,
   ...diceSettings,
-  ...docs,
   ...draw,
   ...dungeon,
   ...dungeonProp,
@@ -237,7 +234,6 @@ export const zh: Translation = {
   ...rooms,
   ...selection,
   ...senses,
-  ...siteFrame,
   ...statblockEditor,
   ...table,
   ...tableTv,
