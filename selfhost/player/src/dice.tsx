@@ -6,6 +6,7 @@ import { diceSceneToShow } from '../../../src/app/dice3d/rollPresentation.ts';
 import { DiceRollStack } from '../../../src/app/react/components/dice3d/DiceRollStack.tsx';
 import { closeRoll, dismissRoll, pushRoll, type StackedRoll } from '../../../src/app/react/components/dice3d/rollStackState.ts';
 import type { DiceRollResult } from '../../../src/app/types/diceTypes.ts';
+import { setDiceVolume } from '../../../src/app/dice3d/audio/diceSamples.ts';
 
 /** A roll as the plugin's dice take it: the inverse of `sharedRoll` in RollShare.ts. */
 export function resultOf(roll: SharedRoll): DiceRollResult {
@@ -41,6 +42,8 @@ function DiceArea({ subscribe }: { readonly subscribe: (listener: Listener) => (
 export class DiceView {
   private readonly listeners = new Set<Listener>();
   private readonly nameOf: (who: string) => string | null;
+  /** At volume 0 a roll is thrown silent, as the GM's display does: nothing is decoded or scheduled for it. */
+  private silent = false;
 
   constructor(host: HTMLElement, nameOf: (who: string) => string | null) {
     this.nameOf = nameOf;
@@ -54,11 +57,17 @@ export class DiceView {
     createRoot(area).render(<DiceArea subscribe={subscribe} />);
   }
 
+  /** This device's dice volume, 0 to 1: rolls in flight take it at once. */
+  setVolume(volume: number): void {
+    this.silent = volume <= 0;
+    setDiceVolume(volume);
+  }
+
   roll(message: RollMessage): void {
     const result = resultOf(message.result);
     const scene = diceSceneToShow(result, 'full');
     if (scene === null) return;
-    const roll: StackedRoll = { result, sourcePresentation: { name: this.nameOf(message.who), avatar: null }, scene, style: throwStyle('full') };
+    const roll: StackedRoll = { result, sourcePresentation: { name: this.nameOf(message.who), avatar: null }, scene, style: throwStyle('full'), ...(this.silent && { muted: true as const }) };
     for (const listener of this.listeners) listener(roll);
   }
 }

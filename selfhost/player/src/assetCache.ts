@@ -1,5 +1,5 @@
 /**
- * Assets the page already downloaded, kept in the browser between visits: images and quest texts,
+ * Assets the page already downloaded, kept in the browser between visits: images, sounds and quest texts,
  * which are named by the SHA-256 of their bytes and so never change under their name. Nothing of the
  * table's state goes here (positions, fog, explored memory, books, sheets): those change, and the GM
  * sends them on every visit.

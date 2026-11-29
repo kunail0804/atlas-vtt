@@ -119,9 +119,17 @@ export class SoundRefs {
     return made;
   }
 
-  /** What the store said may have changed: what is not kept is asked for anew. */
+  /**
+   * What the store said may have changed: what is not kept is asked for anew. A store that turned out not to
+   * take segments refused the sounds handed in them: those are made again whole (a relay without segments).
+   */
   forgetRefused(): void {
-    for (const [key, ref] of this.refs) if (ref === null) this.refs.delete(key);
+    const whole = this.ports.segmentsTaken?.() === false;
+    for (const [key, ref] of this.refs) {
+      if (ref !== null && !(whole && ref.segments === true)) continue;
+      this.refs.delete(key);
+      this.handedKeys.delete(key);
+    }
   }
 
   private hashOf(key: string): Promise<{ readonly hash: string; readonly size: number }> {

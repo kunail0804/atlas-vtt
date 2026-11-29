@@ -30,8 +30,11 @@ import { createStage } from './stage.ts';
 import { TokenLayer } from './tokenLayer.ts';
 import { StatusLine, askToJoin, closeText } from './ui.ts';
 import { DrawTools, askText } from './drawTools.ts';
-import { mountToolbar, type ToolbarState } from './toolbar.tsx';
+import { mountToolbar, type SoundShown, type ToolbarState } from './toolbar.tsx';
 import { ToolSettingsStore } from './toolSettings.ts';
+import { SoundSettingsStore, diceVolume } from './soundSettings.ts';
+import { PlayerSound } from './tableSound.ts';
+import { SoundPrompt } from './soundPrompt.ts';
 import { parseYourCode } from '../../../src/app/online/protocol/seat.ts';
 import { shownJoinCode } from '../../../src/app/online/protocol/identity.ts';
 
@@ -123,6 +126,26 @@ async function main(): Promise<void> {
   });
   const log = new LogPanel(logHost, send, () => scene.sceneId, assets, viewer, reader, () => notices.show(TEXT.rolls.noScene));
   dice = new DiceView(app, (who) => log.nameOf(who));
+  // The table's sound, at this device's own levels: nothing plays before the player lets it.
+  const soundSettings = new SoundSettingsStore();
+  const soundListeners = new Set<() => void>();
+  let soundShown: SoundShown = { enabled: false, standing: 'off' };
+  const prompt = new SoundPrompt(app, () => sound.enable(), () => sound.dismiss());
+  const sound = new PlayerSound({
+    settings: soundSettings,
+    assets,
+    sendTime: (t1) => connection?.sendTime(t1) ?? false,
+    report: (state) => send(state),
+    onPrompt: (show) => prompt.show(show),
+    onChange: () => {
+      if (soundShown.enabled === sound.enabled && soundShown.standing === sound.standing) return;
+      soundShown = { enabled: sound.enabled, standing: sound.standing };
+      for (const listener of [...soundListeners]) listener();
+    },
+  });
+  const followDiceVolume = (): void => dice?.setVolume(diceVolume(soundSettings.get()));
+  soundSettings.subscribe(followDiceVolume);
+  followDiceVolume();
   // The cell the GM's named sizes are shares of, while the GM lets players draw (`rules.draw`).
   let drawCell: number | null = null;
   const drawTools = new DrawTools(stage.viewport, stage.annotations, annotations, {
@@ -143,6 +166,15 @@ async function main(): Promise<void> {
       rollPreset: (preset, advantage) => rollAs(designedFormula(preset), { advantage, preset: preset.id }),
       toggleChat: () => log.toggle(),
       toggleBook: () => book.toggle(),
+      sound: {
+        settings: soundSettings,
+        enable: () => sound.enable(),
+        shown: () => soundShown,
+        subscribe: (listener) => {
+          soundListeners.add(listener);
+          return () => void soundListeners.delete(listener);
+        },
+      },
     });
     bar.update(toolbarState);
   };
@@ -150,7 +182,7 @@ async function main(): Promise<void> {
   const inbox = new GameInbox((message: GmMessage) => {
     if (message.t === 'roll') dice?.roll(message);
     if (message.t === 'roll-refused') return notices.show(TEXT.rolls.refused[message.reason]);
-    if (assets.receive(message) || log.receive(message)) return;
+    if (assets.receive(message) || log.receive(message) || sound.receive(message)) return;
     if (message.t === 'marks') return marks.receive(message);
     if (message.t === 'draw-mine') return message.scene === scene.sceneId ? annotations.showMine(message) : undefined;
     if (message.t === 'draw-refused') return message.scene === scene.sceneId ? notices.show(TEXT.draw.refused[message.reason]) : undefined;
@@ -190,12 +222,16 @@ async function main(): Promise<void> {
         showToolbar();
         // Who this player is, from one table to the next: the pages the GM shares with them follow.
         send({ t: 'identify', key: deviceKey() });
+        sound.linked();
         return refresh();
       case 'gm':
         gmOnline = event.online;
         log.setCanSend(gmOnline);
         // A GM's Atlas that came back knows no one at the table yet.
-        if (gmOnline) send({ t: 'identify', key: deviceKey() });
+        if (gmOnline) {
+          send({ t: 'identify', key: deviceKey() });
+          sound.linked();
+        }
         return refresh();
       case 'game': {
         // A player of the campaign is told their own code once, when the GM makes it: long enough to note it.
@@ -203,7 +239,10 @@ async function main(): Promise<void> {
         if (own !== null) return own.first ? notices.show(TEXT.seat.yourCode(shownJoinCode(own.code)), YOUR_CODE_MS) : undefined;
         return inbox.receive(event.body);
       }
+      case 'time':
+        return sound.heardTime(event.t1, event.t2);
       case 'closed':
+        sound.linkLost();
         if (!event.final) return status.show(`${closeText(event.code)} Reconnexion…`, 'warn');
         status.show(null);
         void askToJoin(app, closeText(event.code)).then((again) => {

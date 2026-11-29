@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } 
 import { createRoot } from 'react-dom/client';
 import {
   BookOpen, Circle, CircleX, Dices, DoorClosed, DoorOpen, Eraser, Flame, Flashlight, Footprints, Gem, Hand, KeyRound, Lock, MessageSquare, Package, Pencil, Ruler,
-  Skull, Stamp, Swords, Trash2, Triangle, TriangleAlert, Type,
+  Skull, Stamp, Swords, Trash2, Triangle, TriangleAlert, Type, Volume2, VolumeX,
 } from 'lucide-react';
 import type { AdvantageSide, SharedRollDice } from '../../../src/app/online/protocol/dice.ts';
 import { rollsSetDice } from '../../../src/app/tools/diceAdvantage.ts';
@@ -27,6 +27,23 @@ import { emptyTrayMemory, type DiceTrayMemory } from '../../../src/app/tools/dic
 import { LASER_COLOR_HINT, LASER_COLOR_SWATCHES, LASER_SIZE_MAX, LASER_SIZE_MIN } from '../../../src/app/tools/laserPointerSettings.ts';
 import { TEXT } from './text.ts';
 import type { PlayerTool, ToolSettingsStore } from './toolSettings.ts';
+import type { SharedSoundLifecycle } from '../../../src/app/online/protocol/sound.ts';
+import { SOUND_CHANNELS, type SoundSettingsStore } from './soundSettings.ts';
+
+/** How the table's sound stands on this page, for the sound menu. */
+export interface SoundShown {
+  readonly enabled: boolean;
+  readonly standing: SharedSoundLifecycle;
+}
+
+/** What the sound menu asks of the page. */
+export interface SoundHost {
+  readonly settings: SoundSettingsStore;
+  /** Inside the player's gesture: lets the browser play. */
+  enable(): void;
+  readonly shown: () => SoundShown;
+  readonly subscribe: (listener: () => void) => () => void;
+}
 
 /** What the toolbar asks of the page. */
 export interface ToolbarHost {
@@ -40,6 +57,7 @@ export interface ToolbarHost {
   rollPreset(preset: DicePreset, advantage: AdvantageSide | null): boolean;
   toggleChat(): void;
   toggleBook(): void;
+  readonly sound: SoundHost;
 }
 
 /** What the page tells the toolbar. */
@@ -81,7 +99,7 @@ const TEXT_COLOR_SWATCHES = [
   { value: '#e0ac00', label: t('color.yellow') }, { value: '#08b94e', label: t('color.green') }, { value: '#086ddd', label: t('color.blue') }, { value: '#7852ee', label: t('color.purple') },
 ] as const;
 
-type Menu = 'move' | 'draw' | 'text' | 'measure' | 'dice' | null;
+type Menu = 'move' | 'draw' | 'text' | 'measure' | 'dice' | 'sound' | null;
 
 function moveFace(tool: PlayerTool): ToolGroupFace & { tool: PlayerTool } {
   const laser = tool === 'laser';
@@ -125,6 +143,8 @@ function typing(event: KeyboardEvent): boolean {
 function PlayerToolbar({ host, state }: { host: ToolbarHost; state: () => ToolbarState; }): ReactElement {
   const settings = useSyncExternalStore(host.settings.subscribe, host.settings.get);
   const shown = useSyncExternalStore(subscribeState, state);
+  const sound = useSyncExternalStore(host.sound.settings.subscribe, host.sound.settings.get);
+  const soundShown = useSyncExternalStore(host.sound.subscribe, host.sound.shown);
   const [tool, setTool] = useState<PlayerTool>('move');
   const [menu, setMenu] = useState<Menu>(null);
   const [trayMemory, setTrayMemory] = useState<DiceTrayMemory>(emptyTrayMemory);
@@ -297,8 +317,33 @@ function PlayerToolbar({ host, state }: { host: ToolbarHost; state: () => Toolba
       </div>
 
       <div className="atlas-bottom-toolbar-row__end">
+        <div className="atlas-vtt-toolbar player-sound">
+          {/* The button cuts the sound on this device and gives it back (a press is the gesture the browser asks for); the menu holds the levels. */}
+          <ToolGroup
+            face={{ icon: sound.muted ? VolumeX : Volume2, label: sound.muted ? TEXT.sound.enable : TEXT.sound.mute, isActive: false }}
+            shortcut=""
+            menuLabel={TEXT.sound.menu}
+            onSelect={() => (sound.muted || !soundShown.enabled ? host.sound.enable() : host.sound.settings.update({ muted: true }))}
+            {...group('sound')}
+          >
+            <div className="atlas-dropdown-section">
+              <span className="atlas-dropdown-label">{TEXT.sound.states[soundShown.standing]}</span>
+              {!sound.muted && !soundShown.enabled && <DropdownMenuItem icon={Volume2} label={TEXT.sound.enable} onClick={() => host.sound.enable()} />}
+            </div>
+            <div className="atlas-dropdown-section">
+              <div className="space-y-3">
+                {SOUND_CHANNELS.map((channel) => (
+                  <DropdownSliderRow key={channel} label={TEXT.sound[channel]} value={sound[channel]} min={0} max={100} unit="%" disabled={sound.muted} onChange={(value) => host.sound.settings.update({ [channel]: value })} />
+                ))}
+              </div>
+            </div>
+            <div className="atlas-dropdown-section">
+              <DropdownToggleRow label={TEXT.sound.mute} value={sound.muted} onChange={() => (sound.muted ? host.sound.enable() : host.sound.settings.update({ muted: true }))} />
+            </div>
+          </ToolGroup>
+        </div>
         {shown.book && (
-          <div className="atlas-vtt-toolbar">
+          <div className="atlas-vtt-toolbar player-book">
             <ToolButton icon={BookOpen} label={TEXT.book.open} shortcut="" isActive={false} onClick={() => host.toggleBook()} />
           </div>
         )}

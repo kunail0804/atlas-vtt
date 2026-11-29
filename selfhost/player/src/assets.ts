@@ -94,6 +94,11 @@ export class AssetLoader {
     return promise;
   }
 
+  /** A sound's checked bytes (Ogg Opus), kept in the browser between visits as images are. */
+  sound(ref: AssetRef): Promise<Blob> {
+    return this.blob(ref, true);
+  }
+
   /** Takes the GM's upload progress; false for any other message. */
   receive(message: GmMessage): boolean {
     if (message.t !== 'asset-progress') return false;

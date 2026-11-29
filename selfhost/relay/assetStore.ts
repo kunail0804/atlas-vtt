@@ -10,7 +10,8 @@ import { readJson, sendJson } from './respond.ts';
 // The plugin's asset store (`src/app/online/gm/assets/`) on the relay: the GM's Atlas offers what players
 // are shown, uploads it on the GM side (loopback, with the GM's token), and players fetch it from the
 // public side by its id. An id is HMAC-SHA-256(salt, content hash), so it is the capability to read an
-// object and names it for good. Tile pyramids are refused (`kind`): the GM's Atlas then sends maps as images.
+// object and names it for good. Tile pyramids and sounds in segments are refused (`kind`): the GM's Atlas then
+// sends maps as images, and a long sound whole once its copy is stored.
 
 /** The salt's length, as the plugin reads it (`SALT_BYTES`). */
 const SALT_BYTES = 32;
@@ -186,7 +187,7 @@ export function createAssetStore(dataDir: string, now: () => number = Date.now):
         // Used again: it is the last to go when room is made.
         await utimes(metaFile(entry.id), new Date(now()), new Date(now())).catch(() => undefined);
         answers[entry.id] = { answer: 'have' };
-      } else if (entry.kind === 'tiles' || !isAssetKind(entry.kind)) {
+      } else if (entry.kind === 'tiles' || entry.kind === 'segments' || !isAssetKind(entry.kind)) {
         answers[entry.id] = { answer: 'refused', reason: 'kind' };
       } else if (entry.size > ASSET_CAPS[entry.kind] || entry.size > STORE_LIMIT) {
         answers[entry.id] = { answer: 'refused', reason: 'too-large' };
