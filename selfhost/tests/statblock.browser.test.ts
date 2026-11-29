@@ -68,8 +68,8 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('the player\'s stat
     send({ t: 'book-statblock', statblock: STATBLOCK });
     send({ t: 'character-notes', notes: [{ title: 'Famille de Mira', body: 'Ta sœur…', text: loreRef }] });
 
-    await page.waitForSelector('.atlas-bottom-toolbar-row__end button', { timeout: 5_000 });
-    await page.click('.atlas-bottom-toolbar-row__end button');
+    await page.waitForSelector('.player-book button', { timeout: 5_000 });
+    await page.click('.player-book button');
     await page.click('.book-tab[data-tab="sheet"]');
     await page.waitForSelector('.sb-page .book-name:has-text("Mira")');
     await shot('statblock');

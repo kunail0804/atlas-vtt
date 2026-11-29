@@ -289,3 +289,12 @@ html, body, #app { margin: 0; height: 100%; background: #101114; color: var(--te
   .book { bottom: 150px; }
   .initiative { width: min(220px, 56vw); }
 }
+
+/* The question before the table's sound plays: at the top, under the status line, never over the toolbar. */
+.sound-prompt { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 12px; background: var(--background-primary); border: 1px solid var(--background-modifier-border); font-size: 14px; z-index: 28; }
+.sound-prompt[hidden] { display: none; }
+.sound-prompt-text { margin: 0; }
+.sound-prompt-buttons { display: flex; justify-content: flex-end; gap: 12px; }
+.sound-prompt-buttons button { height: 36px; padding: 0 12px; border: 0; border-radius: 8px; font: inherit; cursor: pointer; }
+.sound-prompt-enable { background: var(--interactive-accent); color: var(--text-on-accent); font-weight: 600; }
+.sound-prompt-later { background: var(--background-secondary); color: var(--text-normal); }

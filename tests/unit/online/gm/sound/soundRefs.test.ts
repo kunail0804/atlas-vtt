@@ -86,4 +86,32 @@ describe('a store before segments', () => {
     expect(refs.known('k')).toBeUndefined();
     expect((await refs.ensure('k', ASSET_USES.audio, true))?.id).toMatch(/^whole-/);
   });
+
+  it('makes a long sound whole once the store refused it in segments, so players are handed a copy it keeps', async () => {
+    const { OggOpusWriter } = await import('@/app/sound/codec/oggOpusWriter');
+    const { writeOpusHead } = await import('@/app/sound/codec/opusFormat');
+    const writer = new OggOpusWriter(writeOpusHead(2, 312));
+    // About 4.5 MiB of 20 ms packets: over what goes whole.
+    const packet = new Uint8Array(1200).fill(7);
+    packet[0] = 31 << 3;
+    for (let index = 0; index < 4000; index++) writer.addPacket(packet);
+    const long = new Uint8Array(await writer.finish(3990 * 960).arrayBuffer());
+    let taken = true;
+    const refs = new SoundRefs({
+      bytes: () => Promise.resolve({ byteLength: long.length, read: (start, end) => Promise.resolve(long.subarray(start, end)) }),
+      growing: () => null,
+      copyRef: async (copy) => ({ ...copy, id: `whole-${copy.hash}` }),
+      segmentsRef: async (key, _version, segments) => ({ hash: key, size: segments.boundBytes, mime: 'audio/ogg', id: `segments-${key}`, segments: true }),
+      segmentsTaken: () => taken,
+    });
+    expect((await refs.ensure('k', ASSET_USES.audio, true))?.segments).toBe(true);
+    refs.forgetRefused();
+    expect(refs.known('k')?.segments).toBe(true);
+    // The store answered the offer: it takes no segments.
+    taken = false;
+    refs.forgetRefused();
+    expect(refs.known('k')).toBeUndefined();
+    expect(refs.handed('k')).toBe(false);
+    expect((await refs.ensure('k', ASSET_USES.audio, true))?.id).toMatch(/^whole-/);
+  });
 });

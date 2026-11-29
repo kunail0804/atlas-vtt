@@ -79,9 +79,10 @@ describe('the asset store of the relay', () => {
     expect((await fetch(`${test.publicUrl.replace('ws', 'http')}/api/assets/${id}`)).status).toBe(404);
   });
 
-  it('refuses tile pyramids for their kind, so maps come as images, and what is over its kind\'s cap', async () => {
+  it('refuses tile pyramids and sounds in segments for their kind, so maps come as images and long sounds whole, and what is over its kind\'s cap', async () => {
     const id = 'c'.repeat(64);
     expect((await offer([{ id, kind: 'tiles', size: 10, tiles: { levels: 3, count: 20 } }])).get(id)).toEqual({ answer: 'refused', reason: 'kind' });
+    expect((await offer([{ id, kind: 'segments', size: 10, segments: { pieces: 3 } }])).get(id)).toEqual({ answer: 'refused', reason: 'kind' });
     expect((await offer([{ id, kind: 'text', size: 2 * 1024 * 1024 }])).get(id)).toEqual({ answer: 'refused', reason: 'too-large' });
   });
 

@@ -16,6 +16,8 @@ export type ConnectionEvent =
   | { readonly kind: 'welcome'; readonly id: string; readonly gmOnline: boolean }
   | { readonly kind: 'gm'; readonly online: boolean }
   | { readonly kind: 'game'; readonly body: unknown }
+  /** The relay's answer to a time exchange (`sendTime`): `t1` as sent, `t2` the table's clock. */
+  | { readonly kind: 'time'; readonly t1: number; readonly t2: number }
   /** `final`: the relay closed for good (kicked, wrong code, table ended…); otherwise the page reconnects by itself. */
   | { readonly kind: 'closed'; readonly code: number; readonly final: boolean };
 
@@ -52,6 +54,8 @@ export class PlayerConnection {
   private socket: WebSocket | null = null;
   /** Frames marked `ack` this socket received: the relay sends more as the page acks them. */
   private ackedReceived = 0;
+  /** The relay answers time exchanges (`welcome.clock`); an older one would close the socket on one. */
+  private clock = false;
   private wait: string | null = null;
   private attempts = 0;
   private stopped = false;
@@ -90,6 +94,13 @@ export class PlayerConnection {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ v: PROTOCOL_VERSION, t: 'send', body }));
   }
 
+  /** One time exchange with the relay; false while the socket is not open or the relay answers none. */
+  sendTime(t1: number): boolean {
+    if (!this.clock || this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ v: PROTOCOL_VERSION, t: 'time', t1 }));
+    return true;
+  }
+
   stop(): void {
     this.stopped = true;
     this.clearTimers();
@@ -118,6 +129,7 @@ export class PlayerConnection {
         if (frame.role !== 'player') return;
         this.attempts = 0;
         this.wait = null;
+        this.clock = frame.clock === true;
         window.localStorage.setItem(keyName(this.table), frame.key);
         window.localStorage.setItem(seatNameKey(this.table), this.request.name);
         this.listener({ kind: 'welcome', id: frame.id, gmOnline: frame.gmOnline });
@@ -128,6 +140,9 @@ export class PlayerConnection {
         return;
       case 'gm':
         this.listener({ kind: 'gm', online: frame.online });
+        return;
+      case 'time':
+        this.listener({ kind: 'time', t1: frame.t1, t2: frame.t2 });
         return;
       case 'game':
         // Acked at once, before the message is handled: the relay holds the next part or asset chunk until then.
@@ -153,6 +168,7 @@ export class PlayerConnection {
     if (socket !== this.socket) return;
     this.clearTimers();
     this.socket = null;
+    this.clock = false;
     const final = FINAL_CLOSE_CODES.includes(code);
     // A seat that is gone for good must not be tried again with its key.
     if (SEAT_GONE.includes(code)) {

@@ -74,8 +74,8 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('the player book in
       equipped: [],
     };
     send({ t: 'book', book } as GmMessage, player);
-    await page.waitForSelector('.atlas-bottom-toolbar-row__end button', { timeout: 5_000 });
-    await page.click('.atlas-bottom-toolbar-row__end button');
+    await page.waitForSelector('.player-book button', { timeout: 5_000 });
+    await page.click('.player-book button');
     const tab = (name: string): Promise<void> => page.click(`.book-tab[data-tab="${name}"]`);
 
     // The sheet: a step shows at once and goes to the GM.

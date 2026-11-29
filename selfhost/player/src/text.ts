@@ -173,6 +173,17 @@ export const TEXT = {
       busy: 'La carte du MJ ne peut pas prendre de dessin pour l\'instant.',
     } satisfies Record<DrawRefusal, string>,
   },
+  sound: {
+    menu: 'Son',
+    prompt: 'La table joue de la musique ou une ambiance. Ton navigateur attend ton accord pour la faire entendre.',
+    enable: 'Activer le son',
+    later: 'Plus tard',
+    music: 'Musique',
+    ambience: 'Ambiance',
+    dice: 'Dés',
+    mute: 'Couper le son',
+    states: { off: 'Son coupé sur cet appareil.', 'needs-tap': 'Le son attend ton accord.', joining: 'Le son démarre…', playing: 'Tu entends la table.' },
+  },
   seat: {
     /** The code of their own the GM made for a player of the campaign: with it they take their seat from any device. */
     yourCode: (code: string): string => `Ton code personnel : ${code}. Note-le : il te rend ta place depuis un autre appareil.`,
