@@ -6,6 +6,7 @@ import type { CampaignSeat } from '../../src/app/online/protocol/seat.ts';
 import { closeSocket, sendFrame, sendText } from './frames.ts';
 import { JoinGate } from './gate.ts';
 import { hashOf, matchesHash, newPlayerId, newSecret } from './ids.ts';
+import type { TableAction } from './eventLog.ts';
 import type { Link } from './link.ts';
 import { PlayerOutbox } from './outbox.ts';
 import { RateLimit } from './rateLimit.ts';
@@ -35,6 +36,8 @@ export interface TablePorts {
   changed(): void;
   /** The table is over: the relay forgets it. */
   ended(table: Table): void;
+  /** Something the GM did that the relay's journal keeps (`EventLog`). */
+  audit(action: TableAction): void;
 }
 
 /**
@@ -121,11 +124,15 @@ export class Table {
       case 'kick':
         this.kick(frame.id);
         return;
-      case 'gate':
-        this.gate.set(frame.code, frame.ask);
+      case 'gate': {
+        const changed = this.gate.set(frame.code, frame.ask);
+        if (changed !== null) this.ports.audit({ action: 'gate', codeChanged: changed.codeChanged, requireCode: frame.code !== null, ask: frame.ask });
         return;
+      }
       case 'admit':
       case 'decline': {
+        const knock = this.gate.waiting().find((waiting) => waiting.id === frame.id);
+        if (knock !== undefined) this.ports.audit({ action: frame.t, player: { id: knock.id, name: knock.name } });
         const admitted = this.gate.answer(frame.id, frame.t === 'admit');
         if (admitted !== null) this.seatAdmitted(admitted.socket, admitted.id, admitted.name, admitted.seat);
         return;
@@ -161,6 +168,7 @@ export class Table {
   private kick(id: string): void {
     const seat = this.seats.get(id);
     if (seat === undefined) return;
+    this.ports.audit({ action: 'kick', player: { id, name: seat.name } });
     this.seats.delete(id);
     this.ports.changed();
     if (seat.link === null) return;
@@ -172,6 +180,7 @@ export class Table {
 
   /** Ends the table for everyone: `ended` when the GM ends it, `superseded` when a newer table replaces it. */
   end(gmCode: number): void {
+    this.ports.audit({ action: 'end', reason: gmCode === CLOSE.ended ? 'ended' : 'superseded' });
     for (const seat of this.seats.values()) {
       if (seat.link !== null) closeSocket(seat.link.socket, CLOSE.ended, 'table ended');
       seat.link = null;

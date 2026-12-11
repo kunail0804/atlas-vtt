@@ -1,6 +1,7 @@
 import { CLOSE, MAX_PLAYERS, isOtherVersion, parseClientFrame } from '../../src/app/online/protocol/relay.ts';
 import { closeSocket } from './frames.ts';
 import { hashOf, newSecret, newTableCode } from './ids.ts';
+import { tableRef, type EventLog } from './eventLog.ts';
 import type { Link } from './link.ts';
 import { Table } from './table.ts';
 import type { TableStore } from './tableStore.ts';
@@ -23,7 +24,7 @@ export class Tables {
   private readonly tables = new Map<string, Table>();
   private readonly store: TableStore;
 
-  constructor(store: TableStore) {
+  constructor(store: TableStore, private readonly events: EventLog | null = null) {
     this.store = store;
     for (const saved of store.load()) this.tables.set(saved.code, this.open(saved));
   }
@@ -41,6 +42,13 @@ export class Tables {
     this.tables.set(code, this.open(saved));
     this.save();
     return { code, secret, maxPlayers: MAX_PLAYERS };
+  }
+
+  /** Tables with at least one socket open: the GM, a seated player or a newcomer. */
+  served(): number {
+    let count = 0;
+    for (const table of this.tables.values()) if (table.socketCount() > 0) count += 1;
+    return count;
   }
 
   /** A socket opened on `/api/tables/<code>/socket`: its first frame must be the hello its side expects. */
@@ -67,6 +75,7 @@ export class Tables {
   private open(saved: ConstructorParameters<typeof Table>[0]): Table {
     return new Table(saved, {
       changed: () => this.save(),
+      audit: (action) => void this.events?.record({ event: 'table', table: tableRef(saved.code), ...action }),
       ended: (table) => {
         this.tables.delete(table.code);
         this.save();

@@ -1,4 +1,5 @@
-import { checkDocker, portTaken, pullImage, runningCampaign, startCampaign, stopCampaign, waitForRelay } from './docker.ts';
+import { checkDocker, portTaken, pullImage, relayStatus, runningCampaign, startCampaign, stopCampaign, waitForRelay } from './docker.ts';
+import { relayStatusLines } from './relayStatus.ts';
 import { ownCampaign } from './campaigns.ts';
 import { login } from './login.ts';
 import { ServiceError, api, forgetSession, me, sessionToken, type Me } from './service.ts';
@@ -56,6 +57,10 @@ export async function status(): Promise<void> {
   }
   const running = await runningCampaign().catch(() => null);
   console.log(running === null ? 'Aucune campagne en cours sur cette machine.' : `Campagne en cours : ${running}.`);
+  if (running === null) return;
+  const relay = await relayStatus();
+  // An older image has no state to give: the campaign runs all the same.
+  console.log(relay === null ? 'Le relais ne donne pas son état (image plus ancienne, ou il démarre encore).' : relayStatusLines(relay, Date.now()).join('\n'));
 }
 
 /** An approved account, or the reason there is none. */
