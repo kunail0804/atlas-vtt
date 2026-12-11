@@ -2,7 +2,7 @@ import type { CreatureFacets, FacetOption } from '../../../../creatures/creature
 import { formatRating } from '../../../../creatures/creatureValues';
 import { matchingKeywords, queryContextAt, quoteValue, type QueryContext } from '../../../../search/querySyntax';
 import type { Tag } from '../types';
-import { suggestedKeywords, type FilterKeyword } from './filterKeywords';
+import { rangeValue, suggestedKeywords, type FilterKeyword } from './filterKeywords';
 import { t } from '../../../../i18n';
 
 export type FilterSuggestion =
@@ -83,6 +83,17 @@ function valueItems(keyword: FilterKeyword, fragment: string, { facets, tags }: 
 }
 
 /**
+ * A complete rating or rating range (ending on a digit) typed after a range keyword (`cr>=1`, `cr:1/4-3`) that no value in view
+ * spells, offered as typed so Enter commits it rather than the longer value it begins.
+ */
+function typedRating(keyword: FilterKeyword, fragment: string, sources: SuggestionSources): FilterSuggestion[] {
+  // Ratings read leniently ("1/" reads as 1), so a fragment is complete only once it ends on a digit.
+  if (keyword.kind !== 'range' || !/\p{N}$/u.test(fragment) || rangeValue(fragment) === null) return [];
+  const known = valueItems(keyword, fragment, sources).some((item) => item.kind === 'value' && item.label.toLowerCase() === fragment.toLowerCase());
+  return known ? [] : [{ kind: 'value', label: fragment, insert: quoteValue(fragment) }];
+}
+
+/**
  * The filter values a plain word begins, over the filters of options (type, traits, alignment…): "beast" offers
  * `type:beast`, so the filter is one Enter away instead of a name search that finds nothing. Tags are left out: a
  * tag is the GM's own word, never a creature's type. A value named exactly comes first, then the commonest.
@@ -129,9 +140,10 @@ export function filterSuggestions(text: string, cursor: number, sources: Suggest
     return items.length > 0 ? { mode: 'keyword', heading: negated ? t('filters.exclude') : t('filters.filterBy'), items, context } : null;
   }
   const { keyword } = context;
-  // A value typed in full comes first, so Enter takes it rather than a longer one ("1", not "1/4").
+  // A value typed in full comes first, so Enter takes it rather than a longer one ("1", not "1/4"),
+  // also a rating no asset in view has.
   const typed = context.fragment.toLowerCase();
-  const items = valueItems(keyword, context.fragment, sources)
+  const items = [...typedRating(keyword, context.fragment, sources), ...valueItems(keyword, context.fragment, sources)]
     .sort((a, b) => Number(b.kind === 'value' && b.label.toLowerCase() === typed) - Number(a.kind === 'value' && a.label.toLowerCase() === typed));
   const typedFreely = keyword.kind === 'name' || keyword.kind === 'range' || keyword.kind === 'text';
   const label = keyword.description.split(':')[0]!;

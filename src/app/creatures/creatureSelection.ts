@@ -73,15 +73,13 @@ export function withStatblockFilter(selection: CreatureFilterSelection, statbloc
   return { ...selection, statblock };
 }
 
-/** Sets a range filter's bounds; null, or bounds spanning every value in view, stop it filtering. */
-export function withRange(
-  selection: CreatureFilterSelection,
-  filterId: string,
-  range: NumericRange | null,
-  domain?: NumericRange,
-): CreatureFilterSelection {
-  const spansDomain = range !== null && domain !== undefined && range.min <= domain.min && range.max >= domain.max;
-  return { ...selection, ranges: withEntry(selection.ranges, filterId, spansDomain ? null : range) };
+/**
+ * Sets a range filter's bounds; null stops it filtering. Bounds that span every value in view still
+ * filter (a typed `cr>=1/4` hides the tokens without a rating): the panel's slider drawn to both ends
+ * passes null itself (`RangeFilter`).
+ */
+export function withRange(selection: CreatureFilterSelection, filterId: string, range: NumericRange | null): CreatureFilterSelection {
+  return { ...selection, ranges: withEntry(selection.ranges, filterId, range) };
 }
 
 /** Clears the filters of one facet: `STATBLOCK_FACET`, `LAYOUT_FACET`, `TEXT_FACET`, or a filter id. */
