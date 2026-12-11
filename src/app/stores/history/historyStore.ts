@@ -46,6 +46,12 @@ export interface HistoryState {
   isTravelling: () => boolean;
   /** Whether a transaction is open: a gesture or a panel is writing what will be one step. */
   isInTransaction: () => boolean;
+  /**
+   * Rewrites every snapshot the history keeps (both sides of every step, an open transaction's
+   * start): Atlas's way to make a fact that undo must never take back (a renamed file) hold in
+   * the past too. `rewrite` returns a snapshot it leaves alone as it is.
+   */
+  rewriteSnapshots: (rewrite: (snapshot: HistorySnapshot) => HistorySnapshot) => void;
 }
 
 /** The store a history belongs to, as the history sees it. */
@@ -105,6 +111,7 @@ export function createHistory(tracked: TrackedStore): History {
     untracked: (fn) => attribution.asSystem(fn),
     isTravelling: () => travelling,
     isInTransaction: () => depth > 0,
+    rewriteSnapshots,
   }));
   const get = (): HistoryState => store.getState();
 
@@ -236,6 +243,17 @@ export function createHistory(tracked: TrackedStore): History {
     if (depth > 0) return;
     start = null;
     closeTransaction();
+  }
+
+  function rewriteSnapshots(rewrite: (snapshot: HistorySnapshot) => HistorySnapshot): void {
+    if (start) start = rewrite(start);
+    if (mark) mark = rewrite(mark);
+    const rewritten = (step: HistoryStep): HistoryStep => {
+      const before = rewrite(step.before);
+      const after = rewrite(step.after);
+      return before === step.before && after === step.after ? step : { before, after };
+    };
+    store.setState({ pastStates: get().pastStates.map(rewritten), futureStates: get().futureStates.map(rewritten) });
   }
 
   // A transaction left open when the history is cleared (a map switch) must neither

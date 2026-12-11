@@ -87,6 +87,20 @@ function follow<K extends string>(record: Partial<Record<K, string | null | unde
   return true;
 }
 
+/** Points a token's art and statblock at their moved paths, in place; returns whether one moved. */
+export function followTokenPaths(token: TokenPaths, moved: MovedPath): boolean {
+  const art = follow(token, 'imagePath', moved);
+  return follow(token, 'statblockPath', moved) || art;
+}
+
+/** Points a pin at its note's moved path, heading kept, in place; returns whether it moved. */
+export function followPinPath(pin: PinPaths, moved: MovedPath): boolean {
+  const target = pin.notePath ? movedPinTarget(pin.notePath, moved) : null;
+  if (target === null) return false;
+  pin.notePath = target;
+  return true;
+}
+
 /**
  * Points everything a map refers to at the new places of moved files, in
  * place: its own path, the background of every level, token art and statblocks, pin
@@ -103,17 +117,8 @@ export function rewriteMapReferences(map: MapReferences | null | undefined, move
     changed = follow(level, 'foreground', moved) || changed;
   }
   const tokenLike = [...Object.values(map.objects?.tokens ?? {}), ...Object.values(map.initiative?.entries ?? {})];
-  for (const token of tokenLike) {
-    changed = follow(token, 'imagePath', moved) || changed;
-    changed = follow(token, 'statblockPath', moved) || changed;
-  }
-  for (const pin of Object.values(map.objects?.pins ?? {})) {
-    const target = pin.notePath ? movedPinTarget(pin.notePath, moved) : null;
-    if (target !== null) {
-      pin.notePath = target;
-      changed = true;
-    }
-  }
+  for (const token of tokenLike) changed = followTokenPaths(token, moved) || changed;
+  for (const pin of Object.values(map.objects?.pins ?? {})) changed = followPinPath(pin, moved) || changed;
   for (const { source } of Object.values(map.diceLog ?? {})) {
     if (!source) continue;
     changed = follow(source, 'tokenImagePath', moved) || changed;
