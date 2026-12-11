@@ -96,6 +96,7 @@ export function useLibraryActions(app: App, library: SoundLibrary, director: Sou
     const linkOutcome = (outcome: LinkOutcome): void => {
       if (outcome === 'overlap') showNotice(t('audio.library.overlap'));
       if (outcome === 'reserved') showNotice(t('audio.library.reserved'));
+      if (outcome === 'holds-vault') showNotice(t('audio.library.holdsVault'));
     };
 
     const actions: LibraryActions = {
