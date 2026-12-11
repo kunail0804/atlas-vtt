@@ -85,6 +85,8 @@ export interface DrawSceneOptions {
   hearsFirst?: (store: ReturnType<typeof createViewAtlasStore>) => void;
   /** Where the move and select tools give a press to something before the drawings on the map: a linked hex. */
   overMap?: (point: { x: number; y: number }) => boolean;
+  /** What a press on an annotation selected with tokens does to start the tokens' drag; a mock without it. */
+  dragTokens?: (store: ReturnType<typeof createViewAtlasStore>, viewport: Viewport) => (event: FederatedPointerEvent) => void;
 }
 
 export function drawScene(options: DrawSceneOptions = {}): DrawScene {
@@ -102,7 +104,8 @@ export function drawScene(options: DrawSceneOptions = {}): DrawScene {
   const players: DrawScene['players'] = { shown: null };
   const grid = options.grid === undefined ? SQUARE_GRID : options.grid;
   const renderer = new AnnotationsRenderer({
-    viewport, store, grid: () => grid, full, showsPlayers: () => players.shown, accent: () => 0x8a5cf5, now: () => clock, dragTokens,
+    viewport, store, grid: () => grid, full, showsPlayers: () => players.shown, accent: () => 0x8a5cf5, now: () => clock,
+    dragTokens: options.dragTokens?.(store, viewport) ?? dragTokens,
     ...(options.keysBelongToMap && { keysBelongToMap: options.keysBelongToMap }),
     ...(options.overMap && { overMap: options.overMap }),
   });

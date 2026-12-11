@@ -58,6 +58,8 @@ export const toolbar: Translation = {
   'toolbar.measureClearAllTip': 'Убирает сохранённое на этой карте',
   'toolbar.measureNothingKept': 'На этой карте ничего не сохранено',
   'toolbar.measureNothingKeptOnLevel': 'На этом уровне ничего не сохранено',
+  'toolbar.selectAllTokens': 'Выбрать все токены',
+  'toolbar.marqueeTakesTokens': 'Рамка и лассо выбирают токены. Shift+щелчок или «Выбрать ещё» добавляет рисунки и тексты.',
   'toolbar.dragDistance': 'Расстояние при перемещении токенов',
   'toolbar.dragDistanceAlways': 'Всегда',
   'toolbar.dragDistanceCombat': 'В бою',
