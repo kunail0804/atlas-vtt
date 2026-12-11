@@ -130,9 +130,18 @@ export class RemoteMeasures {
     }
   }
 
-  /** Whether an end being dragged still has somewhere to go. */
+  /**
+   * Whether an end being dragged still has somewhere to go, or a drawing is still coming in,
+   * changing or fading out: whoever draws these must render until it is not, or a fade stops
+   * halfway and its drawing stays on the map.
+   */
   get busy(): boolean {
-    return this.moving;
+    if (this.moving || this.keptDrawings.fadingOut) return true;
+    for (const sender of this.senders.values()) {
+      if (sender.live?.presence.moving === true) return true;
+      if (sender.kept.some((kept) => kept.presence.moving || kept.morph.moving)) return true;
+    }
+    return false;
   }
 
   /** Draws every end being dragged where it is at `now`. */
