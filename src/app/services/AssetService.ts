@@ -302,7 +302,7 @@ export class AssetService {
     await this.ensureDirectory(ATLAS_VTT_DIR);
     await this.ensureDirectory(GLOBAL_ASSETS_DIR);
     await this.ensureDirectory(COLLECTIONS_DIR);
-    await this.loadMetadata();
+    await this.ensureLoaded();
     await this.reconcileOnceVaultIsListed();
   }
 
@@ -348,11 +348,17 @@ export class AssetService {
    * The index is read from disk once and then served from memory; `refreshMetadata`
    * re-reads it when files may have changed outside the service.
    */
-  private async ensureLoaded(): Promise<void> {
-    if (!this.metadata) {
-      await this.loadMetadata();
-    }
+  private ensureLoaded(): Promise<void> {
+    if (this.metadata) return Promise.resolve();
+    // One load for every caller: a second one finishing later would put an index over the one the vault check filled.
+    this.firstLoad ??= this.loadMetadata().finally(() => {
+      this.firstLoad = null;
+    });
+    return this.firstLoad;
   }
+
+  /** The load of the index under way while it is not in memory yet. */
+  private firstLoad: Promise<void> | null = null;
 
   private async ensureDirectory(path: string): Promise<void> {
     try {
@@ -467,6 +473,8 @@ export class AssetService {
     }
     showNotice(t('index.rebuilding', { path: copyPath }), 0);
     this.metadata = await this.createDefaultMetadata();
+    // Nothing of the library counts as read for the empty index: its files are read again before any is written.
+    this.library = new LibrarySync(this.app);
   }
 
   private async createDefaultMetadata(): Promise<AssetMetadata> {
