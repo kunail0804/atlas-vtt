@@ -94,8 +94,9 @@ export class DrawTools {
     for (let start = 0; start < ids.length; start += MAX_DRAW_IDS) this.request({ t: 'draw-remove', ids: ids.slice(start, start + MAX_DRAW_IDS) });
   }
 
-  /** A new scene: nothing of the old one is kept or sent. */
+  /** A new scene: nothing of the old one is kept or sent, and a player drawing then is told their drawing was not taken. */
   clear(): void {
+    if (this.stroke !== null || this.sweep !== null) this.ports.notify(TEXT.draw.refused.scene);
     this.stroke = null;
     this.sweep = null;
     this.preview.clear();
