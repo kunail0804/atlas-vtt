@@ -24,7 +24,8 @@ answers when a table is created (`CreatedTable.playerOrigin`). A join link is
 | `POST /auth/sign-out` | `relay/account.ts` | Done. Answers 200. |
 | `GET /api/me` | `relay/account.ts` | Done. 401 without the GM's token, else the local account with `maxPlayers: MAX_PLAYERS`. |
 | `GET /account` | `relay/account.ts` | Done. A page that says the sign-in worked. |
-| `POST /api/feedback`, `POST /api/reports` | `relay/diagnostics.ts` | Done. Keeps the plugin's feedback and error reports in `<DATA_DIR>/feedback.jsonl` and `reports.jsonl`, up to 1 MB each. |
+| `POST /api/feedback`, `POST /api/reports` | `relay/diagnostics.ts` | Done. Keeps the plugin's feedback and error reports in `<DATA_DIR>/feedback.jsonl` and `reports.jsonl`. A file reaching 1 MB is turned over (`relay/rotatingLog.ts`): it becomes `feedback.jsonl.1`, the older ones move up, the oldest beyond `LOG_KEEP_FILES` is deleted. |
+| `GET /api/status` | `relay/status.ts` | Done. For the operator (`atlas status`); refused to a web page. Since when the relay runs, the GM and player sockets open, the tables served, the bytes of the data folder and of its logs, the room left on its disk. Never a table's code, a seat's key or a player's name. |
 | `POST /api/tables` | `relay/relay.ts`, `Tables.create` | Done. Ends the previous table with `superseded`. |
 | Socket `/api/tables/<code>/socket` | `relay/tables.ts`, `relay/table.ts` | Done. Takes only the GM's hello. |
 
@@ -53,6 +54,11 @@ A socket path whose code does not match `TABLE_CODE_PATTERN` gets HTTP 404 befor
 | `PLAYER_ORIGIN` | `https://vtt.kunlab.cc` | The campaign's public address. |
 | `IDLE_STOP_MINUTES` | unset: never stops | Minutes with no socket open, after the last one closed, before the relay exits. A request on the GM side postpones the stop to at least this long from then. |
 | `IDLE_START_MINUTES` | `IDLE_STOP_MINUTES` | Minutes the relay waits for the first socket after it starts. 60 in the image: the GM prepares the table in Obsidian before anyone connects. |
+| `LOG_KEEP_FILES` | 5 | Turned-over files each log keeps beside the current one (feedback, reports, the relay's journal); 0 keeps none. |
+
+The relay's start and every stop (a signal, the idle time, the tunnel ending) leave a dated line on the
+standard output, which Docker keeps with the container's logs, and a dated JSON line in
+`<DATA_DIR>/relay.jsonl` (`relay/eventLog.ts`), turned over like the other logs.
 
 ## Table rules
 

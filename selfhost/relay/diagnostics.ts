@@ -1,12 +1,9 @@
-import { appendFile, stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { FEEDBACK_PATH, MAX_DIAGNOSTIC_BODY, parseErrorReport, parseFeedback, REPORTS_PATH } from '../../src/app/online/protocol/diagnostics.ts';
 import { RateLimit } from './rateLimit.ts';
+import { RotatingLog, type RotatingLogOptions } from './rotatingLog.ts';
 import { sendJson } from './respond.ts';
-
-/** The largest each log file grows to; past it the relay answers `busy` and keeps what it has. */
-export const MAX_DIAGNOSTIC_FILE = 1024 * 1024;
 
 const FILES: Readonly<Record<string, { readonly file: string; readonly parse: (value: unknown) => unknown }>> = {
   [FEEDBACK_PATH]: { file: 'feedback.jsonl', parse: parseFeedback },
@@ -34,10 +31,12 @@ export interface Diagnostics {
 /**
  * The plugin's feedback and its error reports (`POST /api/feedback`, `POST /api/reports`, GM side only).
  * The hosted Atlas service would keep them; a self-hosted relay keeps them in its data folder, one JSON
- * object per line, as the plugin's own parser reads them, so the GM can read or send them on.
+ * object per line, as the plugin's own parser reads them, so the GM can read or send them on. A full
+ * file is turned over (`RotatingLog`), so the newest lines are always kept.
  */
-export function createDiagnostics(dataDir: string, now: () => number = Date.now): Diagnostics {
+export function createDiagnostics(dataDir: string, now: () => number = Date.now, logs: RotatingLogOptions = {}): Diagnostics {
   const rate = new RateLimit(0.2, 10, now);
+  const files = new Map(Object.entries(FILES).map(([route, { file }]) => [route, new RotatingLog(path.join(dataDir, file), logs)]));
   return {
     owns: (pathname) => Object.hasOwn(FILES, pathname),
     handle(request, response, pathname) {
@@ -55,11 +54,7 @@ export function createDiagnostics(dataDir: string, now: () => number = Date.now)
         }
         if (parsed === null) return sendJson(response, 400, { error: 'malformed' });
         if (!rate.take()) return sendJson(response, 429, { error: 'rate' });
-        const file = path.join(dataDir, target.file);
-        const size = await stat(file).then((info) => info.size, () => 0);
-        const line = `${JSON.stringify({ at: new Date(now()).toISOString(), ...(parsed as object) })}\n`;
-        if (size + Buffer.byteLength(line) > MAX_DIAGNOSTIC_FILE) return sendJson(response, 503, { error: 'full' });
-        await appendFile(file, line, { mode: 0o600 });
+        await files.get(pathname)?.append(JSON.stringify({ at: new Date(now()).toISOString(), ...(parsed as object) }));
         sendJson(response, 202, { ok: true });
       })().catch(() => {
         if (!response.headersSent) sendJson(response, 500, { error: 'failed' });
