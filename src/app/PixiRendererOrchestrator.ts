@@ -1220,6 +1220,12 @@ export class PixiRendererOrchestrator { // Renamed class
       const settings = SettingsService.forApp(this.obsApp);
       // Escape key
       if (matchesMapHotkey(e, 'cancel', settings)) {
+        // Tokens being dragged go back where they were taken from, with what the drag carried along
+        if (this.tokenRenderer?.cancelTokenDrag()) {
+          this.annotations?.selecting.handleEscape();
+          e.preventDefault();
+          return;
+        }
         // A group being turned, or a drawing being reshaped, is put back; the selection stays
         if (this.selectionManager?.handleEscape() || this.annotations?.selecting.handleEscape()) {
           e.preventDefault();
