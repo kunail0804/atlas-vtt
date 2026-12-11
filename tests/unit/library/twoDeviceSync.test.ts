@@ -329,3 +329,34 @@ describe('two devices that encode thumbnails in different formats', () => {
     expect([tablet.render.mock.calls.length, desktop.render.mock.calls.length]).toEqual([1, 1]);
   });
 });
+
+describe('a device that rebuilds an index it cannot read while the other edits', () => {
+  it('takes the library back from the files and loses nothing either made', async () => {
+    const a = await startDevice('a');
+    await a.assets.createCollection(COLLECTION);
+    const first = await startDevice('b', synced(a.vault), syncedFolders(a.vault));
+    const sync = new FakeSync(a.vault, first.vault, seededRandom(3));
+    await settle(sync, [a, first]);
+    const hag = await addToken(first, 'Hag');
+    await first.assets.updateAsset(hag.id, { tags: ['bog'], statblockPath: 'Bestiary/Hag.md' });
+    await settle(sync, [a, first]);
+    first.assets.cancelScheduledChecks();
+
+    // B starts again on the same vault with its cache cut short; A meanwhile adds a token and renames the hag.
+    const cache = 'atlas-vtt/.atlas-data/assets-metadata.json';
+    first.vault.files.set(cache, first.vault.files.get(cache)!.slice(0, 60));
+    const heron = await addToken(a, 'Heron');
+    await a.assets.updateAsset(hag.id, { name: 'Bog hag' });
+    const trash = vi.spyOn(first.vault.app.fileManager, 'trashFile');
+    AssetService.resetInstance();
+    const b: Device = { name: 'b', vault: first.vault, assets: AssetService.getInstance(first.vault.app) };
+    await b.assets.initialize();
+    await settle(sync, [a, b]);
+
+    expect(trash).not.toHaveBeenCalled();
+    expect(await library(b.assets)).toEqual(await library(a.assets));
+    expect(await b.assets.getAssetById(hag.id)).toMatchObject({ name: 'Bog hag', tags: ['bog'], statblockPath: 'Bestiary/Hag.md' });
+    expect(await b.assets.getAssetById(heron.id)).toMatchObject({ name: 'Heron' });
+    for (const device of [a, b]) device.assets.cancelScheduledChecks();
+  });
+});
