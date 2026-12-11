@@ -1,5 +1,6 @@
 /** Space kept between the card, its target and the window's edges. */
-const GAP = 16;
+export const TUTORIAL_GAP = 16;
+const GAP = TUTORIAL_GAP;
 
 interface Box { left: number; top: number; right: number; bottom: number }
 interface Size { width: number; height: number }
