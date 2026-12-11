@@ -77,8 +77,7 @@ export function applyFilterTokens(
         const typed = rangeValue(value);
         if (!typed) break;
         const values = facets?.ranges.find((facet) => facet.definition.id === keyword.filterId)?.values.map((entry) => entry.value) ?? [];
-        const domain = values.length > 0 ? { min: values[0]!, max: values.at(-1)! } : undefined;
-        selection = withRange(selection, keyword.filterId, boundsFor(token.op, typed, values), domain);
+        selection = withRange(selection, keyword.filterId, boundsFor(token.op, typed, values));
         break;
       }
     }
