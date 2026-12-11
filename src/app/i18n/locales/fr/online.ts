@@ -179,6 +179,8 @@ export const online: Translation = {
   'online.mapUnreadable': 'L\'image de carte de cette scène ne peut pas être envoyée aux joueurs.',
   'online.fogTooMuch': 'Cette carte a trop de brouillard pour les joueurs en ligne. Ils la voient couverte tant que vous n\'en effacez pas une partie.',
   'online.assetsFailed': 'Un fichier n\'a pas pu être partagé avec les joueurs.',
+  'online.data.startedOver': 'Atlas Online n\'a pas pu lire ses données sur cet appareil et démarre sans elles : réglages et table en cours reviennent à leurs valeurs par défaut. Le fichier illisible est gardé sous {path}.',
+  'online.data.untouched': 'Atlas Online n\'a pas pu lire ses données ({path}) et n\'y a pas touché. Redémarrez Obsidian pour réessayer.',
   'online.seats.unreadable': 'Atlas ne peut pas lire {file}. Il garde ce qu\'il a lu en dernier et ne modifie plus le fichier tant qu\'il ne peut pas le relire.',
   'online.seats.tableFileName': 'La table en ligne garde un fichier de ce nom dans le dossier des mondes.',
 };
