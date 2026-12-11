@@ -31,6 +31,12 @@ export class RemoteKept {
 
   constructor(private readonly ports: RemoteKeptPorts) {}
 
+  /** Whether a drawing is still fading away. */
+  get fadingOut(): boolean {
+    for (const presence of this.fading.values()) if (presence.moving) return true;
+    return false;
+  }
+
   /** Takes every drawing still fading away at once. */
   clear(): void {
     for (const [drawn, presence] of this.fading) {
