@@ -57,6 +57,7 @@ async function main(): Promise<void> {
   const app = document.querySelector<HTMLDivElement>('#app');
   if (app === null) return;
   const table = window.location.hash.slice(1);
+  followPastedLinks(table);
   if (!TABLE_CODE_PATTERN.test(table)) {
     app.textContent = 'Ce lien ne contient pas de table. Demande le lien d\'invitation au MJ.';
     return;
@@ -255,6 +256,17 @@ async function main(): Promise<void> {
   };
   connection = new PlayerConnection(table, request, listen);
   connection.start();
+}
+
+/**
+ * A link pasted into this tab differs from the page's only after `#`, which loads nothing: a code
+ * other than `table` loads the page again, which closes the connection to the old table and joins
+ * the new one (or takes back the seat this browser keeps for it). The same code changes nothing.
+ */
+function followPastedLinks(table: string): void {
+  window.addEventListener('hashchange', () => {
+    if (window.location.hash.slice(1) !== table) window.location.reload();
+  });
 }
 
 void main();
