@@ -60,6 +60,13 @@ The relay's start and every stop (a signal, the idle time, the tunnel ending) le
 standard output, which Docker keeps with the container's logs, and a dated JSON line in
 `<DATA_DIR>/relay.jsonl` (`relay/eventLog.ts`), turned over like the other logs.
 
+That journal is also the audit of what the table's GM does (`Table` reports it through `TablePorts.audit`):
+removing a player (`kick`), letting a newcomer in or turning them away (`admit`, `decline`), changing the
+join code or the waiting room (`gate`), and a table ending (`end`: `ended` by the GM, `superseded` by a
+newer table). Every line is dated and names its actor (`gm`, `operator` for a signal, `relay` for its
+own start and stops), names a table by the start of its code's hash (`tableRef`) and a player by id and
+name, and holds no join code, seat key, secret or token. The relay only appends to it, and no route serves it.
+
 ## Table rules
 
 The protocol's types are in `src/app/online/protocol/relay.ts`. The relay never reads a game

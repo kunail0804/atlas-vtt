@@ -86,7 +86,9 @@ function listen(server: Server, port: number, host: string): Promise<number> {
 }
 
 export async function startRelay(options: RelayOptions): Promise<RunningRelay> {
-  const tables = new Tables(new TableStore(options.dataDir));
+  const logs: RotatingLogOptions = options.keptLogFiles === undefined ? {} : { keep: options.keptLogFiles };
+  const events = new EventLog(options.dataDir, logs);
+  const tables = new Tables(new TableStore(options.dataDir), events);
   // Compression is off: every frame would pay for deflate on both ends, and latency matters more
   // than bytes here. `ws` sets TCP_NODELAY on every socket, so small frames leave at once.
   // The frame limits leave room for the protocol's own (MAX_GM_FRAME, MAX_PLAYER_FRAME), which `Link`
@@ -104,9 +106,7 @@ export async function startRelay(options: RelayOptions): Promise<RunningRelay> {
   servers.push(gmServer, publicServer);
   const gmOriginPort = await listen(gmServer, options.gmPort, options.host);
   const account = createAccount(options.dataDir, `http://127.0.0.1:${gmOriginPort}`, options.playerOrigin);
-  const logs: RotatingLogOptions = options.keptLogFiles === undefined ? {} : { keep: options.keptLogFiles };
   const diagnostics = createDiagnostics(options.dataDir, Date.now, logs);
-  const events = new EventLog(options.dataDir, logs);
   const startedAt = Date.now();
   const assets = createAssetStore(options.dataDir);
 
