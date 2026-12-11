@@ -8,7 +8,8 @@ import type { CellCoord, EncounterFormation } from '../encounters/encounterForma
 import { getDataFilePath } from '../utils/dataFileMigration';
 import { SerialLock } from '../utils/serialLock';
 import { runInBackground } from '../utils/backgroundTask';
-import { preserveUnreadableMetadata, readStoredMetadata, type StoredMetadata } from './assetMetadataFile';
+import { readStoredMetadata, type StoredMetadata } from './assetMetadataFile';
+import { preserveUnreadableFile } from '../utils/unreadableFile';
 import { collectionNameKey, uniqueCollectionName } from './collectionNaming';
 import { collectionFolderName, collectionFolderPath, collectionIdOfFolder, collectionNameProblem, COLLECTIONS_DIR, GLOBAL_ASSETS_DIR, ATLAS_VTT_DIR } from './assetPaths';
 import { planFolderNameFixes } from './collectionFolderNames';
@@ -460,7 +461,7 @@ export class AssetService {
     console.error('[AssetService] The asset index could not be read:', stored.error);
     let copyPath: string;
     try {
-      copyPath = await preserveUnreadableMetadata(this.app.vault.adapter, stored.path);
+      copyPath = await preserveUnreadableFile(this.app.vault.adapter, stored.path);
     } catch (error) {
       showNotice(t('index.unreadable', { path: stored.path }), 0);
       throw error;
