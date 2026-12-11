@@ -3,7 +3,7 @@ import type { ContextMenuEntry } from '../react/components/context-menu/AtlasCon
 import { openStatblockEditor } from '../statblocks/editor/openStatblockEditor';
 import { showNotice } from '../ui/notice';
 import { runInBackground } from '../utils/backgroundTask';
-import { characterTemplateOf, isCharacterNote } from './characterTemplates';
+import { isCharacterNote } from './characterTemplates';
 import { createCharacterNote } from './createCharacterNote';
 import { migrateCharacterSheets } from './migrateSheets';
 import { SHEET_TEXT } from './sheetText';
@@ -79,7 +79,7 @@ export function registerCharacterSheets(plugin: Plugin): void {
     name: SHEET_TEXT.openSheetCommand,
     checkCallback: (checking) => {
       const file = app.workspace.getActiveFile();
-      if (file === null || characterTemplateOf(app.metadataCache.getFileCache(file)?.frontmatter) === null) return false;
+      if (file === null || !isCharacterNote(app, file.path)) return false;
       if (!checking) runInBackground(openCharacterSheet(app, file.path), 'Opening a character sheet');
       return true;
     },
