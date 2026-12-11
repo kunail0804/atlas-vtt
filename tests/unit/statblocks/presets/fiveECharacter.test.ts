@@ -84,10 +84,9 @@ describe('has() in formulas', () => {
 
 describe('the 5E character template', () => {
   it('works out class, level, proficiency, initiative, hit dice and hit points from the classes', () => {
-    expect(Object.fromEntries(derivedValues(template, RECORD))).toEqual({
-      class: 'Guerrier / Magicien', level: 5, proficiency: 3, initiative: 4, hp: 35, hit_dice: '3d10 + 2d6',
-    });
-    expect(derivedPatches(template, { ...RECORD, class: 'Guerrier / Magicien', level: 5, proficiency: 3, initiative: 4, hp: 35, hit_dice: '3d10 + 2d6' })).toEqual([]);
+    const worked = { class: 'Guerrier / Magicien', level: 5, proficiency: 3, initiative: 4, hp: 35, hit_dice: '3d10 + 2d6', hit_die: 10, constitution_modifier: 1 };
+    expect(Object.fromEntries(derivedValues(template, RECORD))).toEqual(worked);
+    expect(derivedPatches(template, { ...RECORD, ...worked })).toEqual([]);
   });
 
   it('keeps what was typed where the sheet lists no classes', () => {

@@ -3,6 +3,7 @@ import React from 'react';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { statblockSheet } from '../../../../../src/app/online/gm/book/statblockSheet';
+import { trackedSheetValues } from '../../../../../src/app/online/gm/book/trackedSheet';
 import { parseBookStatblock, type BookStatblock, type SheetNode, type SheetValue } from '../../../../../src/app/online/protocol/index.ts';
 import { allBuiltInTemplates } from '../../../../../src/app/statblocks/library/builtInTemplates';
 import { sampleRecord } from '../../../../../src/app/statblocks/model/sampleValues';
@@ -45,17 +46,26 @@ function sheetValues(nodes: readonly SheetNode[]): SheetValue[] {
   });
 }
 
-/** What the sheet writes for each value: its text, and a pairs list's pairs as the page lists them. */
-function sheetValueTexts(statblock: BookStatblock): Set<string> {
+/**
+ * What the sheet writes for each value: its text, a pairs list's pairs as the page lists them, and a
+ * tracked number as the page draws its resource (`current / max`, `resourceValue` in the player page).
+ */
+function sheetValueTexts(statblock: BookStatblock, resources: ReadonlyMap<string, string>): Set<string> {
   const values: SheetValue[] = [...(Object.values(statblock.sigils) as SheetValue[]), ...sheetValues(statblock.blocks)];
-  return new Set(values.flatMap((value) => [collapsed(value.text.opening), ...(value.pairs ? [value.pairs.map((pair) => `${pair.label} ${pair.value}`).join(', ')] : [])]));
+  return new Set(values.flatMap((value) => [
+    collapsed(value.text.opening),
+    ...(value.pairs ? [value.pairs.map((pair) => `${pair.label} ${pair.value}`).join(', ')] : []),
+    ...(value.resource !== undefined && resources.has(value.resource) ? [resources.get(value.resource)!] : []),
+  ]));
 }
 
 describe('a player\'s sheet and the Atlas card', () => {
   for (const builtIn of allBuiltInTemplates()) {
     it(`show the same text for ${builtIn.name}`, () => {
       const fields = sampleRecord(builtIn.template);
-      const statblock = statblockSheet({ resolved: resolvedOf(builtIn.template, fields), definitions: [], resources: undefined });
+      const resolved = resolvedOf(builtIn.template, fields);
+      const statblock = statblockSheet({ resolved, definitions: [], resources: undefined });
+      const tracked = new Map(trackedSheetValues(resolved, [], undefined).map((each) => [each.definition.key, `${each.value.current} / ${each.value.max}`]));
       expect(statblock).not.toBeNull();
       expect(parseBookStatblock(statblock)).toEqual(statblock);
       const card = cardWords(builtIn.template, fields);
@@ -63,7 +73,7 @@ describe('a player\'s sheet and the Atlas card', () => {
       const unnamed = wordsOf(statblockTexts(statblock!, false));
       expect([...card].filter((word) => !sheet.has(word)), 'on the card, not on the sheet').toEqual([]);
       expect([...unnamed].filter((word) => !card.has(word)), 'on the sheet, not on the card').toEqual([]);
-      const shown = sheetValueTexts(statblock!);
+      const shown = sheetValueTexts(statblock!, tracked);
       expect(cardValueTexts(builtIn.template, fields).filter((text) => !shown.has(text)), 'a value the sheet writes otherwise').toEqual([]);
     });
   }
