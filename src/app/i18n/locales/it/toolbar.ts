@@ -80,6 +80,8 @@ export const toolbar = {
   "toolbar.measureClearAllTip": "Rimuove ciò che è conservato su questa mappa",
   "toolbar.measureNothingKept": "Niente di conservato su questa mappa",
   "toolbar.measureNothingKeptOnLevel": "Niente di conservato su questo livello",
+  "toolbar.selectAllTokens": "Seleziona tutti i token",
+  "toolbar.marqueeTakesTokens": "Il rettangolo e il lazo selezionano i token. Maiusc+clic, o Seleziona altro, aggiunge disegni e testi.",
   "toolbar.dragDistance": "Distanza durante lo spostamento dei token",
   "toolbar.dragDistanceAlways": "Sempre",
   "toolbar.dragDistanceCombat": "In combattimento",
