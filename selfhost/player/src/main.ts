@@ -185,7 +185,8 @@ async function main(): Promise<void> {
     if (assets.receive(message) || log.receive(message) || sound.receive(message)) return;
     if (message.t === 'marks') return marks.receive(message);
     if (message.t === 'draw-mine') return message.scene === scene.sceneId ? annotations.showMine(message) : undefined;
-    if (message.t === 'draw-refused') return message.scene === scene.sceneId ? notices.show(TEXT.draw.refused[message.reason]) : undefined;
+    // A refusal because the scene changed names the drawing's scene, which is no longer shown: it is told all the same.
+    if (message.t === 'draw-refused') return message.scene === scene.sceneId || message.reason === 'scene' ? notices.show(TEXT.draw.refused[message.reason]) : undefined;
     if (message.t === 'rules') {
       marks.rules(message);
       drawCell = message.draw?.cell ?? null;
