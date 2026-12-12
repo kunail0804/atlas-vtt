@@ -11,6 +11,7 @@ import type { NotePatch } from '../statblocks/notes/patchTypes';
 import { CASTER_OF_PROGRESSION } from '../statblocks/presets/fiveECharacterRules';
 import { toFieldValue } from '../statblocks/values/fieldValueOf';
 import type { PickKind } from './pickKinds';
+import { classEffectPatches, speciesEffectPatches } from './sheetPickEffects';
 
 /** An item for the book and the slot it goes in: the hands for a weapon or a shield, the armour slot for armour. */
 export interface BookGear {
@@ -144,7 +145,8 @@ export function gearOf(kind: PickKind, name: string, frontmatter: Frontmatter, b
 
 /**
  * The note's patches for taking `name` of kind `kind`: a class is added with level 1, its hit die and
- * how it casts (once), a subclass, species or background is set, a spell joins the list (once), a weapon an attack
+ * how it casts (once), with its effects (`sheetPickEffects.ts`), a subclass, species or background is
+ * set, a species with its effects, a spell joins the list (once), a weapon an attack
  * (once), and an armour sets the armour class where the book wears it (`worn`; null: no book kept).
  */
 export function pickResult(kind: PickKind, name: string, frontmatter: Frontmatter, note: Frontmatter, worn: WornGear | null): NotePatch[] {
@@ -155,10 +157,14 @@ export function pickResult(kind: PickKind, name: string, frontmatter: Frontmatte
       const die = /d(\d+)/i.exec(text(frontmatter['hit-die']))?.[1];
       const progression = text(frontmatter['spellcasting-progression']).toLowerCase();
       const caster = Object.hasOwn(CASTER_OF_PROGRESSION, progression) ? CASTER_OF_PROGRESSION[progression] : undefined;
-      return [appended(note, 'classes', { name: cut(name, 40), level: 1, ...(die !== undefined && { die: `d${die}` }), ...(caster !== undefined && { caster }) })];
+      return [
+        appended(note, 'classes', { name: cut(name, 40), level: 1, ...(die !== undefined && { die: `d${die}` }), ...(caster !== undefined && { caster }) }),
+        ...classEffectPatches(frontmatter, note, classes.length === 0),
+      ];
     }
-    case 'subclass':
     case 'species':
+      return [setField(note, kind, cut(name, 120)), ...speciesEffectPatches(frontmatter, note)];
+    case 'subclass':
     case 'background':
       return [setField(note, kind, cut(name, 120))];
     case 'spell': {
