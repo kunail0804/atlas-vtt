@@ -4,6 +4,7 @@
  * its subclasses and its spell list; each subclass note its features by level.
  */
 
+import { EFFECT_ABILITIES, EFFECTS_KEY } from '../../src/app/compendium/effectFormat.ts';
 import { entryProperties, FOLDERS, type BuildContext } from './context.ts';
 import { noteText, table, type Note } from './notes.ts';
 import { field, indexOf, isJson, list, nameOf, names, num, ordinal, prose, records, text, type Json } from './values.ts';
@@ -157,6 +158,8 @@ export function classNotes(context: BuildContext): Note[] {
       'spellcasting-progression': spellcastingProgression(context, index),
       'multiclass-prerequisites': multiclassing(entry),
       subclasses,
+      // A character proficient in the class's saving throws once it takes the class
+      [EFFECTS_KEY]: list(entry.saving_throws).map(indexOf).filter((ability) => (EFFECT_ABILITIES as readonly string[]).includes(ability)).map((save) => ({ save })),
     };
     const equipment = [
       ...records(entry.starting_equipment).map((item) => `${num(item.quantity) ?? 1} × ${nameOf(item.equipment)}`),
