@@ -19,6 +19,7 @@ import { cellNumberStyleOfGrid } from "./grid/cellNumbering";
 import type { App } from 'obsidian';
 import type { ViewAtlasState, ViewAtlasStore } from './storeFactory';
 import { EventEmitter } from './utils/typedEmitter';
+import { openShapeOf, takeBackPoint } from './pixi/utils/openShape';
 import { PixiAppManager } from "./pixi/PixiAppManager"; // Import the new manager
 import { TokenRenderer } from "./pixi/token-renderer"; // Import TokenRenderer
 // Import color utils
@@ -1252,6 +1253,11 @@ export class PixiRendererOrchestrator { // Renamed class
 
       // Delete selected tokens on Delete or Backspace key
       if (!this.store.getState().isPlayerView && (matchesMapHotkey(e, 'delete', settings) || matchesMapHotkey(e, 'deleteAlt', settings))) {
+        // A shape placed point by point gives its last point back on Backspace (a wall chain has no key of its own)
+        if (e.key === 'Backspace' && takeBackPoint(openShapeOf(this.store))) {
+          e.preventDefault();
+          return;
+        }
         // The kept measurement under the pointer, and a line's point under it, go before anything selected does
         if (this.measureRenderer?.handles.handleDelete() || this.annotations?.selecting.handleDelete() || this.levelLinks?.handleDelete() || this.lighting?.handleDelete()) {
           e.preventDefault();
