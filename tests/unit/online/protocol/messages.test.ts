@@ -738,3 +738,11 @@ describe('widgets', () => {
     }
   });
 });
+
+describe('a player cut off for sending too fast', () => {
+  it('reaches the GM as a player who left, marked limited; anything else is a plain leave', () => {
+    expect(parseRelayFrame(JSON.stringify({ v: 1, t: 'player-left', id: 'p1', limited: true }))).toEqual({ v: 1, t: 'player-left', id: 'p1', limited: true });
+    expect(parseRelayFrame(JSON.stringify({ v: 1, t: 'player-left', id: 'p1', limited: 'yes' }))).toEqual({ v: 1, t: 'player-left', id: 'p1' });
+    expect(parseRelayFrame(JSON.stringify({ v: 1, t: 'player-left', id: 'p1' }))).toEqual({ v: 1, t: 'player-left', id: 'p1' });
+  });
+});

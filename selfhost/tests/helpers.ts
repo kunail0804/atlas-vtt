@@ -6,6 +6,7 @@ import type { Timers } from '../../src/app/online/gm/companionTimers.ts';
 import type { GateFrame } from '../../src/app/online/gm/joinGate.ts';
 import type { KnockInfo, PlayerInfo } from '../../src/app/online/protocol/index.ts';
 import { startRelay, type RunningRelay } from '../relay/relay.ts';
+import type { PlayerRateLimits } from '../relay/playerLimits.ts';
 import { newTableCode } from '../relay/ids.ts';
 import { createTable as askForTable } from '../../src/app/online/gm/createTable.ts';
 import { obsidianHttp } from '../../src/app/account/obsidianHttp.ts';
@@ -22,7 +23,7 @@ export interface TestRelay {
   publicUrl: string;
 }
 
-export async function startTestRelay(options: { dataDir?: string; gmPort?: number; publicPort?: number; idleStopMs?: number | null; firstIdleStopMs?: number | null; onIdle?: () => void } = {}): Promise<TestRelay> {
+export async function startTestRelay(options: { dataDir?: string; gmPort?: number; publicPort?: number; idleStopMs?: number | null; firstIdleStopMs?: number | null; onIdle?: () => void; playerLimits?: PlayerRateLimits } = {}): Promise<TestRelay> {
   const dataDir = options.dataDir ?? mkdtempSync(path.join(tmpdir(), 'atlas-relay-test-'));
   const relay = await startRelay({
     host: '127.0.0.1',
@@ -33,6 +34,7 @@ export async function startTestRelay(options: { dataDir?: string; gmPort?: numbe
     idleStopMs: options.idleStopMs ?? null,
     firstIdleStopMs: options.firstIdleStopMs ?? null,
     onIdle: options.onIdle ?? (() => undefined),
+    ...(options.playerLimits !== undefined && { playerLimits: options.playerLimits }),
   });
   return { relay, dataDir, gmOrigin: `http://127.0.0.1:${relay.gmPort}`, publicUrl: `ws://127.0.0.1:${relay.publicPort}` };
 }
@@ -64,6 +66,8 @@ export class TestGm {
   readonly statuses: TableStatus[] = [];
   readonly joined: PlayerInfo[] = [];
   readonly left: string[] = [];
+  /** Players the relay cut off for sending too fast. */
+  readonly limited: string[] = [];
   readonly messages: { from: string; body: unknown }[] = [];
   readonly knocks: KnockInfo[] = [];
   readonly gone: { id: string; full: boolean }[] = [];
@@ -77,7 +81,10 @@ export class TestGm {
       status: (status) => this.statuses.push(status),
       welcome: () => undefined,
       joined: (player) => this.joined.push(player),
-      left: (id) => this.left.push(id),
+      left: (id, limited) => {
+        this.left.push(id);
+        if (limited) this.limited.push(id);
+      },
       message: (from, body) => {
         this.messages.push({ from, body });
         this.onMessage?.(from, body);

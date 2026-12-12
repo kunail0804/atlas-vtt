@@ -53,6 +53,13 @@ A socket path whose code does not match `TABLE_CODE_PATTERN` gets HTTP 404 befor
 | `PLAYER_ORIGIN` | `https://vtt.kunlab.cc` | The campaign's public address. |
 | `IDLE_STOP_MINUTES` | unset: never stops | Minutes with no socket open, after the last one closed, before the relay exits. A request on the GM side postpones the stop to at least this long from then. |
 | `IDLE_START_MINUTES` | `IDLE_STOP_MINUTES` | Minutes the relay waits for the first socket after it starts. 60 in the image: the GM prepares the table in Obsidian before anyone connects. |
+| `PLAYER_FRAMES_PER_SECOND`, `PLAYER_FRAME_BURST` | 60, 120 | Frames a second a player's page may send, after a burst of that many (1–1000, 1–10000). |
+| `PLAYER_ACKS_PER_SECOND`, `PLAYER_ACK_BURST` | 400, 800 | Acks a second a page may give, apart from its frames (1–10000, 1–100000). |
+
+A limit value that is no number or lies outside its bounds keeps its default, and the relay warns at start
+(`relay/playerLimits.ts`). A page that goes past a limit is disconnected with `rateLimited` (4005) and
+reconnects by itself: the page says why, the GM is told (`player-left` with `limited: true`), and the relay
+prints a dated line naming the seat, the kind of frame and the rate allowed, at most once a minute per seat.
 
 ## Table rules
 

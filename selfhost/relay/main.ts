@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { GM_PORT, LOOPBACK, PUBLIC_PORT } from './config.ts';
+import { readPlayerRateLimits } from './playerLimits.ts';
 import { startRelay } from './relay.ts';
 import { startTunnel } from './tunnel.ts';
 
@@ -26,6 +27,7 @@ const relay = await startRelay({
   playerOrigin: env.PLAYER_ORIGIN ?? 'https://vtt.kunlab.cc',
   idleStopMs: idleMinutes === null ? null : idleMinutes * 60_000,
   firstIdleStopMs: idleMinutes === null || startMinutes === null ? null : startMinutes * 60_000,
+  playerLimits: readPlayerRateLimits(env, (message) => console.warn(message)),
   onIdle: () => {
     console.log('nobody connected for the idle time: stopping');
     stop(0);
