@@ -10,16 +10,22 @@ import { showNotice } from '../../../ui/notice';
 import type { PaneEditController } from './paneEditContext';
 import type { PaneRecovery } from './usePaneRecovery';
 
+/**
+ * Where a rest is taken from: the note's values as that surface holds them now and how it writes
+ * them. The statblock pane is one (its controller); the DM screen's card another (`NoteRecovery`).
+ */
+export type RestHost = Pick<PaneEditController, 'app' | 'notePath' | 'record' | 'write'>;
+
 /** Rolls a rest's formula as a roll of the statblock, named by its label ("HP (Long rest)"), where Atlas shows the statblock's rolls. */
-function paneRoller(pane: PaneEditController, recovery: PaneRecovery, offMap: OffMapRolls | null): RestRoller {
+function paneRoller(pane: RestHost, recovery: PaneRecovery, offMap: OffMapRolls | null): RestRoller {
   return (formula, label) => {
     const result = rollStatblockDice(pane.app, formula, { statblockPath: pane.notePath, tokenName: recovery.character.name, abilityName: label }, offMap);
     return result && { formula, total: result.total };
   };
 }
 
-/** Writes counters through the pane, so a change the note made meanwhile shows as the pane's conflict. */
-function paneCounterWriter(pane: PaneEditController): CounterWriter {
+/** Writes counters through the surface, so in the pane a change the note made meanwhile shows as its conflict. */
+function paneCounterWriter(pane: RestHost): CounterWriter {
   return async (writes) => {
     await Promise.all(writes.map(({ field, patches, base, next }) => pane.write(field, patches, { base, mine: next })));
     return null;
@@ -27,19 +33,19 @@ function paneCounterWriter(pane: PaneEditController): CounterWriter {
 }
 
 /** The character as it rests now, with the note's values as the pane holds them. */
-export function restNow(pane: PaneEditController, recovery: PaneRecovery): CharacterRest {
+export function restNow(pane: RestHost, recovery: PaneRecovery): CharacterRest {
   const { character, templateId, template } = recovery;
   return characterRestOf(pane.app, character, { notePath: pane.notePath, templateId, template, record: pane.record });
 }
 
 /** `button` as the character can take it now; null where it cannot. */
-export function restOfferNow(pane: PaneEditController, recovery: PaneRecovery, button: RecoveryButton): RestOffer | null {
+export function restOfferNow(pane: RestHost, recovery: PaneRecovery, button: RecoveryButton): RestOffer | null {
   return restOffers([button], restNow(pane, recovery).character)[0] ?? null;
 }
 
 /** Everything taking a rest from the pane needs besides the button and the player's choices. */
 export interface PaneRestContext {
-  readonly pane: PaneEditController;
+  readonly pane: RestHost;
   readonly recovery: PaneRecovery;
   readonly offMap: OffMapRolls | null;
 }

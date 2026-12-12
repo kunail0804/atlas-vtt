@@ -10,7 +10,7 @@ import type { AllyRests } from '../../../recovery/restWrites';
 import { OffMapRollsContext } from '../../render/shared/offMapRolls';
 import { CardMenuButton } from './CardMenuButton';
 import { usePaneEdit } from './paneEditContext';
-import { restOfferNow, takePaneRest, type PaneRestContext } from './paneRest';
+import { restOfferNow, takePaneRest, type PaneRestContext, type RestHost } from './paneRest';
 import { RestChooserButton } from './RestChooserButton';
 import { usePaneRecoveryContext, type PaneRecovery } from './usePaneRecovery';
 
@@ -23,8 +23,8 @@ const hasSteps = (button: RecoveryButton): boolean => (button.choices?.length ??
  * each thing it spends, from 0 to what the character holds; a button with steps opens the rest
  * chooser, where the player picks its actions. What the rest did is said in a notice.
  */
-export function PaneRecoveryButtons({ recovery }: { recovery: PaneRecovery }): React.JSX.Element {
-  const pane = usePaneEdit();
+export function RecoveryButtons({ recovery, host, writable }: { recovery: PaneRecovery; host: RestHost; writable: boolean }): React.JSX.Element {
+  const pane = host;
   const offMap = useContext(OffMapRollsContext);
   const context: PaneRestContext = { pane, recovery, offMap };
   const [busy, setBusy] = useState(false);
@@ -81,7 +81,7 @@ export function PaneRecoveryButtons({ recovery }: { recovery: PaneRecovery }): R
     </>
   );
 
-  const disabled = busy || !pane.writable;
+  const disabled = busy || !writable;
   const control = (button: RecoveryButton): React.ReactNode => {
     if (hasSteps(button)) {
       return (
@@ -111,6 +111,12 @@ export function PaneRecoveryButtons({ recovery }: { recovery: PaneRecovery }): R
       {recovery.buttons.map(control)}
     </div>
   );
+}
+
+/** The pane's recovery buttons, taking rests through the pane. */
+export function PaneRecoveryButtons({ recovery }: { recovery: PaneRecovery }): React.JSX.Element {
+  const pane = usePaneEdit();
+  return <RecoveryButtons recovery={recovery} host={pane} writable={pane.writable} />;
 }
 
 function PaneRecoverySlot(): React.JSX.Element | null {
