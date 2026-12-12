@@ -74,7 +74,8 @@ function useModeTools(mode: WallToolSubMode, locked: string | null): React.React
  */
 function SnapSwitch({ mode, locked }: { mode: WallToolSubMode; locked: string | null }): React.ReactElement {
   const squares = useAtlasStore((state) => state.grid?.type === 'square' && state.grid.size > 0)
-  if (mode !== 'rooms') return <ToolSwitchButton id="lightingSnap" icon={Magnet} label={t('toolbar.snap')} unavailable={locked} />
+  // Walls are never snapped to the grid: this magnet joins wall ends, zone corners and a light's handles, as Alt does.
+  if (mode !== 'rooms') return <ToolSwitchButton id="lightingSnap" icon={Magnet} label={t('toolbar.snapToWallEnds')} hint={t('toolbar.snapToWallEndsHint')} unavailable={locked} />
   return <ToolSwitchButton id="roomSnap" icon={Magnet} label={t('toolbar.snap')} unavailable={locked ?? (squares ? null : t('toolbar.snapNeedsSquares'))} />
 }
 

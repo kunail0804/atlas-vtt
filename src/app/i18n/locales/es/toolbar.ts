@@ -17,6 +17,8 @@ export const toolbar: Translation = {
   'toolbar.undoPoint': 'Deshacer punto',
   'toolbar.snapNeedsGrid': 'Este mapa no tiene cuadrícula a la que ajustarse.',
   'toolbar.snapNeedsSquares': 'Una sala se ajusta a una cuadrícula cuadrada.',
+  'toolbar.snapToWallEnds': 'Ajustar a los extremos de muro',
+  'toolbar.snapToWallEndsHint': 'Extremos de muro, esquinas de zona y los tiradores de una luz. Los muros nunca se ajustan a la cuadrícula.',
   'toolbar.linkToHex': 'Vincular al hexágono',
   'toolbar.constrain': 'Restringir',
   'toolbar.lootRoller': 'Tablas aleatorias',

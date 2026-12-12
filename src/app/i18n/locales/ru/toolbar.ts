@@ -44,6 +44,8 @@ export const toolbar: Translation = {
   'toolbar.undoPoint': 'Отменить точку',
   'toolbar.snapNeedsGrid': 'На этой карте нет сетки для привязки.',
   'toolbar.snapNeedsSquares': 'Комната привязывается к квадратной сетке.',
+  'toolbar.snapToWallEnds': 'Привязка к концам стен',
+  'toolbar.snapToWallEndsHint': 'Концы стен, углы зон и маркеры света. Стены никогда не привязываются к сетке.',
   'toolbar.linkToHex': 'Привязать к гексу',
   'toolbar.constrain': 'Ограничить',
   'toolbar.lightingNeedsGmView': 'Переключитесь в вид мастера ({key}), чтобы править освещение',
