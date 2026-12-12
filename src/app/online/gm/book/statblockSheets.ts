@@ -3,6 +3,7 @@ import type { ResolvedStatblock } from '../../../statblocks/model/resolvedTypes'
 import type { FieldValue } from '../../../statblocks/model/templateTypes';
 import { deepEqual } from '../../../statblocks/notes/listIdentity';
 import { readField, type FieldRead, type KeyedField } from '../../../statblocks/values/fieldValues';
+import { STATBLOCK_DRAW_MS, STATBLOCK_READ_MS, withinTime } from './statblockDeadline.ts';
 import { drawnStatblock, type DrawnStatblock } from './statblockSheet.ts';
 import type { AssetStoring } from '../assets/assetUses.ts';
 
@@ -30,6 +31,8 @@ export interface StatblockSheetPorts {
   readLink?(path: string, link: string): Promise<string | null>;
   /** The note at `path` was read or its statblock drawn anew: the books of its characters are looked at again. */
   changed(path: string): void;
+  /** The note at `path` could not be read, or its statblock not drawn, in time or at all: its players are sent `FAILED_STATBLOCK`. */
+  failed?(path: string): void;
 }
 
 /** How long a written value counts after its write was taken, should the note never read it back (someone else changed it since). */
@@ -50,6 +53,8 @@ interface Drawing {
 interface Entry {
   /** The note as last read; null where it defines no statblock, undefined before it was read. */
   resolved: ResolvedStatblock | null | undefined;
+  /** Whether the last read failed or took too long: the note is then drawn as `FAILED_STATBLOCK` until it is read again. */
+  unread: boolean;
   reading: boolean;
   stale: boolean;
   /** How many changes from outside this GM side's own writes were heard, and how many of them a finished read has taken in. */
@@ -64,6 +69,9 @@ interface Entry {
 
 /** What a player without a statblock is sent. */
 export const NO_STATBLOCK: DrawnStatblock = { statblock: null, texts: [] };
+
+/** What a player is sent whose statblock could not be read or drawn: none, and why. */
+export const FAILED_STATBLOCK: DrawnStatblock = { statblock: null, texts: [], failed: true };
 
 /** The note's record with the values written into it since it was read (writes taken, not those under way). */
 function withWritten(resolved: ResolvedStatblock, written: ReadonlyMap<string, Held>): ResolvedStatblock {
@@ -101,7 +109,7 @@ export class StatblockSheets {
     const entry = this.entry(path);
     const source = this.source(entry);
     if (source === undefined) return undefined;
-    if (source === null) return NO_STATBLOCK;
+    if (source === null) return entry.unread ? FAILED_STATBLOCK : NO_STATBLOCK;
     const panelWidth = this.ports.panelWidth?.();
     const inputs = JSON.stringify([definitions, resources ?? null, panelWidth ?? null]);
     const last = entry.drawings.get(character);
@@ -111,15 +119,21 @@ export class StatblockSheets {
     const asked: Drawing = { source, inputs, drawn: undefined };
     entry.drawings.set(character, asked);
     const readLink = this.ports.readLink?.bind(this.ports);
-    void drawnStatblock({
+    const drawing = drawnStatblock({
       resolved: source, definitions, resources,
       ...(panelWidth !== undefined && { panelWidth }),
       ...(readLink !== undefined && { readLink: (link: string) => readLink(path, link) }),
-    }, this.ports.stored).then((drawn) => {
+    }, this.ports.stored);
+    // A drawing that fails, or never ends, is a statblock the player is told could not be drawn: never one they wait for without end.
+    void withinTime(drawing, STATBLOCK_DRAW_MS, 'Drawing a player\'s statblock').catch((error: unknown): DrawnStatblock => {
+      console.error('[Atlas] Drawing a player\'s statblock failed:', error);
+      if (entry.drawings.get(character) === asked && this.entries.get(path) === entry) this.ports.failed?.(path);
+      return FAILED_STATBLOCK;
+    }).then((drawn) => {
       if (entry.drawings.get(character) !== asked || this.entries.get(path) !== entry) return;
       asked.drawn = drawn;
       this.ports.changed(path);
-    }, (error: unknown) => console.error('[Atlas] Drawing a player\'s statblock failed:', error));
+    });
     return undefined;
   }
 
@@ -191,7 +205,7 @@ export class StatblockSheets {
   private entry(path: string): Entry {
     let entry = this.entries.get(path);
     if (entry === undefined) {
-      entry = { resolved: undefined, reading: false, stale: false, doubted: 0, trusted: 0, written: new Map(), source: undefined, drawings: new Map() };
+      entry = { resolved: undefined, unread: false, reading: false, stale: false, doubted: 0, trusted: 0, written: new Map(), source: undefined, drawings: new Map() };
       this.entries.set(path, entry);
     }
     this.readIfStale(path, entry);
@@ -203,14 +217,19 @@ export class StatblockSheets {
     entry.reading = true;
     entry.stale = false;
     const doubted = entry.doubted;
-    const read = this.ports.read(path).catch((error: unknown): null => {
+    // A read that fails, or never ends, leaves the note unread until it changes: its players are told.
+    let unread = false;
+    const read = withinTime(this.ports.read(path), STATBLOCK_READ_MS, 'Reading a player\'s statblock').catch((error: unknown): null => {
       console.error('[Atlas] Reading a player\'s statblock failed:', error);
+      unread = true;
       return null;
     });
     void read.then((resolved) => {
       entry.reading = false;
       if (this.entries.get(path) !== entry) return;
       entry.resolved = resolved;
+      entry.unread = unread;
+      if (unread) this.ports.failed?.(path);
       entry.trusted = doubted;
       entry.source = undefined;
       this.readBack(entry);

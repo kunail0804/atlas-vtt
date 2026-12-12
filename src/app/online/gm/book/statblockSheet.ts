@@ -52,6 +52,8 @@ function sheetCard(template: StatblockTemplate, panelWidth: number | undefined, 
 export interface DrawnStatblock {
   readonly statblock: BookStatblock | null;
   readonly texts: readonly SheetTextAsset[];
+  /** Set where the note could not be read or drawn (an error, or too long): the player gets no statblock and is told why. */
+  readonly failed?: true;
 }
 
 /** The template a native statblock is drawn with for its player, and whether they may change it; null for a statblock of Fantasy Statblocks or the auto template. */

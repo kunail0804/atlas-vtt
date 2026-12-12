@@ -178,6 +178,7 @@ export const online = {
   'online.unmark': 'Unmark',
   'online.update': 'Update',
   'online.updateAfter': 'Update Atlas after this session',
+  'online.statblockFailed': 'Atlas Online could not prepare the statblock of “{name}” for its player: the note could not be read or drawn in time. The player is told; edit the note or reopen the table to try again.',
   'online.worldMap.missing': 'Atlas Online cannot send the world map: its image file is missing.',
   'online.worldMap.tooLarge': 'Atlas Online cannot send the world map: its image is larger than 95 MB.',
   'online.worldMap.unreadable': 'Atlas Online cannot send the world map: its image is not a PNG, JPEG, WebP, GIF or AVIF that players can open.',

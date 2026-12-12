@@ -172,6 +172,7 @@ export const online: Translation = {
   'online.worldMap.missing': 'Atlas Online ne peut pas envoyer la carte du monde : son fichier image est introuvable.',
   'online.worldMap.tooLarge': 'Atlas Online ne peut pas envoyer la carte du monde : son image dépasse 95 Mo.',
   'online.worldMap.unreadable': 'Atlas Online ne peut pas envoyer la carte du monde : son image n\'est pas un PNG, JPEG, WebP, GIF ou AVIF que les joueurs peuvent ouvrir.',
+  'online.statblockFailed': 'Atlas Online n\'a pas pu préparer la fiche de « {name} » pour son joueur : la note n\'a pas pu être lue ou dessinée à temps. Le joueur est prévenu ; modifie la note ou relance la table pour réessayer.',
   'online.worldMap.unstored': 'Atlas Online ne peut pas envoyer la carte du monde : son image n\'a pas pu être stockée en ligne.',
   'online.worldMap.noImage': 'Atlas Online ne peut pas envoyer la carte du monde : la carte ou la scène indiquée par le monde n\'est plus dans la bibliothèque ou n\'affiche aucune image. Choisissez-en une autre sur la page du monde.',
   'online.assetsRestricted': 'Ce compte ne peut pas partager de fichiers avec les joueurs pour le moment.',

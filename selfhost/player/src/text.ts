@@ -91,6 +91,7 @@ export const TEXT = {
   sheet: {
     coming: 'Ta fiche de personnage arrive…',
     none: 'Le MJ n\'a pas encore créé la fiche de ton personnage.',
+    failed: 'La fiche de ton personnage n\'a pas pu être préparée chez le MJ ; il en a été averti.',
     readOnly: 'Cette fiche est en lecture seule : son modèle ne peut pas être lu tel qu\'il a été écrit.',
     empty: '—',
     roll: (label: string): string => `Lancer ${label}`,

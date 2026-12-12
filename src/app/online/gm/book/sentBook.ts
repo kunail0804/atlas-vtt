@@ -44,7 +44,7 @@ export function sentOf(character: PlayedCharacter | null, writingBooks: readonly
     map: worldMap === null ? '' : textOf(worldMap, worldMap.map),
     quests,
     sheet: JSON.stringify(character?.sheet ?? null),
-    statblock: drawn === undefined ? '' : textOf(drawn, drawn.statblock),
+    statblock: drawn === undefined ? '' : textOf(drawn, drawn.failed ? 'failed' : drawn.statblock),
   };
 }
 

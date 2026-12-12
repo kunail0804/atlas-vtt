@@ -1,6 +1,7 @@
 import { ASSET_CAPS, bookText, MAX_SHEET_TEXT, TEXT_MIME_TYPE, type AssetRef, type SheetText } from '../../protocol/index.ts';
 import { ASSET_USES, type AssetStoring } from '../assets/assetUses.ts';
 import { openingOf } from './bookTexts.ts';
+import { SHEET_TEXT_STORE_MS, withinTime } from './statblockDeadline.ts';
 
 /** A text of a sheet as players fetch it whole: its reference, and the bytes it is stored as. */
 export interface SheetTextAsset {
@@ -45,15 +46,14 @@ export class SheetTexts {
 
   /** The texts this drawing wanted whole, each hashed and ready to serve (with its stored id where `stored` keeps it), by text; one of more than an asset holds is left out. */
   async hashed(stored?: AssetStoring): Promise<Map<string, SheetTextAsset>> {
-    const assets = new Map<string, SheetTextAsset>();
-    for (const text of this.wanted) {
+    const stores = [...this.wanted].map(async (text): Promise<[string, SheetTextAsset] | null> => {
       // A copy the hash can take: `encode` names no particular buffer type.
       const bytes = new TextEncoder().encode(text).slice();
-      if (bytes.length > ASSET_CAPS.text) continue;
-      const ref = (await stored?.refOf(bytes, TEXT_MIME_TYPE, ASSET_USES.text)) ?? null;
-      // A text the store does not keep goes as its opening alone.
-      if (ref !== null) assets.set(text, { ref, bytes });
-    }
-    return assets;
+      if (bytes.length > ASSET_CAPS.text || stored === undefined) return null;
+      // A text the store does not keep, refuses or does not answer for in time goes as its opening alone.
+      const ref = await withinTime(stored.refOf(bytes, TEXT_MIME_TYPE, ASSET_USES.text), SHEET_TEXT_STORE_MS, 'Storing a statblock text').catch((): null => null);
+      return ref === null ? null : [text, { ref, bytes }];
+    });
+    return new Map((await Promise.all(stores)).filter((entry) => entry !== null));
   }
 }

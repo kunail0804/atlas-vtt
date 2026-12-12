@@ -109,6 +109,8 @@ export interface BookStatblock extends StatblockRest {
 export interface BookStatblockMessage {
   readonly t: 'book-statblock';
   readonly statblock: BookStatblock | null;
+  /** With no statblock: the GM's Atlas could not read or draw the character's note. An older page reads it as none. */
+  readonly failed?: true;
 }
 
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= MAX_TOKEN_VALUE;
