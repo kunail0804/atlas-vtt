@@ -1,5 +1,6 @@
 import type { ConnectionStats } from '../protocol/index.ts';
 import type { App, WorkspaceLeaf } from 'obsidian';
+import { t } from '../../i18n';
 import { showNotice } from '../../ui/notice';
 import { randomHex } from '../../utils/randomHex';
 import { ArmedCards } from './armedCards.ts';
@@ -220,7 +221,9 @@ export class OnlineTable {
         this.compendium.share.playerJoined(player.id);
         this.log.joined(player);
       },
-      left: (player) => {
+      left: (player, limited) => {
+        const name = limited ? ownership.nameOf(player) : null;
+        if (limited) showNotice(name === null ? t('online.player.rateLimitedSomeone') : t('online.player.rateLimited', { name }));
         this.covers.playerLeft(player);
         this.bound()?.share.playerLeft(player);
         this.books.share.playerLeft(player);

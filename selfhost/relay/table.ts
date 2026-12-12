@@ -8,18 +8,17 @@ import { JoinGate } from './gate.ts';
 import { hashOf, matchesHash, newPlayerId, newSecret } from './ids.ts';
 import type { Link } from './link.ts';
 import { PlayerOutbox } from './outbox.ts';
+import type { PlayerRateLimits } from './playerLimits.ts';
 import { RateLimit } from './rateLimit.ts';
 import type { SavedTable } from './tableStore.ts';
 
-/** A player's page may send this many frames a second, after a burst of `PLAYER_BURST`. */
-const PLAYER_FRAMES_PER_SECOND = 60;
-const PLAYER_BURST = 120;
-/**
- * A page acks every paced and bulk frame it receives, apart from the limit above. The GM sends at most 320
- * frames a second (`FRAMES_PER_SECOND` in the plugin's send queue), so a page never needs more.
- */
-const ACKS_PER_SECOND = 400;
-const ACK_BURST = 800;
+
+/** A connected page's limits, and whether it hit one (its socket is then closing). */
+interface SeatLimits {
+  readonly frames: RateLimit;
+  readonly acks: RateLimit;
+  hit: boolean;
+}
 
 interface Seat {
   readonly id: string;
@@ -35,6 +34,10 @@ export interface TablePorts {
   changed(): void;
   /** The table is over: the relay forgets it. */
   ended(table: Table): void;
+  /** How fast a player's page may send (the relay's settings, `playerLimits.ts`). */
+  readonly limits: PlayerRateLimits;
+  /** A seat's page hit a limit and is disconnected; the relay logs it. */
+  limited(seat: string, kind: 'frames' | 'acks'): void;
 }
 
 /**
@@ -278,23 +281,32 @@ export class Table {
     if (previous !== null) closeSocket(previous.socket, closesPrevious, closesPrevious === CLOSE.movedAway ? 'moved away' : 'replaced');
     const outbox = new PlayerOutbox({ send: (text) => sendText(link.socket, text) }, acks);
     this.outboxes.set(link, outbox);
-    const limits = { frames: new RateLimit(PLAYER_FRAMES_PER_SECOND, PLAYER_BURST), acks: new RateLimit(ACKS_PER_SECOND, ACK_BURST) };
+    const { framesPerSecond, frameBurst, acksPerSecond, ackBurst } = this.ports.limits;
+    const limits: SeatLimits = { frames: new RateLimit(framesPerSecond, frameBurst), acks: new RateLimit(acksPerSecond, ackBurst), hit: false };
     link.onText((text) => this.fromPlayer(seat, link, limits, text));
     link.socket.on('close', () => {
       outbox.close();
       if (seat.link !== link) return;
       seat.link = null;
-      this.toGm({ t: 'player-left', id: seat.id });
+      // The GM is told that the page was cut off for flooding, not that the player left.
+      this.toGm({ t: 'player-left', id: seat.id, ...(limits.hit && { limited: true as const }) });
     });
     sendFrame(link.socket, { t: 'welcome', role: 'player', id: seat.id, key, gmOnline: this.gm !== null, clock: true });
     this.toGm({ t: 'player-joined', id: seat.id, name: seat.name });
   }
 
-  private fromPlayer(seat: Seat, link: Link, limits: { readonly frames: RateLimit; readonly acks: RateLimit }, text: string): void {
+  private fromPlayer(seat: Seat, link: Link, limits: SeatLimits, text: string): void {
+    if (limits.hit) return;
     // A player's frame is at most 4 KiB (`MAX_PLAYER_FRAME`), so reading it before the limit costs little.
     const frame = parseClientFrame(text);
-    const limit = frame?.t === 'ack' ? limits.acks : limits.frames;
-    if (!limit.take()) return closeSocket(link.socket, CLOSE.rateLimited, 'too many frames');
+    const kind = frame?.t === 'ack' ? 'acks' : 'frames';
+    if (!limits[kind].take()) {
+      // The socket is closed rather than the frame dropped: what the page sent after it would arrive out of
+      // order, and the page reconnects at once. The page, the GM and the relay's log say so.
+      limits.hit = true;
+      this.ports.limited(seat.id, kind);
+      return closeSocket(link.socket, CLOSE.rateLimited, 'too many frames');
+    }
     if (isOtherVersion(text)) return closeSocket(link.socket, CLOSE.version, 'protocol version');
     if (frame?.t === 'ack') return this.outboxes.get(link)?.ack(frame.n);
     if (frame?.t === 'time') return answerTime(link.socket, frame.t1);

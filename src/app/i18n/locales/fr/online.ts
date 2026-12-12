@@ -179,6 +179,8 @@ export const online: Translation = {
   'online.mapUnreadable': 'L\'image de carte de cette scène ne peut pas être envoyée aux joueurs.',
   'online.fogTooMuch': 'Cette carte a trop de brouillard pour les joueurs en ligne. Ils la voient couverte tant que vous n\'en effacez pas une partie.',
   'online.assetsFailed': 'Un fichier n\'a pas pu être partagé avec les joueurs.',
+  'online.player.rateLimited': 'La page de {name} a envoyé trop de messages d\'un coup : le relais l\'a déconnectée, et ce qu\'elle envoyait est perdu. Elle se reconnecte d\'elle-même.',
+  'online.player.rateLimitedSomeone': 'La page d\'un joueur a envoyé trop de messages d\'un coup : le relais l\'a déconnectée, et ce qu\'elle envoyait est perdu. Elle se reconnecte d\'elle-même.',
   'online.seats.unreadable': 'Atlas ne peut pas lire {file}. Il garde ce qu\'il a lu en dernier et ne modifie plus le fichier tant qu\'il ne peut pas le relire.',
   'online.seats.tableFileName': 'La table en ligne garde un fichier de ce nom dans le dossier des mondes.',
 };

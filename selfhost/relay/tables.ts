@@ -2,6 +2,7 @@ import { CLOSE, MAX_PLAYERS, isOtherVersion, parseClientFrame } from '../../src/
 import { closeSocket } from './frames.ts';
 import { hashOf, newSecret, newTableCode } from './ids.ts';
 import type { Link } from './link.ts';
+import { DEFAULT_PLAYER_RATE_LIMITS, LimitLog, type PlayerRateLimits } from './playerLimits.ts';
 import { Table } from './table.ts';
 import type { TableStore } from './tableStore.ts';
 
@@ -23,7 +24,7 @@ export class Tables {
   private readonly tables = new Map<string, Table>();
   private readonly store: TableStore;
 
-  constructor(store: TableStore) {
+  constructor(store: TableStore, private readonly limits: PlayerRateLimits = DEFAULT_PLAYER_RATE_LIMITS, private readonly limitLog: LimitLog = new LimitLog(limits)) {
     this.store = store;
     for (const saved of store.load()) this.tables.set(saved.code, this.open(saved));
   }
@@ -67,6 +68,8 @@ export class Tables {
   private open(saved: ConstructorParameters<typeof Table>[0]): Table {
     return new Table(saved, {
       changed: () => this.save(),
+      limits: this.limits,
+      limited: (seat, kind) => this.limitLog.hit(seat, kind),
       ended: (table) => {
         this.tables.delete(table.code);
         this.save();
