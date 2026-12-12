@@ -7,6 +7,7 @@ import type { SoundBytes } from '../../../src/app/sound/soundTypes.ts';
 import { SoundOutput, type OutputContext } from '../../../src/app/soundDirector/soundOutput.ts';
 import { isPlaying } from '../../../src/app/soundDirector/tableSound.ts';
 import type { AssetLoader } from './assets.ts';
+import { asksForSound, audibleKeys } from './soundAsk.ts';
 import { sameReport, soundReport } from './soundReport.ts';
 import { localLevels, type SoundSettingsStore } from './soundSettings.ts';
 
@@ -58,7 +59,8 @@ export class PlayerSound {
   private preparedRefs = new Map<string, AssetRef>();
   private enabledNow = false;
   private lifecycle: SharedSoundLifecycle = 'off';
-  private dismissed = false;
+  /** The sounds the player put the question off for: it comes back only with another. */
+  private putOff: ReadonlySet<string> = new Set();
   private prompting = false;
   private lastReport: PlayerSoundState | null = null;
   private timer: number | null = null;
@@ -111,7 +113,9 @@ export class PlayerSound {
     if (message.t !== 'sound') return false;
     this.state = message.state;
     this.stateRefs = refsOf(message.state);
-    this.dismissed = false;
+    // A sound put off that the table stopped is forgotten: started again, it is a new sound, and asks again.
+    const audible = this.audible();
+    this.putOff = new Set([...this.putOff].filter((key) => audible.has(key)));
     this.follow();
     return true;
   }
@@ -137,16 +141,21 @@ export class PlayerSound {
   /** In the player's gesture: what lets the browser play. Unmutes too, since the player asked to hear. */
   enable(): void {
     this.enabledNow = true;
-    this.dismissed = false;
+    this.putOff = new Set();
     if (this.ports.settings.get().muted) this.ports.settings.update({ muted: false });
     else this.open();
     this.changed();
   }
 
-  /** The player put the question off: it comes back with the next change of the table's sound. */
+  /** The player put the question off: it comes back with the next sound the table starts, not with the same state told again. */
   dismiss(): void {
-    this.dismissed = true;
+    this.putOff = new Set([...this.putOff, ...this.audible()]);
     this.changed();
+  }
+
+  /** What the player could hear now; nothing before the table's clock is known. */
+  private audible(): ReadonlySet<string> {
+    return this.clock.known ? audibleKeys(this.state, this.clock.now()) : new Set();
   }
 
   private open(): void {
@@ -208,8 +217,7 @@ export class PlayerSound {
       this.lastReport = report;
       this.ports.report(report);
     }
-    const sounding = this.state !== null && this.clock.known && isPlaying(this.state, this.clock.now()) && !this.state.silenced;
-    const prompt = sounding && !settings.muted && !this.dismissed && (!this.enabledNow || this.lifecycle === 'needs-tap');
+    const prompt = asksForSound({ audible: this.audible(), putOff: this.putOff, muted: settings.muted, enabled: this.enabledNow, lifecycle: this.lifecycle });
     if (prompt !== this.prompting) {
       this.prompting = prompt;
       this.ports.onPrompt(prompt);

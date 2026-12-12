@@ -41,7 +41,8 @@ export const EMPTY_TABLE_SOUND: TableSound = {
   outgoingLayers: [],
 };
 
-const isUnderWay = (fade: SoundFade, now: number): boolean => fadeProgress(fade.at, fade.ms, now) < 1;
+/** Whether a fade has not finished at `now`. */
+export const isUnderWay = (fade: SoundFade, now: number): boolean => fadeProgress(fade.at, fade.ms, now) < 1;
 
 /** Whether anything sounds or may sound again: Silence holds a mix, and a fade out is still heard. */
 export function isPlaying(state: TableSound, now: number): boolean {

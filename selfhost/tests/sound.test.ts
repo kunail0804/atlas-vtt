@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SOUND_SETTINGS, SoundSettingsStore, diceVolume, localLevels, readSoundSettings, volumeDb } from '../player/src/soundSettings.ts';
 import { sameReport, soundReport } from '../player/src/soundReport.ts';
-import { MAX_SOUND_WAITING, parsePlayerSoundState } from '../../src/app/online/protocol/sound.ts';
+import type { AssetRef } from '../../src/app/online/protocol/asset.ts';
+import { MAX_SOUND_WAITING, parsePlayerSoundState, type SharedSoundInfo, type SharedTableSound } from '../../src/app/online/protocol/sound.ts';
+import { asksForSound, audibleKeys, type SoundAsk } from '../player/src/soundAsk.ts';
 
 // The page's own rules for the table's sound: the levels a device keeps, and what the GM is told.
 
@@ -74,5 +76,43 @@ describe('what the GM is told of a page\'s sound', () => {
     expect(sameReport(null, playing)).toBe(false);
     expect(sameReport(playing, soundReport({ muted: false, enabled: true, lifecycle: 'playing', waiting: [] }))).toBe(true);
     expect(sameReport(playing, soundReport({ muted: false, enabled: true, lifecycle: 'playing', waiting: ['b'.repeat(64)] }))).toBe(false);
+  });
+});
+
+describe('when the page asks the player to let sound play (#239)', () => {
+  const ref = (id: string): AssetRef => ({ id, hash: 'a'.repeat(64), size: 10, mime: 'audio/ogg' });
+  const track = (key: string, asset = true): SharedSoundInfo => ({ key, frames: 48_000, gainDb: 0, ...(asset && { asset: ref(key) }) });
+  const fade = { at: 0, ms: 0 };
+  const EMPTY: SharedTableSound = { revision: 1, silenced: false, silenceFade: fade, music: null, outgoing: [], layers: [], outgoingLayers: [] };
+  const playing = (...keys: string[]): SharedTableSound => ({ ...EMPTY, music: { tracks: keys.map((key) => track(key)), seed: 1, shuffle: false, startAt: 0, gainDb: 0, fade } });
+  const ask = (state: SharedTableSound | null, extra: Partial<SoundAsk> = {}): boolean =>
+    asksForSound({ audible: audibleKeys(state, 1000), putOff: new Set(), muted: false, enabled: false, lifecycle: 'needs-tap', ...extra });
+
+  it('asks nothing of a table without sound, a silenced one, or one whose sounds players cannot fetch', () => {
+    expect(ask(null)).toBe(false);
+    expect(ask(EMPTY)).toBe(false);
+    expect(ask({ ...EMPTY, music: { ...playing('a').music!, tracks: [] } })).toBe(false);
+    expect(ask({ ...playing('a'), silenced: true })).toBe(false);
+    expect(ask({ ...EMPTY, music: { ...playing('a').music!, tracks: [track('a', false)] } })).toBe(false);
+    expect(ask({ ...EMPTY, music: { ...playing('a').music!, muted: true } })).toBe(false);
+  });
+
+  it('asks while something plays, and for an ambience layer too', () => {
+    expect(ask(playing('a'))).toBe(true);
+    expect(ask({ ...EMPTY, layers: [{ sound: track('rain'), startAt: 0, gainDb: 0, fade }] })).toBe(true);
+  });
+
+  it('after "Later" asks again only for a new sound, not for the same state told again', () => {
+    const putOff = audibleKeys(playing('a'), 1000);
+    expect(ask(playing('a'), { putOff })).toBe(false);
+    expect(ask({ ...playing('a'), revision: 2 }, { putOff })).toBe(false);
+    expect(ask(playing('a', 'b'), { putOff })).toBe(true);
+  });
+
+  it('asks nothing once sound plays, nor of a player who cut it; again where the browser stopped it', () => {
+    expect(ask(playing('a'), { enabled: true, lifecycle: 'playing' })).toBe(false);
+    expect(ask(playing('a'), { enabled: true, lifecycle: 'joining' })).toBe(false);
+    expect(ask(playing('a'), { muted: true })).toBe(false);
+    expect(ask(playing('a'), { enabled: true, lifecycle: 'needs-tap' })).toBe(true);
   });
 });
