@@ -39,9 +39,11 @@ interface TokenCreatorProps {
   onImportMaps?: ImportMaps;
   /** Files the creator opens with, as if they had just been dropped on it. */
   initialFiles?: readonly File[];
+  /** Runs right before a new player character's sheet opens in a tab, which the asset manager would cover. */
+  onSheetOpens?: () => void;
 }
 
-export function TokenCreator({ isOpen, onClose, mode = 'token', selectedCollection = AssetService.defaultCollectionId(), editToken, initialSource = 'images', onImportMaps, initialFiles, playerCharacters = false }: TokenCreatorProps): React.JSX.Element | null {
+export function TokenCreator({ isOpen, onClose, mode = 'token', selectedCollection = AssetService.defaultCollectionId(), editToken, initialSource = 'images', onImportMaps, initialFiles, playerCharacters = false, onSheetOpens }: TokenCreatorProps): React.JSX.Element | null {
   const { app } = useAtlasUI();
   const { assetService, collections } = useAssetCatalog(app, isOpen);
   // Creating keeps its work when the creator closes (decision #11); editing a token keeps nothing.
@@ -74,7 +76,7 @@ export function TokenCreator({ isOpen, onClose, mode = 'token', selectedCollecti
 
   const save = useCreatorSave({
     app, assetService, mode, collection, editToken: editToken ?? null, playerCharacters, previews, statblockRow,
-    signal: importController.signal, allowed: !choosingImages && !isCreatingTag, onSaved: onClose,
+    signal: importController.signal, allowed: !choosingImages && !isCreatingTag, onSaved: onClose, beforeSheetOpens: onSheetOpens,
   });
   const { isSubmitting } = save;
 

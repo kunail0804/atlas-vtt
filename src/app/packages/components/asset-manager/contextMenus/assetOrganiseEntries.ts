@@ -19,7 +19,7 @@ function playerCharacterEntries(asset: AnyAsset, selectedAssets: AnyAsset[], dep
   const tokenIds = tokens.map((a) => a.id);
   return [playerCharacterEntry(asset.playerCharacter === true, (on) => runInBackground(
     // A new player character gets its sheet, as one made in the Players tab does.
-    setPlayerCharacters(deps.app, assetService, tokenIds, on).then(() => (on ? sheetsForPlayerCharacters(deps.app, tokens.map((a) => ({ name: a.name, imagePath: a.imagePath ?? a.imageUrl, statblockPath: a.statblockPath }))) : undefined)),
+    setPlayerCharacters(deps.app, assetService, tokenIds, on).then(() => (on ? sheetsForPlayerCharacters(deps.app, tokens.map((a) => ({ name: a.name, imagePath: a.imagePath ?? a.imageUrl, statblockPath: a.statblockPath })), deps.onClose) : undefined)),
     'Marking player characters',
     t('token.playerCharacterFailed'),
   ))];
