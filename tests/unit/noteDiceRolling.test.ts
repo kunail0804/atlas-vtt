@@ -56,6 +56,17 @@ afterEach(() => {
 });
 
 describe('rolling the dice in a note', () => {
+  it('rolls a table\'s bare bonus only in a column named for a roll, in English or in French', () => {
+    const { app } = appWith({ doc: document, shown: true });
+    const offMap = offMapIn(document);
+    const el = note(
+      '<table><thead><tr><th>Arme</th><th>Attack</th><th>Attaque</th><th>Bonus</th></tr></thead>'
+      + '<tbody><tr><td>Épée</td><td>+5</td><td>+6</td><td>+7</td></tr></tbody></table>',
+      { app, displays: { rollsIn: () => offMap }, menus: menus() },
+    );
+    expect([...el.querySelectorAll('.atlas-dice-link')].map((link) => link.textContent)).toEqual(['+5', '+6']);
+  });
+
   it('rolls into the map on screen, Shift with advantage and Alt with disadvantage, and stops with its section', () => {
     const { app, calls } = appWith({ doc: document, shown: true });
     const offMap = offMapIn(document);
