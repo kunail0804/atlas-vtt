@@ -50,6 +50,14 @@ export class App {
 
 export class Plugin {}
 
+/** Obsidian's settings page base: its container, and nothing it draws by itself. */
+export class PluginSettingTab {
+  containerEl = document.createElement('div');
+  constructor(public app: unknown, public plugin: unknown) {}
+  display(): void { /* The subclass draws. */ }
+  hide(): void { /* Nothing to tear down. */ }
+}
+
 export class WorkspaceLeaf {
   view: any;
   app: any;

@@ -6,8 +6,14 @@ import { CampaignPlay } from '../../../src/app/campaigns/campaignPlay';
 import { registerOnlinePlay } from '../../../src/app/plugin/onlinePlay';
 import type { SettingsService } from '../../../src/app/services/SettingsService';
 
+/** What the last feature loaded is told to call once its data was read and its sections came. */
+const loaded = vi.hoisted(() => ({ sectionsChanged: (): void => undefined }));
+
 vi.mock('../../../src/app/online/gm/OnlineFeature.ts', () => ({
   OnlineFeature: class {
+    constructor(_plugin: unknown, _data: unknown, _account: unknown, sectionsChanged: () => void) {
+      loaded.sectionsChanged = sectionsChanged;
+    }
     settingsSections = (): unknown[] => [{ heading: 'Online account', rows: [] }];
     runCommand = (): boolean => true;
     flush = (): Promise<void> => Promise.resolve();
@@ -57,6 +63,20 @@ describe('online play behind its experimental switch', () => {
     expect(online.settingsSections()).toHaveLength(1);
     flip(false);
     expect(children.size).toBe(0);
+    expect(online.settingsSections()).toEqual([]);
+  });
+
+  it('tells the settings page when its sections come (its data read) and go, so they show without a reload (#238)', () => {
+    const { plugin, settings, flip } = host();
+    const online = registerOnlinePlay(plugin, settings, ACCOUNT);
+    const told = vi.fn();
+    online.onSectionsChange(told);
+    flip(true);
+    expect(told).not.toHaveBeenCalled();
+    loaded.sectionsChanged();
+    expect(told).toHaveBeenCalledTimes(1);
+    flip(false);
+    expect(told).toHaveBeenCalledTimes(2);
     expect(online.settingsSections()).toEqual([]);
   });
 

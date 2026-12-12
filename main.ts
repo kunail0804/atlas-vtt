@@ -287,7 +287,7 @@ export default class AtlasVTTPlugin extends Plugin {
     const onlinePlay = registerOnlinePlay(this, this.settingsService, account);
     this.onlinePlay = onlinePlay;
     const worldBackups = registerWorldBackups(this, onlinePlay);
-    this.addSettingTab(new AtlasSettingTab(this.app, this, () => [
+    const settingTab = new AtlasSettingTab(this.app, this, () => [
       navigationSettingsSection(this.settingsService, FingerSettings.forApp(this.app), zoomButtonsRow(this.app)),
       diceSettingsSection(this.settingsService),
       soundSettingsSection(this.settingsService, soundDirector),
@@ -301,7 +301,10 @@ export default class AtlasVTTPlugin extends Plugin {
       experimentalSettingsSection(this.settingsService),
       worldBackupsSettingsSection(this.app, worldBackups),
       supportSettingsSection(issueReporter),
-    ]));
+    ]);
+    this.addSettingTab(settingTab);
+    // Online play's sections come and go with its switch: the page Obsidian keeps is told.
+    this.register(onlinePlay.onSectionsChange(() => settingTab.sectionsChanged()));
     this.registerEditorSuggest(new HeaderAutocompleteSuggest(this.app));
     registerAtlasLinks(this);
     registerAtlasLeafSync(this);

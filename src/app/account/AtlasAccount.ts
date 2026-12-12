@@ -2,7 +2,7 @@ import type { App } from 'obsidian';
 import type { Timers } from '../utils/workerTimers';
 import { t } from '../i18n';
 import { ACCOUNT_PAGE_URL, ACCOUNTS_ORIGIN } from './accountServers';
-import { identityOfToken, signOutToken, type AccountIdentity } from './accountIdentity';
+import { identityOfToken, signOutToken, type AccountIdentity, type IdentityAnswer } from './accountIdentity';
 import { DeviceSignIn } from './deviceFlow.ts';
 import type { Http } from './http.ts';
 import type { TokenStore } from './tokenStore.ts';
@@ -39,6 +39,8 @@ export interface AtlasAccountPorts {
 const FRESH_MS = 60_000;
 /** How long an unanswered session check waits before asking once more: a server error of a moment (a database hiccup) passes. */
 const RETRY_MS = 1000;
+/** How long one session check may take before the service counts as unreachable: a request that never ends leaves no endless "checking". */
+export const CHECK_MS = 15_000;
 
 /**
  * The GM's Atlas account, one per app and independent of any feature: device sign-in (RFC 8628), the token in
@@ -196,19 +198,32 @@ export class AtlasAccount {
     this.who = null;
     this.changed();
     for (const listener of this.signedInListeners) listener();
+    // Who signed in is asked at once: nothing else may ask while the settings show "checking".
+    void this.refresh(true);
     return 'signed-in';
   }
 
   private async check(token: string): Promise<void> {
-    let answer = await identityOfToken(this.ports.http, ACCOUNTS_ORIGIN, token);
+    let answer = await this.identity(token);
     if (answer === 'unreachable' && this.token() === token) {
       await new Promise<void>((resolve) => this.ports.timers.setTimer(resolve, RETRY_MS));
-      if (this.token() === token) answer = await identityOfToken(this.ports.http, ACCOUNTS_ORIGIN, token);
+      if (this.token() === token) answer = await this.identity(token);
     }
     if (this.token() !== token) return;
     if (answer === 'signed-out') return this.signedOutByServer();
     this.who = { token, who: answer, at: this.ports.timers.now() };
     this.changed();
+  }
+
+  /** Who the token signs in, or `unreachable` where the service does not answer within `CHECK_MS`. */
+  private identity(token: string): Promise<IdentityAnswer> {
+    let timer: number | undefined;
+    const late = new Promise<'unreachable'>((resolve) => {
+      timer = this.ports.timers.setTimer(() => resolve('unreachable'), CHECK_MS);
+    });
+    return Promise.race([identityOfToken(this.ports.http, ACCOUNTS_ORIGIN, token), late]).finally(() => {
+      if (timer !== undefined) this.ports.timers.clearTimer(timer);
+    });
   }
 
   private forget(notice: SignInNotice): void {
