@@ -12,6 +12,7 @@ import type { Tool } from "./toolFaces"
 import { mapOffersRanges } from "../../../services/mapRanges"
 import { selectAllTokens } from "../../../selection/wholeSelection"
 import { isFogTool, steppedBrushSize } from "../../../fog/fogToolChoices"
+import { ROOM_BRUSH_SIZES } from "../../../stores/roomsSlice"
 import type { ViewAtlasState } from "../../../storeFactory"
 
 const MOVE_TOOLS: readonly Tool[] = ["move", "laser-pointer"]
@@ -23,9 +24,23 @@ function cycleTool<T extends Tool>(family: readonly T[], activeTool: Tool): T {
   return family[(index + 1) % family.length]!
 }
 
-/** Steps the fog brush's size, only while the fog tool is in use; `held`: by the finer step of a key held down. */
-function stepFogBrush(state: ViewAtlasState, direction: 1 | -1, held: boolean): void {
-  if (isFogTool(state.activeTool)) state.setFogTool({ brushSize: steppedBrushSize(state.fogTool.brushSize, direction, held) })
+/**
+ * Steps the size of the brush in use: the fog tool's, or the lighting tool's in its rooms mode
+ * (the rooms brush) or its explored memory mode (the memory's brush); `held`: by the finer step of
+ * a key held down. Another tool, or another shape than the brush, has none to step.
+ */
+export function stepBrush(state: ViewAtlasState, direction: 1 | -1, held: boolean): void {
+  if (isFogTool(state.activeTool)) {
+    state.setFogTool({ brushSize: steppedBrushSize(state.fogTool.brushSize, direction, held) })
+    return
+  }
+  if (state.activeTool !== "wall" || !state.isGMView) return
+  const { mode } = state.lightingTool
+  if (mode === "rooms" && state.roomTool.shape === "brush" && state.roomTool.action !== "door") {
+    state.setRoomTool({ brushSize: steppedBrushSize(state.roomTool.brushSize, direction, held, ROOM_BRUSH_SIZES) })
+  } else if (mode === "explored-memory" && state.exploredBrush.shape === "brush") {
+    state.setExploredBrush({ brushSize: steppedBrushSize(state.exploredBrush.brushSize, direction, held) })
+  }
 }
 
 interface ToolbarHotkeyActions {
@@ -51,12 +66,12 @@ export function useToolbarHotkeys(viewId: string | undefined, isPlayerView: bool
   }
   /**
    * The size of the tool in use, a step smaller or larger: the Draw tool's in the GM's view, else
-   * the fog brush. A held key goes on sizing the brush; the Draw tool has four named sizes, one a press.
+   * the brush in use (`stepBrush`). A held key goes on sizing the brush; the Draw tool has four named sizes, one a press.
    */
   const stepSize = (direction: 1 | -1) => (event: KeyboardEvent): void => {
     if (isPlayerView) return
     const state = store.getState()
-    if (state.activeTool !== "draw") stepFogBrush(state, direction, event.repeat)
+    if (state.activeTool !== "draw") stepBrush(state, direction, event.repeat)
     else if (state.isGMView && !event.repeat) stepDrawSize(store, direction)
   }
 

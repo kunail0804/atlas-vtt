@@ -9,6 +9,8 @@ import { SceneLightingSection } from "./SceneLightingSection"
 import { ToolGroup } from "./ToolGroup"
 import { lightingToolFace, type ToolGroupControls } from "./toolFaces"
 import { useEmitViewEvent } from "./useEmitViewEvent"
+import { FOG_BRUSH_SIZES } from "../../../fog/fogToolChoices"
+import { ROOM_BRUSH_SIZES } from "../../../stores/roomsSlice"
 
 /**
  * Walls, lights and the scene's lighting. DM only. The modes and what a click does are the bar
@@ -44,16 +46,19 @@ export function LightingToolGroup({ activeTool, selectTool, menuOpen, toggleMenu
       onSelect={() => selectTool(face.tool)}
       onMenuToggle={toggleMenu}
     >
-      {mode === 'rooms' && roomTool.shape === 'brush' && (
+      {/* A mode's brush size keeps its place with the mode's other shapes too, disabled: the menu keeps its shape. */}
+      {mode === 'rooms' && (
         <div className="atlas-dropdown-section">
-          <DropdownSliderRow label={t('rooms.brushSize')} value={roomTool.brushSize} min={10} max={300} disabled={roomTool.action === 'door'}
+          <DropdownSliderRow label={t('rooms.brushSize')} value={roomTool.brushSize} min={ROOM_BRUSH_SIZES.min} max={ROOM_BRUSH_SIZES.max}
+            disabled={roomTool.shape !== 'brush' || roomTool.action === 'door'}
             onChange={(brushSize) => setRoomTool({ brushSize })} />
         </div>
       )}
 
-      {mode === 'explored-memory' && brush.shape === 'brush' && (
+      {mode === 'explored-memory' && (
         <div className="atlas-dropdown-section">
-          <DropdownSliderRow label={t('sceneLight.memory.brushSize')} value={brush.brushSize} min={10} max={200}
+          <DropdownSliderRow label={t('sceneLight.memory.brushSize')} value={brush.brushSize} min={FOG_BRUSH_SIZES.min} max={FOG_BRUSH_SIZES.max}
+            disabled={brush.shape !== 'brush'}
             onChange={(brushSize) => setBrush({ brushSize })} />
         </div>
       )}
