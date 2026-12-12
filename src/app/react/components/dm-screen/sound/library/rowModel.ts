@@ -2,7 +2,7 @@ import type { SoundKind } from '../../../../../sound/soundTypes';
 import { sortKey, type IndexedFile } from '../../../../../soundLibrary/FolderTree';
 import type { LibraryEntry } from '../../../../../soundLibrary/libraryOperations';
 import type { LibraryFile, SoundLibrary } from '../../../../../soundLibrary/SoundLibrary';
-import { parentOfRelative, stemOf } from '../../../../../soundLibrary/soundPaths';
+import { nameOfRelative, parentOfRelative, stemOf } from '../../../../../soundLibrary/soundPaths';
 import type { StoredSound } from '../../../../../soundLibrary/soundRecords';
 import { namesOfTrack, tagKey, tagsOfNames, tagsOfTrack, type RootTag } from '../../../../../soundLibrary/soundTags';
 
@@ -83,9 +83,12 @@ export function shelfOf(library: SoundLibrary, sounds: readonly StoredSound[], b
   const whereOf = (keys: readonly string[]): string => keys.map((key) => nameOf.get(key)).join(' · ');
   const fileRow = ({ file, shelf }: (typeof files)[number]): LibraryRow => {
     const where = whereOf(shelf.keys);
-    if (shelf.row?.where !== where) {
+    // A copy listed for its source is the one sound, under the source's name (an Opus source kept beside it, `Ton 2.opus`)
+    const source = library.copies.sourceListedAs(kind, file.entry.path);
+    const name = stemOf(source === null ? file.entry.name : nameOfRelative(source));
+    if (shelf.row?.where !== where || shelf.row.name !== name) {
       const { entry, order } = file;
-      shelf.row = { type: 'file', id: rowIdOf(kind, entry.path), file: { ...entry, kind }, name: stemOf(entry.name), order, where, tagKeys: shelf.keys };
+      shelf.row = { type: 'file', id: rowIdOf(kind, entry.path), file: { ...entry, kind }, name, order, where, tagKeys: shelf.keys };
     }
     return shelf.row;
   };
