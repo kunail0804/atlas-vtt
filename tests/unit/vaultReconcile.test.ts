@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { COPY_SETTLE_MS, libraryClock } from '../../src/app/services/library/libraryState';
 import { AssetService, type SceneAsset } from '../../src/app/services/AssetService';
 import { FileReferenceService } from '../../src/app/services/FileReferenceService';
 import { createInMemoryApp, type InMemoryApp } from '../mocks/inMemoryVault';
@@ -106,7 +107,14 @@ describe('collection folders changed outside Atlas', () => {
     }
     vault.folders.add(keep);
 
+    // A copy is taken in once it has stood a while (a sync may deliver a rename in halves); meanwhile nothing is adopted from its files.
     await vault.service.reconcileWithVault();
+    expect(await vault.service.getAssets('Frozen Keep', 'scene')).toEqual([]);
+    const later = Date.now() + COPY_SETTLE_MS + 1;
+    vi.spyOn(libraryClock, 'now').mockReturnValue(later);
+    await vault.service.reconcileWithVault();
+    vi.restoreAllMocks();
+    vault.service.cancelScheduledChecks();
 
     const [copy] = await vault.service.getAssets('Frozen Keep', 'scene');
     expect(copy).toMatchObject({ name: 'Cave', filePath: `${keep}/scenes/${vault.sceneId}.json`, data: { mapPath: `${keep}/scenes/Cave.atlasmap` } });
