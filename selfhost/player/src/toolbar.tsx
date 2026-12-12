@@ -22,9 +22,9 @@ import type { DicePreset } from '../../../src/app/types/dicePresetTypes.ts';
 import { stampIconName } from '../../../src/app/pixi/mapIcons.ts';
 import { DRAW_SIZES, type DrawSize } from '../../../src/app/annotations/annotationTypes.ts';
 import { setRollText } from '../../../src/app/gameSystems/diceSets.ts';
-import { parseFormula } from '../../../src/app/tools/parseFormula.ts';
 import { emptyTrayMemory, type DiceTrayMemory } from '../../../src/app/tools/diceTrayMemory.ts';
 import { LASER_COLOR_HINT, LASER_COLOR_SWATCHES, LASER_SIZE_MAX, LASER_SIZE_MIN } from '../../../src/app/tools/laserPointerSettings.ts';
+import { checkTrayFormula } from './diceCheck.ts';
 import { TEXT } from './text.ts';
 import type { PlayerTool, ToolSettingsStore } from './toolSettings.ts';
 import type { SharedSoundLifecycle } from '../../../src/app/online/protocol/sound.ts';
@@ -285,10 +285,7 @@ function PlayerToolbar({ host, state }: { host: ToolbarHost; state: () => Toolba
                   memory={trayMemory}
                   onRemember={setTrayMemory}
                   // The page checks what it can read; the GM's Atlas checks the roll again with the map's rules.
-                  check={(formula) => {
-                    const parsed = parseFormula(formula);
-                    return 'code' in parsed ? parsed : null;
-                  }}
+                  check={checkTrayFormula}
                   onRoll={({ formula, advantage: side }) => {
                     if (!host.roll(formula, side)) return false;
                     setMenu(null);
