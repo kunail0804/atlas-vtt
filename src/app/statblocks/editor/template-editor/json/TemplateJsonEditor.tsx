@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../../../../packages/components/primitives/button';
-import { serializeTemplate } from '../../../format/templateFormat';
 import { useTemplateEditor } from '../editorContext';
 import { readOnlyMessage } from '../sessionEdit';
-import { readTemplateJson, saysTheSame, type JsonReading } from './templateJson';
+import { readTemplateJson, saysTheSame, templateJsonText, type JsonReading } from './templateJson';
 import { t } from '../../../../i18n';
 import './json.scss';
 
@@ -24,7 +23,7 @@ export function TemplateJsonEditor({ onDone }: { onDone: () => void }): React.JS
   const { template, readOnly } = snapshot;
   const labelId = useId();
   const field = useRef<HTMLTextAreaElement>(null);
-  const fileText = useMemo(() => serializeTemplate(template), [template]);
+  const fileText = useMemo(() => templateJsonText(template), [template]);
   const [text, setText] = useState(fileText);
   const reading = useMemo(() => (readOnly ? UNREAD : readTemplateJson(text, template.id)), [readOnly, text, template.id]);
 

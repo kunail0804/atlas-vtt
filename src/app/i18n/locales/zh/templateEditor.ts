@@ -116,6 +116,8 @@ export const templateEditor: Translation = {
   'templateEditor.hint.dragOrClick': '拖动以移动 · 点击查看选项',
   'templateEditor.insert.find': '查找类型',
   'templateEditor.insert.kinds': '类型',
+  'templateEditor.json.blockField': '块 {block}（{type}）引用了字段 {key}，但模板中没有定义它。',
+  'templateEditor.json.fieldKey': '字段 {index}（{key}）：{problem}',
   'templateEditor.json.header': '每个模板都有一个标题栏（名称、指示物图片、等级、类型、HP 和描述）：缺少的字段已补回，重复标题栏的区块已移除。',
   'templateEditor.json.keepId': '模板会保留它的 id："id" 必须保持为 "{id}"。',
   'templateEditor.json.refused': '尚未采用。卡片显示的是最后一份有效文本。',
