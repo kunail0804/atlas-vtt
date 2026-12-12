@@ -376,6 +376,7 @@ export const audio = {
   'audio.library.reserved': 'That folder holds Atlas\'s moods and records, not sounds.',
   'audio.library.holdsVault': 'That folder holds this vault, which the library never changes.',
   'audio.library.noTrash': 'This Obsidian has no system trash to move it to, so nothing was deleted.',
+  'audio.library.trashRefused': 'This folder has no trash (a removable drive, a network share or a temporary folder), so nothing was deleted. Delete the file in your file manager if you want it gone.',
   'audio.library.nameTaken': 'Something of that name is already there.',
   'audio.library.badName': 'A name cannot be empty, start with a dot or hold \\ / : * ? " < > | # ^ [ ].',
   'audio.library.failed': 'That did not work. The console has the reason.',

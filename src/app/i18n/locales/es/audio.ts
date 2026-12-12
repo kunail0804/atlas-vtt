@@ -360,6 +360,7 @@ export const audio: Translation = {
   'audio.library.reserved': 'Esa carpeta guarda las atmósferas y los registros de Atlas, no sonidos.',
   'audio.library.holdsVault': 'Esa carpeta contiene esta bóveda, que la biblioteca nunca modifica.',
   'audio.library.noTrash': 'Esta versión de Obsidian no tiene papelera del sistema a la que moverlo, así que no se eliminó nada.',
+  'audio.library.trashRefused': 'Esta carpeta no tiene papelera (unidad extraíble, recurso de red o carpeta temporal), así que no se ha borrado nada. Borra el archivo en tu gestor de archivos si quieres quitarlo.',
   'audio.library.nameTaken': 'Ya hay algo con ese nombre.',
   'audio.library.badName': 'Un nombre no puede estar vacío, empezar por punto ni contener \\ / : * ? " < > | # ^ [ ].',
   'audio.library.failed': 'Eso no funcionó. La consola indica el motivo.',

@@ -373,6 +373,7 @@ export const audio = {
   "audio.library.reserved": "Quella cartella contiene le atmosfere e i record di Atlas, non suoni.",
   "audio.library.holdsVault": "Quella cartella contiene questo vault, che la libreria non modifica mai.",
   "audio.library.noTrash": "Questa versione di Obsidian non ha un cestino di sistema in cui spostarlo, quindi non è stato eliminato nulla.",
+  "audio.library.trashRefused": "Questa cartella non ha un cestino (unità rimovibile, condivisione di rete o cartella temporanea), quindi non è stato eliminato nulla. Elimina il file dal tuo gestore di file se vuoi toglierlo.",
   "audio.library.nameTaken": "Esiste già qualcosa con quel nome.",
   "audio.library.badName": "Un nome non può essere vuoto, iniziare con un punto o contenere \\ / : * ? \" < > | # ^ [ ].",
   "audio.library.failed": "Non ha funzionato. Il motivo è nella console.",
