@@ -45,6 +45,7 @@ export function DMStatblocksPane({ app, shown, scopeSwitch, loading, onClose }: 
                     tokens={statblock.tokens.map(toTokenVitals)}
                     originContext={statblock.originContext}
                     pressableCounters
+                    restButtons
                     tokenActions={{
                       definitions,
                       onUpdateToken: (id, updates) => updateToken(id, updates),
