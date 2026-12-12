@@ -6,6 +6,7 @@ import { assetKey, copyKey, duplicateKey, idOfKey, type FileStamp, type LibraryS
 import { copyId, placedRecord, resolveHolders } from './recordHolders';
 import { mergeCollectionFiles, mergeLibraryFacts } from './mergeCollections';
 import { sameJson, stamp, type LibraryMergeResult, type MergeContext } from './mergeShared';
+import { ownedPaths } from '../vault-sync/assetFiles';
 
 export type { LibraryMergeResult } from './mergeShared';
 
@@ -32,7 +33,7 @@ export function mergeLibraryChanges(
   migrated: boolean,
   vault: Pick<MergeContext, 'hasCollectionFile' | 'settledCopy'>,
 ): LibraryMergeResult {
-  const result: LibraryMergeResult = { changed: false, duplicates: [], changedCollections: [], folderMoves: [], retryAt: null };
+  const result: LibraryMergeResult = { changed: false, duplicates: [], changedCollections: [], folderMoves: [], retryAt: null, waiting: [] };
   const context: MergeContext = { metadata, state, migrated, ...vault, result };
 
   for (const reading of changes.touched) {
@@ -63,8 +64,11 @@ function mergeRecords(context: MergeContext, readings: readonly RecordReading[])
     takeIn(context, placedRecord(winner), winner, upserted);
     for (const reading of copies) {
       // Taken in once it has stood long enough: until then it may be another device's move arriving in halves.
-      if (!context.settledCopy(reading.path)) continue;
       const copied = copyId(id, reading.path);
+      if (!context.settledCopy(reading.path)) {
+        result.waiting.push(reading.path, ...ownedPaths({ ...placedRecord(reading), id: copied }));
+        continue;
+      }
       stamp(state, reading, copyKey(copied));
       // Written as a record of its own already, its old file is what the copy left behind; the writer clears it.
       if (hasOwnFile(state, copied)) continue;

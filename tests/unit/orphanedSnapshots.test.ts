@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Plugin } from 'obsidian';
 import { AssetService, type SceneAsset } from '../../src/app/services/AssetService';
@@ -5,6 +6,7 @@ import { COPY_SETTLE_MS, libraryClock } from '../../src/app/services/library/lib
 import { registerVaultSync } from '../../src/app/plugin/vaultSync';
 import { snapshotsOfMap } from '../../src/app/links/atlasLinkAssets';
 import { adoptOrphanedSnapshots } from '../../src/app/snapshots/orphanedSnapshots';
+import { followSceneSnapshots } from '../../src/app/snapshots/sceneSnapshotFolders';
 import { sceneSnapshotFolder } from '../../src/app/snapshots/snapshotPaths';
 import { recoveredId } from '../../src/app/services/vault-sync/recoveredIds';
 import { createInMemoryApp, type InMemoryApp } from '../mocks/inMemoryVault';
@@ -123,5 +125,115 @@ describe('snapshots of a scene whose id changed', () => {
     await adoptOrphanedSnapshots(vault.app, [owner, rebuilt]);
 
     expect(vault.files.has(`${OLD_FOLDER}/s1.json`)).toBe(true);
+  });
+});
+
+describe('snapshots of a collection folder copied outside Obsidian', () => {
+  const FEN = 'atlas-vtt/collections/Fen';
+  const COPY = `${FEN} cp`;
+  const RENAMED = `${FEN} cr`;
+  let now = 0;
+
+  /** A collection with a scene and its snapshot, copied in the file manager; the copy has stood long enough to be one. */
+  async function copiedCollection(): Promise<{ vault: InMemoryApp; assets: AssetService; original: SceneAsset }> {
+    now = Date.now();
+    vi.spyOn(libraryClock, 'now').mockImplementation(() => now);
+    const vault = createInMemoryApp({ files: { [CAVE_IMAGE]: 'IMG' }, folders: ['atlas-vtt/collections'] });
+    AssetService.resetInstance();
+    const assets = AssetService.getInstance(vault.app);
+    await assets.initialize();
+    await assets.createCollection('Fen');
+    const map = `${FEN}/scenes/Cave.atlasmap`;
+    let original!: SceneAsset;
+    await assets.runExclusive(async () => {
+      await vault.app.vault.create(map, mapFile(CAVE_IMAGE));
+      original = (await assets.addAsset({ type: 'scene', name: 'Cave', collection: 'Fen', tags: [], data: { mapPath: map } })) as SceneAsset;
+    });
+    await vault.app.vault.adapter.write(`${sceneSnapshotFolder('Fen', original.id)}/s1.json`, snapshotFile('s1', CAVE_IMAGE));
+    await assets.reconcileWithVault();
+    for (const [path, content] of [...vault.files]) {
+      if (path.startsWith(`${FEN}/`)) await vault.app.vault.adapter.write(COPY + path.slice(FEN.length), content);
+    }
+    await pass(vault, assets);
+    now += COPY_SETTLE_MS + 1;
+    await pass(vault, assets);
+    return { vault, assets, original };
+  }
+
+  /** What a vault check is followed by: snapshot folders follow their scenes. */
+  async function pass(vault: InMemoryApp, assets: AssetService): Promise<SceneAsset[]> {
+    await assets.reconcileWithVault();
+    const scenes = (await assets.getAssets(undefined, 'scene')) as SceneAsset[];
+    await followSceneSnapshots(vault.app, scenes);
+    await adoptOrphanedSnapshots(vault.app, scenes);
+    return scenes;
+  }
+
+  const snapshotPaths = (vault: InMemoryApp): string[] => [...vault.files.keys()].filter((path) => path.includes('/snapshots/')).sort();
+
+  it('gives the copied scene an id of its own, its creation date and the snapshots it brought', async () => {
+    const { vault, assets, original } = await copiedCollection();
+    const scenes = (await assets.getAssets(undefined, 'scene')) as SceneAsset[];
+    const copy = scenes.find((scene) => scene.collection === 'Fen cp')!;
+    assets.cancelScheduledChecks();
+
+    expect(scenes).toHaveLength(2);
+    expect(copy.id).not.toBe(original.id);
+    expect(copy.id.startsWith(original.id)).toBe(true);
+    expect(copy.createdAt).toBe(original.createdAt);
+    expect(copy.data?.mapPath).toBe(`${COPY}/scenes/Cave.atlasmap`);
+    expect(snapshotPaths(vault)).toEqual([
+      `${sceneSnapshotFolder('Fen', original.id)}/s1.json`,
+      `${sceneSnapshotFolder('Fen cp', copy.id)}/s1.json`,
+    ].sort());
+    expect((await snapshotsOfMap(vault.app, copy.data!.mapPath)).entries.map((entry) => entry.snapshot.id)).toEqual(['s1']);
+  });
+
+  it('leaves the original alone when the copy is renamed while Obsidian is closed', async () => {
+    const { vault, assets, original } = await copiedCollection();
+    assets.cancelScheduledChecks();
+    const before = new Map([...vault.files].filter(([path]) => path.startsWith(`${FEN}/`)));
+    for (const [path, content] of [...vault.files]) {
+      if (!path.startsWith(`${COPY}/`)) continue;
+      vault.files.delete(path);
+      await vault.app.vault.adapter.write(RENAMED + path.slice(COPY.length), content);
+    }
+    for (const folder of [...vault.folders]) if (folder === COPY || folder.startsWith(`${COPY}/`)) vault.folders.delete(folder);
+
+    AssetService.resetInstance();
+    const restarted = AssetService.getInstance(vault.app);
+    await restarted.initialize();
+    await pass(vault, restarted);
+    now += COPY_SETTLE_MS + 1;
+    const scenes = await pass(vault, restarted);
+    restarted.cancelScheduledChecks();
+
+    expect(new Map([...vault.files].filter(([path]) => path.startsWith(`${FEN}/`)))).toEqual(before);
+    expect([...vault.folders].filter((folder) => folder === COPY || folder.startsWith(`${COPY}/`))).toEqual([]);
+    const copy = scenes.find((scene) => scene.collection === 'Fen cr')!;
+    expect(scenes.map((scene) => scene.id).sort()).toEqual([original.id, copy.id].sort());
+    expect(snapshotPaths(vault)).toEqual([
+      `${sceneSnapshotFolder('Fen', original.id)}/s1.json`,
+      `${sceneSnapshotFolder('Fen cr', copy.id)}/s1.json`,
+    ].sort());
+  });
+});
+
+describe('snapshot folders following their scenes', () => {
+  it('never take a folder named for a scene that lives in its own collection', async () => {
+    const mine = sceneSnapshotFolder('c', 'scene-cave');
+    const vault = createInMemoryApp({ files: { [`${mine}/s1.json`]: snapshotFile('s1', CAVE_IMAGE) } });
+    // Two records of one id, as a copy taken in under the original's id once was.
+    await followSceneSnapshots(vault.app, [{ id: 'scene-cave', collection: 'c' }, { id: 'scene-cave', collection: 'd' }]);
+
+    expect(vault.files.has(`${mine}/s1.json`)).toBe(true);
+  });
+
+  it('still bring a scene moved to another collection its snapshots', async () => {
+    const left = sceneSnapshotFolder('c', 'scene-cave');
+    const vault = createInMemoryApp({ files: { [`${left}/s1.json`]: snapshotFile('s1', CAVE_IMAGE) }, folders: ['atlas-vtt/collections/c', 'atlas-vtt/collections/d'] });
+    await followSceneSnapshots(vault.app, [{ id: 'scene-cave', collection: 'd' }]);
+
+    expect(vault.files.has(`${sceneSnapshotFolder('d', 'scene-cave')}/s1.json`)).toBe(true);
   });
 });

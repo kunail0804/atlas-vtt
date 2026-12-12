@@ -877,9 +877,10 @@ export class AssetService {
         await this.matchFolderNames();
         // Library files first: they are the library, the index only this device's cache of them.
         const library = await this.readLibraryFiles();
-        const readings = await readVault(this.app, this.metadata!);
+        const waiting = new Set(library.waiting);
+        const readings = await readVault(this.app, this.metadata!, waiting);
         // From the listing on, nothing awaits until the index is changed, so no other edit interleaves.
-        const listing = listVault(this.app, readings, deleted, this.recordedAssets());
+        const listing = listVault(this.app, readings, deleted, this.recordedAssets(), waiting);
         const result = reconcileIndex(this.metadata!, listing);
         if (library.changed) result.changed = true;
         result.folderMoves.unshift(...library.folderMoves);
