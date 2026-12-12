@@ -11,7 +11,7 @@ import { storeLegacyCollectionResources } from '../collectionScenes';
 import { systemPresetsOf } from '../mapCollectionRules';
 import { idOf, mergedCollection, nextInstallRecord, type ImportContext } from './importCommit';
 import { ImportJournal, saveOpenMaps } from './importJournal';
-import { planImport, resolvePlan, type ImportAction, type PlannedItem, type Resolution } from './importPlan';
+import { keptLocalCount, planImport, resolvePlan, type ImportAction, type PlannedItem, type Resolution } from './importPlan';
 import { buildReview, type ImportReview } from './importReview';
 import { planTemplateImport, reusedNotesOf, switchReusedNotes, templateReview, templatesChangedSinceReview, writeTemplates } from './importTemplates';
 import { readInstallRecord, writeInstallRecord, type CollectionField } from './installRecord';
@@ -242,7 +242,7 @@ async function applyImport(
     created: !existing,
     written,
     removed,
-    keptLocal: plan.units.filter((unit) => unit.status === 'kept' || (unit.status === 'conflict' && decision.resolutions?.get(unit.key) !== 'theirs')).length,
+    keptLocal: keptLocalCount(plan, decision.resolutions ?? new Map()),
     backupCount: journal.backupCount,
     backupFolder: journal.backupFolder,
     switchedNotes,
