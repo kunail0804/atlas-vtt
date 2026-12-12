@@ -2,6 +2,8 @@ import { isPlayerBookType, isRecord, parseBookTokenMessage, parsePlayerBookMessa
 import type { LootRecipient, LootRecipientSource } from '../../../loot/lootRecipients';
 import type { LootDraw } from '../../../loot/lootRoller';
 import type { ResourceDefinition } from '../../../resources/resourceTypes';
+import { t } from '../../../i18n';
+import { noteName } from '../../../utils/pathUtils';
 import { ArtRefs } from '../artRefs.ts';
 import { every } from '../companionTimers.ts';
 import { MoveRate } from '../moveCheck.ts';
@@ -120,6 +122,7 @@ export class BookShare implements LootRecipientSource {
       changed: (path) => this.whileRunning(() => this.passes.of(this.characters.playersOfNote(path))),
       answered: (player, asSent) => this.whileRunning(() => this.resendStatblock(player, asSent)),
       owe: (player) => this.whileRunning(() => this.owed.owe(player)),
+      failed: (path) => this.whileRunning(() => ports.notice(t('online.statblockFailed', { name: noteName(path) }))),
     });
     this.rests = new BookRests({
       rests: ports.rests, cards: ports.cards, randomId: () => ports.randomId(),
@@ -325,8 +328,8 @@ export class BookShare implements LootRecipientSource {
     const last = this.sent.get(player);
     const update = bookUpdate(last, now, this.parts.has(player));
     if (last === undefined || update === 'whole') return this.sendBook(player);
-    // A statblock not drawn yet keeps what was sent; none after a book that went without one is what the page holds.
-    const statblock = drawn !== undefined && last.statblock !== now.statblock && !(last.statblock === '' && drawn.statblock === null);
+    // A statblock not drawn yet keeps what was sent; none, or one that could not be drawn, is sent too: the page waits for it.
+    const statblock = drawn !== undefined && last.statblock !== now.statblock;
     if (update === null && !statblock) return;
     this.sent.set(player, { ...now, statblock: drawn === undefined ? last.statblock : now.statblock });
     if (update?.map === true) this.ports.send({ t: 'book-map', worldMap: worldMap?.map ?? null }, player);
@@ -340,10 +343,10 @@ export class BookShare implements LootRecipientSource {
     return this.rests.withRest(character, this.statblocks.of(character));
   }
 
-  /** The player's statblock, which their page holds until their next book. */
+  /** The player's statblock, which their page holds until their next book: none where their character has none, or where it could not be drawn (`failed`). */
   private sendStatblock(player: string, drawn: DrawnStatblock): void {
-    this.statblocks.sent(player, this.characters.of(player), drawn);
-    this.ports.send({ t: 'book-statblock', statblock: drawn.statblock }, player);
+    this.statblocks.sent(player, this.characters.of(player), drawn.statblock === null ? null : drawn);
+    this.ports.send({ t: 'book-statblock', statblock: drawn.statblock, ...(drawn.failed && { failed: true }) }, player);
   }
 
   /** A player's statblock edit was taken: they are sent their statblock again, also where it reads as before unless their page shows what it was sent (`asSent`). */
@@ -368,8 +371,8 @@ export class BookShare implements LootRecipientSource {
     this.sent.set(player, sent);
     this.owed.sent(player);
     this.ports.send({ t: 'book', book }, player);
-    // The page clears its statblock with every book: one follows it where the character has one.
-    if (drawn?.statblock) this.sendStatblock(player, drawn);
+    // The page keeps the statblock it holds and waits for one after every book: it follows the book once it is drawn (none included).
+    if (drawn !== undefined) this.sendStatblock(player, drawn);
     else this.statblocks.sent(player, character, null);
   }
 

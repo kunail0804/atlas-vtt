@@ -254,7 +254,7 @@ export function parseBookMessage(value: Record<string, unknown>): BookMessage | 
   }
   if (value.t === 'book-statblock') {
     const statblock = parseBookStatblock(value.statblock);
-    return statblock === undefined ? null : { t: 'book-statblock', statblock };
+    return statblock === undefined ? null : { t: 'book-statblock', statblock, ...(statblock === null && value.failed === true && { failed: true as const }) };
   }
   if (isBookPartType(value.t)) return parseBookPart(value);
   if (value.t === 'book-rest-answer') return parseBookRestAnswer(value);
