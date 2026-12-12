@@ -11,7 +11,7 @@ import { soundAfterMove } from './soundRecords';
 import type { SoundRecordStore } from './SoundRecordStore';
 import type { OriginalsChoice } from './SoundRoots';
 
-export type CopyLibrary = Pick<SoundLibrary, 'pathNow' | 'fileOfAudioPath' | 'locationOf' | 'audioPathOf' | 'rootOf' | 'roots' | 'copies'>;
+export type CopyLibrary = Pick<SoundLibrary, 'pathNow' | 'fileOfAudioPath' | 'locationOf' | 'audioPathOf' | 'rootOf' | 'roots' | 'copies' | 'settle'>;
 
 export type CopyRecords = Pick<SoundRecordStore, 'whenLoaded' | 'rewrite'>;
 
@@ -109,6 +109,8 @@ export class LibraryCopyFolder implements CopyFolder {
     if (!facts) throw new SoundImportError('verify-failed', 'The copy does not say what it is.');
     let final = await this.placeCopy(place, copy, facts);
     final = await this.dealWithSource(place, final, choice, sourceStat, facts, copy.size);
+    // The listing shows the copy at once, before the records name it: no record waits for its file meanwhile
+    await library.settle(place.kind, [final, place.path]);
     library.copies.note(place.kind, final, facts.from, (await place.location.stat(final))?.size ?? copy.size, facts.frames);
     const copyAudio = library.audioPathOf(place.kind, final) ?? sourceAudio;
     await this.follow(sourceAudio, copyAudio, copy.size);
@@ -168,13 +170,13 @@ export class LibraryCopyFolder implements CopyFolder {
     return path;
   }
 
-  /** Records of the source name its copy, and its size. */
+  /** Records of the source name its copy, and its size; each keeps the name the GM knows it by. */
   private async follow(from: string, to: string, size: number): Promise<void> {
     await this.records.whenLoaded();
     const now = this.now();
     this.records.rewrite((stored) => {
       const moved = soundAfterMove(stored, from, to, now);
-      return moved && moved.audioPath === to ? { ...moved, audioSize: size } : moved;
+      return moved && moved.audioPath === to ? { ...moved, name: stored.name, audioSize: size } : moved;
     });
   }
 

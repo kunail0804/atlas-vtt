@@ -7,7 +7,7 @@ import { KnownCopies } from './knownCopies';
 import { OpenPlace, SortChoice, type SortMemory } from './libraryPlace';
 import { SoundLengths } from './soundLengths';
 import type { SoundFileEntry, SoundLocation } from './soundLocation';
-import { externalAudioPath, isExternalAudioPath, joinRelative, parentOfRelative, readExternalAudioPath, relativeBelow } from './soundPaths';
+import { externalAudioPath, isExternalAudioPath, isWithin, joinRelative, parentOfRelative, readExternalAudioPath, relativeBelow } from './soundPaths';
 import { isLinked, type LinkedSoundRoot, type SoundRootState, type SoundRoots } from './SoundRoots';
 
 /** A file of the library, wherever it lies. */
@@ -129,8 +129,13 @@ export class SoundLibrary {
     return this.opened(kind)?.tree.walked ?? false;
   }
 
+  /** The files the library lists below `folder`: a source beside its own copy counts once, as the copy (`isCopied`). */
   countOf(kind: SoundKind, folder: string): number | null {
-    return this.opened(kind)?.tree.countBelow(folder) ?? null;
+    const all = this.opened(kind)?.tree.countBelow(folder) ?? null;
+    if (all === null) return null;
+    let copied = 0;
+    for (const { entry } of this.filesOf(kind)) if (isWithin(folder, entry.path) && this.isCopied(kind, entry.path)) copied++;
+    return all - copied;
   }
 
   /** Files of both roots whose path holds every word, music first; a source beside its own copy is found as the copy. */
