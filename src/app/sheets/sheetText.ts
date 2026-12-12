@@ -25,7 +25,7 @@ export const SHEET_TEXT = {
   compendium: {
     title: 'Compendium',
     notTaken: (name: string): string => `${name} n'a pas pu être ajouté à la fiche.`,
-    noBook: (name: string): string => `${name} est sur la fiche, mais pas dans le livre : active le jeu en ligne et lie un token à cette fiche.`,
+    noBook: (name: string): string => `${name} est sur la fiche, mais pas dans le livre : active le jeu en ligne.`,
     notFound: (name: string): string => `« ${name} » n'est pas dans le compendium du monde.`,
     noOwnBook: 'Le monde n\'a pas de livre à toi où créer l\'entrée.',
     createFailed: 'L\'entrée n\'a pas pu être créée.',
@@ -50,7 +50,8 @@ export const SHEET_TEXT = {
   book: {
     hint: 'Le livre du joueur qui joue ce personnage : ses objets et sa bourse. Ce que tu changes ici lui parvient tout de suite pendant une partie.',
     needsOnline: 'Active « Online play » dans les fonctionnalités expérimentales pour voir le livre de ce personnage.',
-    noToken: 'Aucun token n\'est lié à cette fiche : lie-en un pour que ce personnage ait un livre.',
+    noToken: 'Le livre de cette fiche n\'a pas pu être créé : sa note ne peut pas être modifiée.',
+    sheetBook: 'Livre de la fiche (sans token)',
     noCollection: 'Hors collection',
     which: 'Livre',
     noItems: 'Aucun objet pour l\'instant.',

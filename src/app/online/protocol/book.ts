@@ -1,3 +1,4 @@
+import { parseBookArmor, type BookArmor } from './bookArmor.ts';
 import { parseBookCharacter, parseBookResourceMessage, type BookCharacter, type BookResourceMessage } from './bookCharacter.ts';
 import { MAX_BOOK_PINS, parseBookPin, type BookPin, type BookQuest } from './bookMap.ts';
 import { isBookPartType, parseBookPart, parseQuests, parseWorldMap, type BookPartMessage, type BookWorldMap } from './bookParts.ts';
@@ -49,7 +50,11 @@ export type ItemTone = (typeof ITEM_TONES)[number];
  */
 export const ITEM_REMOVAL_GM_LEVEL = 8;
 
-/** An item the GM handed to the character, as text only. `at` is the GM's clock when it was given. */
+/**
+ * An item the GM handed to the character, as text, with an armour's values where it has them. `at`
+ * is the GM's clock when it was given. `armor` is optional: an item without it (one handed before it
+ * existed, or by an Atlas without it) reads as before, and an Atlas without it drops it.
+ */
 export interface BookItem {
   readonly id: string;
   readonly name: string;
@@ -59,6 +64,7 @@ export interface BookItem {
   readonly price: string | null;
   readonly description: string | null;
   readonly properties: readonly { readonly label: string; readonly value: string }[];
+  readonly armor?: BookArmor;
   readonly at: number;
 }
 
@@ -191,7 +197,8 @@ export function parseBookItem(value: unknown): BookItem | null {
   const tone = value.tone === null || (ITEM_TONES as readonly unknown[]).includes(value.tone) ? (value.tone as ItemTone | null) : undefined;
   if (name === null || type === undefined || rarity === undefined || price === undefined || tone === undefined || properties === null) return null;
   if (description === null && value.description !== null) return null;
-  return { id: value.id, name, type, rarity, tone, price, description, properties, at: value.at };
+  const armor = parseBookArmor(value.armor);
+  return { id: value.id, name, type, rarity, tone, price, description, properties, ...(armor !== null && { armor }), at: value.at };
 }
 
 /** An item as its player sent it, cleaned: it has a name; its other lines may be missing. */

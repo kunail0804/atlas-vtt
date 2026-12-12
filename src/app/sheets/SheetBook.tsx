@@ -7,6 +7,7 @@ import { applyBookMessage, shelfMessageOf, type ShelfMessage, type StoredBook } 
 import type { BookShelf } from '../online/gm/book/BookShelf.ts';
 import { AssetService } from '../services/AssetService';
 import { showNotice } from '../ui/notice';
+import { ensureSheetBookKey, handSheetBookOver, sheetBookKey } from './sheetOwnBook';
 import { SHEET_TEXT } from './sheetText';
 
 /** One book of the character: the library token it is kept by (`BookShelf`'s character id), and how the GM tells it from the others. */
@@ -18,16 +19,23 @@ export interface BookPlace {
 /**
  * The books of the character a sheet note is: one per library token linked to the note (or showing
  * its `image`), kept by that token's id as online play keeps a character's book, in the order the
- * asset index lists them. None while the index is not read or no token is linked.
+ * asset index lists them. A sheet no token is linked to has a book of its own (`sheetOwnBook.ts`), its
+ * key written into the note the first time; once a token is linked, the token's book takes it over
+ * where it is empty, else it is listed after the tokens'. None while the index is not read.
  */
 export async function bookPlaces(app: App, file: TFile): Promise<BookPlace[]> {
-  const image: unknown = app.metadataCache.getFileCache(file)?.frontmatter?.image;
+  const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
+  const image: unknown = frontmatter?.image;
   const art = typeof image === 'string' && image.trim() !== '' ? image : null;
   const assets = AssetService.getInstance(app);
   const tokens = assets.loadedTokenAssets().filter((token) => token.statblockPath === file.path || (art !== null && token.imagePath === art));
   const name = async (collection: string): Promise<string> => (await assets.getCollection(collection).catch(() => null))?.name ?? (collection || SHEET_TEXT.book.noCollection);
   const places: BookPlace[] = [];
   for (const token of tokens) places.push({ key: token.id, label: `${await name(token.collection)} · ${token.name}` });
+  const own = tokens.length === 0 ? await ensureSheetBookKey(app, file) : sheetBookKey(frontmatter);
+  const shelf = activeShelf();
+  const kept = own !== null && (places[0] === undefined || (shelf !== null && handSheetBookOver(shelf, own, places[0].key)));
+  if (own !== null && kept) places.push({ key: own, label: SHEET_TEXT.book.sheetBook });
   return places;
 }
 

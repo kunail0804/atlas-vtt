@@ -6,6 +6,7 @@
  */
 
 import type { BookItem, BookItemDraft, PlayerBook } from '../online/protocol/book';
+import { MAX_ARMOR_CLASS, type BookArmor } from '../online/protocol/bookArmor';
 import type { FieldValue } from '../statblocks/model/templateTypes';
 import type { NotePatch } from '../statblocks/notes/patchTypes';
 import { CASTER_OF_PROGRESSION } from '../statblocks/presets/fiveECharacterRules';
@@ -72,8 +73,12 @@ export function gearKind(frontmatter: Frontmatter): 'weapon' | 'armor' | null {
 
 const isShield = (frontmatter: Frontmatter): boolean => text(frontmatter['item-type']).toLowerCase() === 'shield' || text(frontmatter['armor-category']).toLowerCase() === 'shield';
 
-/** The armour class a shield's book item adds: the one its Armor Class property names, else null (no shield). */
+/**
+ * The armour class a shield's book item adds: its armour values', else the one its Armor Class
+ * property names (an item handed before items kept them), else null (no shield).
+ */
 function shieldBonusOf(item: BookItem): number | null {
+  if (item.armor !== undefined) return item.armor.kind === 'shield' ? item.armor.bonus : null;
   if (item.type?.trim().toLowerCase() !== 'shield') return null;
   const value = Number(item.properties.find((property) => property.label === 'Armor Class')?.value);
   return Number.isFinite(value) ? value : null;
@@ -114,7 +119,17 @@ export function attackOf(name: string, frontmatter: Frontmatter, note: Frontmatt
   return { name: cut(name, 40), ...(notes !== '' && { desc: cut(notes, 120) }), bonus: signed(proficiencyOf(note) + modifier), damage: cut(damage, 120) };
 }
 
-/** The item the book keeps of a weapon or an armour, its text as the compendium has it. */
+/** An armour's or a shield's values as the compendium gives them (`armor-class`, `dex-bonus`, `max-dex-bonus`); null for anything else. */
+export function armorOf(frontmatter: Frontmatter): BookArmor | null {
+  const base = frontmatter['armor-class'];
+  if (gearKind(frontmatter) !== 'armor' || typeof base !== 'number' || !Number.isInteger(base) || base < 0 || base > MAX_ARMOR_CLASS) return null;
+  if (isShield(frontmatter)) return { kind: 'shield', bonus: base };
+  const cap = frontmatter['max-dex-bonus'];
+  if (frontmatter['dex-bonus'] !== true) return { kind: 'armor', base, dex: 'none' };
+  return typeof cap === 'number' && Number.isInteger(cap) && cap >= 0 && cap <= MAX_ARMOR_CLASS ? { kind: 'armor', base, dex: 'capped', maxDex: cap } : { kind: 'armor', base, dex: 'full' };
+}
+
+/** The item the book keeps of a weapon or an armour, its text as the compendium has it, with an armour's values. */
 export function bookItemOf(name: string, frontmatter: Frontmatter, body: string): Omit<BookItemDraft, 'id'> {
   const property = (label: string, value: string): { label: string; value: string } | null => (value === '' ? null : { label, value: cut(value, 200) });
   const properties = [
@@ -125,6 +140,7 @@ export function bookItemOf(name: string, frontmatter: Frontmatter, body: string)
     property('Weight', text(frontmatter.weight)),
   ].filter((entry): entry is { label: string; value: string } => entry !== null);
   const type = text(frontmatter['weapon-category']) || text(frontmatter['armor-category']) || text(frontmatter['item-type']);
+  const armor = armorOf(frontmatter);
   return {
     name: cut(name, 80),
     type: type === '' ? null : cut(type, 80),
@@ -132,6 +148,7 @@ export function bookItemOf(name: string, frontmatter: Frontmatter, body: string)
     price: text(frontmatter.cost) === '' ? null : cut(text(frontmatter.cost), 80),
     description: body.trim() === '' ? null : cut(body.trim(), 4000),
     properties,
+    ...(armor !== null && { armor }),
   };
 }
 

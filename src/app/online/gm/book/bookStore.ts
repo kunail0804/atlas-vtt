@@ -89,7 +89,8 @@ export function applyBookMessage(book: StoredBook, message: ShelfMessage, now: n
       const held = book.items.find((item) => item.id === message.item.id);
       const item: BookItem = held === undefined
         ? { ...message.item, tone: null, at: now }
-        : { ...message.item, tone: held.rarity === message.item.rarity ? held.tone : null, at: held.at };
+        // A player's edit writes no armour values: the item keeps those it was handed with
+        : { ...(held.armor !== undefined && { armor: held.armor }), ...message.item, tone: held.rarity === message.item.rarity ? held.tone : null, at: held.at };
       const items = put(book.items, item, MAX_BOOK_ITEMS);
       return items === null ? null : { ...book, items };
     }
