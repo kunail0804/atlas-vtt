@@ -360,6 +360,7 @@ export const audio: Translation = {
   'audio.library.reserved': '该文件夹存放的是 Atlas 的氛围和记录，不是声音。',
   'audio.library.holdsVault': '该文件夹包含此仓库，而库从不改动仓库。',
   'audio.library.noTrash': '此 Obsidian 没有可用的系统回收站，因此没有删除任何内容。',
+  'audio.library.trashRefused': '此文件夹没有回收站（可移动磁盘、网络共享或临时文件夹），因此没有删除任何内容。如需移除，请在文件管理器中删除该文件。',
   'audio.library.nameTaken': '那里已有同名的内容。',
   'audio.library.badName': '名称不能为空，不能以点开头，也不能包含 \\ / : * ? " < > | # ^ [ ]。',
   'audio.library.failed': '操作失败。原因请查看控制台。',
