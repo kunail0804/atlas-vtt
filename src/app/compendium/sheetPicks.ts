@@ -54,16 +54,19 @@ function sheetCampaign(app: App): StoredCampaign | null {
 }
 
 /**
- * The books a sheet picks from: the played world's, or where none is played or it names none, every
- * installed book of the sheet's game system (of every system for a note that is no character sheet).
+ * The books a sheet picks from, only of the sheet's game system (of every system for a note that is
+ * no character sheet, and for the GM's compendium, which asks without a sheet): the played world's,
+ * or where none is played, it names none or none of the sheet's system, every installed book of
+ * that system. A sheet never picks from the other edition's books.
  */
 export async function sheetBooks(app: App, sheet: Frontmatter | null = null): Promise<CompendiumBook[]> {
   const installed = await CompendiumService.forApp(app).installed();
+  const system = sheetSystem(sheet);
+  const ofSystem = (books: CompendiumBook[]): CompendiumBook[] => books.filter((book) => system === null || book.systemId === system);
   const sources = sheetCampaign(app)?.sources;
   const ids = Array.isArray(sources) && sources.length > 0 ? sources.filter((id): id is string => typeof id === 'string') : null;
-  if (ids !== null) return booksOf(installed, ids);
-  const system = sheetSystem(sheet);
-  return booksOf(installed, null).filter((book) => system === null || book.systemId === system);
+  const worlds = ids === null ? [] : ofSystem(booksOf(installed, ids));
+  return worlds.length > 0 ? worlds : ofSystem(booksOf(installed, null));
 }
 
 /** The entries of a kind in `books`, a weapon or an armour among the items by what it is. */

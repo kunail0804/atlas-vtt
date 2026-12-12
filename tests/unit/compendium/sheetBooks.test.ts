@@ -9,7 +9,7 @@ vi.mock('../../../src/app/campaigns/CampaignFiles', () => ({ CampaignFiles: { fo
 vi.mock('../../../src/app/campaigns/campaignPlay', () => ({ CampaignPlay: { forApp: () => ({ playing: () => vault.playing }) } }));
 vi.mock('../../../src/app/compendium/CompendiumService', () => ({ CompendiumService: { forApp: () => ({ installed: () => Promise.resolve(vault.installed) }) } }));
 
-const { sheetBooks } = await import('../../../src/app/compendium/sheetPicks');
+const { findSheetEntry, sheetBooks } = await import('../../../src/app/compendium/sheetPicks');
 
 const source = (id: string, system = 'dnd5e'): InstalledSource => ({
   manifest: { id, system: { id: system, name: system }, book: { name: id.toUpperCase() }, root: `Compendium/${id}` } as InstalledSource['manifest'],
@@ -66,9 +66,51 @@ describe('the books a character sheet picks from while no world is played', () =
     expect(await idsFor({ name: 'Notes' })).toHaveLength(4);
   });
 
-  it("are the played world's books whatever the sheet's rules", async () => {
-    vault.campaigns = [world('mixed', ['dnd5e-2014/srd-5.1'], 1)];
+  it("are the played world's books of the sheet's rules only, in a world of both editions", async () => {
+    vault.campaigns = [world('mixed', ['dnd5e-2014/srd-5.1', 'dnd5e-2024/srd-5.2.1', 'dnd5e-2024/personal'], 1)];
     vault.playing = 'mixed';
-    expect(await idsFor(sheetOf('builtin:5e-2024-character'))).toEqual(['dnd5e-2014/srd-5.1']);
+    expect(await idsFor(sheetOf('builtin:5e-2014-character'))).toEqual(['dnd5e-2014/srd-5.1']);
+    expect(await idsFor(sheetOf('builtin:5e-2024-character'))).toEqual(['dnd5e-2024/srd-5.2.1', 'dnd5e-2024/personal']);
+  });
+
+  it("are the installed books of the sheet's rules where the played world names none of them", async () => {
+    vault.campaigns = [world('old', ['dnd5e-2014/srd-5.1'], 1)];
+    vault.playing = 'old';
+    expect(await idsFor(sheetOf('builtin:5e-2024-character'))).toEqual(['dnd5e-2024/srd-5.2.1', 'dnd5e-2024/personal']);
+  });
+
+  it("are every book of the played world for a note that is no sheet, and for the GM's compendium", async () => {
+    vault.campaigns = [world('mixed', ['dnd5e-2014/srd-5.1', 'dnd5e-2024/srd-5.2.1'], 1)];
+    vault.playing = 'mixed';
+    expect(await idsFor({ name: 'Notes' })).toEqual(['dnd5e-2014/srd-5.1', 'dnd5e-2024/srd-5.2.1']);
+    expect(await idsFor(null)).toEqual(['dnd5e-2014/srd-5.1', 'dnd5e-2024/srd-5.2.1']);
+  });
+});
+
+describe('the entry a character sheet opens by name', () => {
+  const sheetOf = (template: string): Record<string, unknown> => ({ statblock: true, 'atlas-template': template, name: 'Lia' });
+  const NOTES: Record<string, Record<string, unknown>> = {
+    'Compendium/dnd5e-2014/srd-5.1/Classes/Fighter.md': { 'atlas-compendium': 'class', name: 'Fighter' },
+    'Compendium/dnd5e-2024/srd-5.2.1/Classes/Fighter.md': { 'atlas-compendium': 'class', name: 'Fighter' },
+  };
+  const files = Object.keys(NOTES).map((path) => ({ path }));
+  const vaultApp = {
+    vault: { getMarkdownFiles: () => files, getFileByPath: (path: string) => files.find((file) => file.path === path) ?? null },
+    metadataCache: { getFileCache: (file: { path: string }) => ({ frontmatter: NOTES[file.path] }) },
+  } as unknown as App;
+  const found = async (template: string): Promise<string | undefined> => (await findSheetEntry(vaultApp, 'class', 'Fighter', sheetOf(template)))?.path;
+
+  beforeEach(() => {
+    vault.installed = [
+      { ...source('dnd5e-2014/srd-5.1', 'dnd5e-2014'), manifest: { ...source('dnd5e-2014/srd-5.1', 'dnd5e-2014').manifest, root: 'Compendium/dnd5e-2014/srd-5.1' } },
+      { ...source('dnd5e-2024/srd-5.2.1', 'dnd5e-2024'), manifest: { ...source('dnd5e-2024/srd-5.2.1', 'dnd5e-2024').manifest, root: 'Compendium/dnd5e-2024/srd-5.2.1' } },
+    ];
+    vault.campaigns = [world('mixed', ['dnd5e-2024/srd-5.2.1', 'dnd5e-2014/srd-5.1'], 1)];
+    vault.playing = 'mixed';
+  });
+
+  it("is never the other edition's", async () => {
+    expect(await found('builtin:5e-2014-character')).toBe('Compendium/dnd5e-2014/srd-5.1/Classes/Fighter.md');
+    expect(await found('builtin:5e-2024-character')).toBe('Compendium/dnd5e-2024/srd-5.2.1/Classes/Fighter.md');
   });
 });
