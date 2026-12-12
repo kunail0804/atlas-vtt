@@ -116,6 +116,8 @@ export const templateEditor: Translation = {
   'templateEditor.hint.dragOrClick': 'Arrastra para mover · Haz clic para ver opciones',
   'templateEditor.insert.find': 'Buscar un tipo',
   'templateEditor.insert.kinds': 'Tipos',
+  'templateEditor.json.blockField': 'El bloque {block} ({type}) nombra el campo {key}, que la plantilla no define.',
+  'templateEditor.json.fieldKey': 'Campo {index} ({key}): {problem}',
   'templateEditor.json.header': 'Toda plantilla tiene un encabezado (nombre, imagen de token, nivel, tipo, PG y descripción): se repuso un campo que le faltaba y se quitaron los bloques que repetían el encabezado.',
   'templateEditor.json.keepId': 'Una plantilla conserva su id: "id" debe seguir siendo "{id}".',
   'templateEditor.json.refused': 'Aún no se ha aplicado. La tarjeta muestra el último texto válido.',

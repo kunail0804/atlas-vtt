@@ -117,6 +117,8 @@ export const templateEditor: Translation = {
   'templateEditor.hint.dragOrClick': 'Перетащите, чтобы переместить · Нажмите для параметров',
   'templateEditor.insert.find': 'Найти вид',
   'templateEditor.insert.kinds': 'Виды',
+  'templateEditor.json.blockField': 'Блок {block} ({type}) ссылается на поле {key}, которого нет в шаблоне.',
+  'templateEditor.json.fieldKey': 'Поле {index} ({key}): {problem}',
   'templateEditor.json.header': 'У каждого шаблона один заголовок (имя, изображение токена, уровень, тип, хиты и описание): недостающее поле возвращено, а блоки, повторяющие заголовок, убраны.',
   'templateEditor.json.keepId': 'Шаблон сохраняет свой id: "id" должен остаться "{id}".',
   'templateEditor.json.refused': 'Пока не принято. Карточка показывает последний верный текст.',

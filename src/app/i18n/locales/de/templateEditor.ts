@@ -116,6 +116,8 @@ export const templateEditor: Translation = {
   'templateEditor.hint.dragOrClick': 'Ziehen zum Verschieben · Klicken für Optionen',
   'templateEditor.insert.find': 'Art suchen',
   'templateEditor.insert.kinds': 'Arten',
+  'templateEditor.json.blockField': 'Block {block} ({type}) nennt das Feld {key}, das die Vorlage nicht definiert.',
+  'templateEditor.json.fieldKey': 'Feld {index} ({key}): {problem}',
   'templateEditor.json.header': 'Jede Vorlage hat einen Kopf (Name, Token-Bild, Stufe, Typ, TP und Beschreibung): Ein fehlendes Feld wurde wieder eingesetzt, und Blöcke, die den Kopf wiederholten, wurden entfernt.',
   'templateEditor.json.keepId': 'Eine Vorlage behält ihre ID: "id" muss "{id}" bleiben.',
   'templateEditor.json.refused': 'Noch nicht übernommen. Die Karte zeigt den letzten gültigen Text.',
