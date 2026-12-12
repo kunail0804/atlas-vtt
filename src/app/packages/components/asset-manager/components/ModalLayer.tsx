@@ -122,6 +122,7 @@ export function ModalLayer({
             isOpen={crud.isTokenCreatorOpen}
             selectedCollection={selectedCollection}
             playerCharacters={activeTab === 'party'}
+            onSheetOpens={onClose}
             {...droppedFor('token')}
             onClose={() => {
               crud.setIsTokenCreatorOpen(false);

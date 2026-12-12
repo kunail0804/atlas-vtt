@@ -20,13 +20,18 @@ export function openCharacterSheet(app: App, path: string): Promise<void> {
   return openStatblockEditor(app, { notePath: path, from: 'command' });
 }
 
+/** Called right before a sheet opens in a tab: what covers the workspace (the asset manager) makes way. */
+export type BeforeSheetOpens = () => void;
+
 /**
  * The token's sheet, opened: its linked note where that is a character sheet; a new sheet, linked
  * to it, where it has no statblock. A token linked to another statblock (a monster's) keeps it and
- * gets none. Returns whether a sheet was opened.
+ * gets none. `beforeOpen` runs only when a sheet opens, never when nothing does or creating failed.
+ * Returns whether a sheet was opened.
  */
-export async function openOrCreateSheet(app: App, token: SheetToken): Promise<boolean> {
+export async function openOrCreateSheet(app: App, token: SheetToken, beforeOpen?: BeforeSheetOpens): Promise<boolean> {
   if (isCharacterNote(app, token.statblockPath)) {
+    beforeOpen?.();
     await openCharacterSheet(app, token.statblockPath ?? '');
     return true;
   }
@@ -34,6 +39,7 @@ export async function openOrCreateSheet(app: App, token: SheetToken): Promise<bo
   try {
     const file = await createCharacterNote(app, { name: token.name, tokenImagePath: token.imagePath });
     showNotice(SHEET_TEXT.created(token.name));
+    beforeOpen?.();
     await openCharacterSheet(app, file.path);
     return true;
   } catch (error) {
@@ -43,8 +49,11 @@ export async function openOrCreateSheet(app: App, token: SheetToken): Promise<bo
   }
 }
 
-/** "Open character sheet" for a token linked to one, "Create character sheet" for one without a statblock; null otherwise. */
-export function characterSheetEntry(app: App, token: SheetToken): ContextMenuEntry | null {
+/**
+ * "Open character sheet" for a token linked to one, "Create character sheet" for one without a statblock; null otherwise.
+ * `beforeOpen` is the caller's: the asset manager closes itself there, the map has nothing to close.
+ */
+export function characterSheetEntry(app: App, token: SheetToken, beforeOpen?: BeforeSheetOpens): ContextMenuEntry | null {
   const linked = token.statblockPath?.trim() ? token.statblockPath : undefined;
   if (linked !== undefined && !isCharacterNote(app, linked)) return null;
   if (linked === undefined && !token.imagePath) return null;
@@ -52,7 +61,7 @@ export function characterSheetEntry(app: App, token: SheetToken): ContextMenuEnt
     type: 'item',
     label: linked !== undefined ? SHEET_TEXT.openSheet : SHEET_TEXT.createSheet,
     icon: 'scroll-text',
-    onClick: () => runInBackground(openOrCreateSheet(app, token), 'Opening a character sheet'),
+    onClick: () => runInBackground(openOrCreateSheet(app, token, beforeOpen), 'Opening a character sheet'),
   };
 }
 
@@ -61,11 +70,11 @@ export function openSheetIfAny(app: App, path: string | null): void {
   if (path !== null && isCharacterNote(app, path)) runInBackground(openCharacterSheet(app, path), 'Opening a character sheet');
 }
 
-/** Sheets for new player characters that have no statblock yet; the first opens. */
-export async function sheetsForPlayerCharacters(app: App, tokens: readonly SheetToken[]): Promise<void> {
+/** Sheets for new player characters that have no statblock yet; the first opens, after `beforeOpen`. */
+export async function sheetsForPlayerCharacters(app: App, tokens: readonly SheetToken[], beforeOpen?: BeforeSheetOpens): Promise<void> {
   const fresh = tokens.filter((token) => !token.statblockPath?.trim() && token.imagePath);
   for (const [index, token] of fresh.entries()) {
-    if (index === 0) await openOrCreateSheet(app, token);
+    if (index === 0) await openOrCreateSheet(app, token, beforeOpen);
     else await createCharacterNote(app, { name: token.name, tokenImagePath: token.imagePath }).catch((error: unknown) => console.error('Atlas: creating a character sheet', error));
   }
 }
