@@ -28,14 +28,21 @@ export async function loadAtlasView(app: App): Promise<AtlasView | null> {
 }
 
 /**
- * The tab a scene opened "in the current tab" goes to: the Atlas view where it is the tab the GM
- * works in, else the tab Obsidian opens files in. The Atlas view's own tab is named here because
- * Obsidian opens files elsewhere while that view is shared with players (`holdNavigation`), and a
- * scene opened from it is still one of its scene tabs.
+ * The tab a scene opened "in the current tab" goes to: the Atlas view, brought to the front, where
+ * one is open, since only one Atlas view exists at a time and a scene opened in another tab would
+ * fold into it and close that tab (`mergeDuplicateAtlasLeaves`); else the tab Obsidian opens files
+ * in. The Atlas view's own tab is named here because Obsidian opens files elsewhere while that view
+ * is shared with players (`holdNavigation`), and a scene opened from it is still one of its scene tabs.
  */
 export function sceneOpeningLeaf(app: App): WorkspaceLeaf {
-  const recent = app.workspace.getMostRecentLeaf();
-  return recent !== null && recent.view.getViewType() === ATLAS_VIEW_TYPE ? recent : app.workspace.getLeaf(false);
+  const { workspace } = app;
+  const recent = workspace.getMostRecentLeaf();
+  if (recent !== null && recent.view.getViewType() === ATLAS_VIEW_TYPE) return recent;
+  const leaves = workspace.getLeavesOfType(ATLAS_VIEW_TYPE);
+  const atlas = leaves.find((leaf) => inMainWindow(workspace, leaf)) ?? leaves[0];
+  if (!atlas) return workspace.getLeaf(false);
+  workspace.setActiveLeaf(atlas, { focus: true });
+  return atlas;
 }
 
 /**
