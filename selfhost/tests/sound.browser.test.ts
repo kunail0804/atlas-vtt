@@ -148,4 +148,51 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('the table\'s sound
     gm.connection.send({ t: 'sound', state: { ...tableSound(ref, startAt, false, 4), silenceFade: { at: Date.now(), ms: 0 } } }, player);
     await prompt.waitFor({ state: 'visible', timeout: 5_000 });
   }, 90_000);
+
+  it('asks again after "Later" only for a new sound, and leaves the toolbar\'s menus usable (#239)', async () => {
+    const created = await createTable(test.gmOrigin);
+    const host = new TestGm(test.gmOrigin, created.code, created.secret);
+    await until(() => host.status === 'online', 'GM online');
+    const other = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+    const prompt = other.locator('.sound-prompt');
+    try {
+      await other.goto(`http://127.0.0.1:${test.relay.publicPort}/#${created.code}`);
+      await other.fill('.join-input >> nth=0', 'Bran');
+      await other.click('.join-button');
+      await until(() => host.joined.length === 1, 'player seated', 10_000);
+      const player = host.joined[0]?.id ?? '';
+      const ref = await storeAsset(test, new Uint8Array(readFileSync(TONE)), 'audio/ogg', 'audio');
+      const second = await storeAsset(test, new Uint8Array([...readFileSync(TONE), 0]), 'audio/ogg', 'audio');
+      const startAt = Date.now();
+
+      // Nothing plays at the table: nothing is asked.
+      host.connection.send({ t: 'sound', state: { ...tableSound(ref, startAt), music: null } }, player);
+      await other.waitForTimeout(500);
+      expect(await prompt.isVisible()).toBe(false);
+
+      host.connection.send({ t: 'sound', state: tableSound(ref, startAt, false, 2) }, player);
+      await prompt.waitFor({ state: 'visible', timeout: 10_000 });
+      // A toolbar menu opens while the question stands.
+      await other.locator('.player-toolbar .atlas-tool-group .atlas-dropdown-trigger').first().click();
+      await other.locator('.atlas-dropdown-content').first().waitFor({ state: 'visible', timeout: 5_000 });
+      await other.keyboard.press('Escape');
+
+      await other.click('.sound-prompt-later');
+      await prompt.waitFor({ state: 'hidden' });
+      // The same state told again, and a gesture on the page: still nothing asked.
+      host.connection.send({ t: 'sound', state: tableSound(ref, startAt, false, 3) }, player);
+      await other.locator('.player-toolbar .atlas-tool-group .atlas-dropdown-trigger').first().click();
+      await other.keyboard.press('Escape');
+      await other.waitForTimeout(500);
+      expect(await prompt.isVisible()).toBe(false);
+
+      // A new sound the GM starts asks again.
+      const both = tableSound(ref, startAt, false, 4);
+      host.connection.send({ t: 'sound', state: { ...both, layers: [{ sound: { key: second.id, frames: SECONDS * 48_000, gainDb: 0, asset: second }, startAt: Date.now(), gainDb: 0, fade: { at: Date.now(), ms: 0 } }] } }, player);
+      await prompt.waitFor({ state: 'visible', timeout: 5_000 });
+    } finally {
+      await other.close();
+      host.connection.stop();
+    }
+  }, 60_000);
 });
