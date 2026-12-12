@@ -40,6 +40,8 @@ export const toolbar: Translation = {
   'toolbar.undoPoint': '撤销上一个点',
   'toolbar.snapNeedsGrid': '这张地图没有可吸附的网格。',
   'toolbar.snapNeedsSquares': '房间只能吸附到方格网格。',
+  'toolbar.snapToWallEnds': '吸附到墙端',
+  'toolbar.snapToWallEndsHint': '墙端、区域角点和光源控制点。墙壁从不吸附到网格。',
   'toolbar.linkToHex': '关联到六角格',
   'toolbar.constrain': '约束',
   'toolbar.pinOptions': '图钉选项',

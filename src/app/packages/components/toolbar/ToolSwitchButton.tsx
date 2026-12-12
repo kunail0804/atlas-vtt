@@ -10,20 +10,22 @@ interface ToolSwitchButtonProps {
   label: string
   /** Why it cannot be switched now; the button stays where it is, disabled, and says so. */
   unavailable?: string | null
+  /** What the switch does, under its label in the tooltip while it can be switched. */
+  hint?: string
 }
 
 /**
  * A button of a tool's bar for one of the switches that stand for a key held during a press
  * (`toolSwitches.ts`), pressed while the switch is on: for a tool whose menu has no place for a row.
  */
-export function ToolSwitchButton({ id, icon, label, unavailable = null }: ToolSwitchButtonProps): React.ReactElement {
+export function ToolSwitchButton({ id, icon, label, unavailable = null, hint }: ToolSwitchButtonProps): React.ReactElement {
   const on = useAtlasStore((state) => toolSwitch(state, id)) && unavailable === null
   const setToolSwitch = useAtlasStore((state) => state.setToolSwitch)
   return (
     <ToolButton
       icon={icon}
       label={label}
-      {...(unavailable !== null && { subtitle: unavailable })}
+      {...(unavailable !== null ? { subtitle: unavailable } : hint !== undefined && { subtitle: hint })}
       isActive={on}
       pressed={on}
       disabled={unavailable !== null}
