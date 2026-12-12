@@ -88,8 +88,12 @@ export class WallTool {
       return;
     }
 
-    // We have a previous point — draw a segment
+    // We have a previous point — draw a segment, unless the corner lies on it (a double click in place)
     const prev = this.chain[this.chain.length - 1]!;
+    if (!hasLength(prev, { x, y })) {
+      if (!shiftHeld) this.finishChain();
+      return;
+    }
     this.chain.push({ x, y });
 
     this.eventBus.emit('wall-segment-created', {
@@ -155,7 +159,8 @@ export class WallTool {
     if (!this.isFreeformDrawing) return [];
     this.isFreeformDrawing = false;
 
-    const simplified = simplifyStroke(this.freeformPoints, 5);
+    // A click without a drag traces nothing: points on one another make no wall
+    const simplified = withLength(simplifyStroke(this.freeformPoints, 5));
 
     // Emit segment creation for each pair of simplified points
     for (let i = 0; i < simplified.length - 1; i++) {
@@ -192,4 +197,21 @@ export class WallTool {
     this.chainId = null;
     this.eventBus.emit('wall-drawing-cancelled');
   }
+}
+
+/** The shortest wall drawn, world pixels: a gesture that moved less traced nothing. */
+export const MIN_WALL_LENGTH = 1;
+
+function hasLength(a: { x: number; y: number }, b: { x: number; y: number }): boolean {
+  return Math.hypot(b.x - a.x, b.y - a.y) >= MIN_WALL_LENGTH;
+}
+
+/** The points with those that lie on the point kept before them left out; one point alone where all lie on it. */
+function withLength(points: Array<{ x: number; y: number }>): Array<{ x: number; y: number }> {
+  const kept: Array<{ x: number; y: number }> = [];
+  for (const point of points) {
+    const last = kept[kept.length - 1];
+    if (!last || hasLength(last, point)) kept.push(point);
+  }
+  return kept;
 }
