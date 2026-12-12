@@ -22,6 +22,8 @@ export interface CompendiumVault {
   trash(path: string): Promise<void>;
   /** Trashes the empty folders inside `root`, then `root` and the folders above it inside the compendium when they end up empty. */
   trashEmptyFolders(root: string): Promise<void>;
+  /** Whether the folder is in the vault. */
+  hasFolder(path: string): Promise<boolean>;
   readText(path: string): Promise<string | null>;
   writeText(path: string, text: string): Promise<void>;
 }
@@ -45,10 +47,20 @@ export async function readInstalledSource(vault: CompendiumVault, id: string): P
   return text === null ? null : parseInstalledSource(text);
 }
 
+/**
+ * Whether the source of `record` is in the vault: its folder left with the GM deleting it (in Atlas or in Obsidian),
+ * or has not arrived yet with a sync tool. Either way it reads as not installed, and the record is left as it is.
+ */
+export function isInVault(vault: CompendiumVault, record: InstalledSource): Promise<boolean> {
+  return vault.hasFolder(record.manifest.root);
+}
+
 /** Installs the source, or updates the version the vault has. */
 export async function installSource(vault: CompendiumVault, source: OpenedSource, onProgress: InstallProgress = () => {}, now: number = Date.now()): Promise<InstallResult> {
   const { files, ...manifest } = source.manifest;
-  const record = await readInstalledSource(vault, manifest.id);
+  const stored = await readInstalledSource(vault, manifest.id);
+  // A source whose folder is gone installs as for the first time: what the record says was written is no longer there.
+  const record = stored && await isInVault(vault, stored) ? stored : null;
   const theirs = new Map(files.map((file) => [file.path, file.sha256]));
   const paths = [...new Set([...theirs.keys(), ...Object.keys(record?.files ?? {})])];
 

@@ -50,6 +50,7 @@ export function obsidianCompendiumVault(app: App): CompendiumVault {
         await trashVaultItem(app, current);
       }
     },
+    hasFolder: async (path) => app.vault.getFolderByPath(path) !== null,
     readText: async (path) => {
       const file = app.vault.getAbstractFileByPath(path);
       return file instanceof TFile ? app.vault.read(file) : null;

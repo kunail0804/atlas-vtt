@@ -3,7 +3,7 @@ import { sha256 } from '../utils/hashing';
 import { INSTALLS_DIR, installRecordPath, parseInstalledSource, type InstalledSource } from './installedSources';
 import { obsidianCompendiumVault } from './obsidianCompendiumVault';
 import { OFFICIAL_SOURCES, type OfficialSource } from './officialSources';
-import { installSource, readInstalledSource, removeSource, type CompendiumVault, type InstallProgress, type InstallResult, type RemoveResult } from './sourceInstall';
+import { installSource, isInVault, readInstalledSource, removeSource, type CompendiumVault, type InstallProgress, type InstallResult, type RemoveResult } from './sourceInstall';
 import { openSource } from './sourceZip';
 import { PERSONAL_BOOK_ID } from './sourceTree';
 import { exportSource, personalManifest, sourceFolderNames, type ExportedSource } from './sourceExport';
@@ -35,7 +35,7 @@ export class CompendiumService {
     this.vault = obsidianCompendiumVault(app);
   }
 
-  /** Every source the vault has installed, read from the install records. */
+  /** Every source the vault has installed, read from the install records; one whose folder is gone is not. */
   async installed(): Promise<InstalledSource[]> {
     const folder = this.app.vault.getFolderByPath(INSTALLS_DIR);
     if (!(folder instanceof TFolder)) return [];
@@ -43,7 +43,7 @@ export class CompendiumService {
     for (const child of folder.children) {
       if (!(child instanceof TFile) || child.extension !== 'json') continue;
       const record = parseInstalledSource(await this.app.vault.read(child));
-      if (record) sources.push(record);
+      if (record && await isInVault(this.vault, record)) sources.push(record);
     }
     return sources.sort((a, b) => a.manifest.id.localeCompare(b.manifest.id));
   }
