@@ -159,6 +159,20 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('the player page in
     // Back to moving: the own token drags again.
     await page.keyboard.press('Escape');
 
+    // One Escape does one thing (#307): with the draw tool's menu open it closes the menu and keeps the tool; the next goes back to moving.
+    const drawButton = page.locator('.player-toolbar .atlas-tool-group').nth(1).locator('.btn--toolbar').first();
+    const activeTools = (): Promise<number> => page.locator('.player-toolbar .btn--toolbar.is-active').count();
+    await page.keyboard.press('b');
+    await page.locator('.player-toolbar .atlas-tool-group .atlas-dropdown-trigger').nth(1).click();
+    await page.locator('.atlas-dropdown-content').first().waitFor({ state: 'visible' });
+    expect(await drawButton.getAttribute('class')).toContain('is-active');
+    await page.keyboard.press('Escape');
+    await page.locator('.atlas-dropdown-content').first().waitFor({ state: 'detached' });
+    expect(await drawButton.getAttribute('class')).toContain('is-active');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelectorAll('.player-toolbar .atlas-tool-group')[1]?.querySelector('.btn--toolbar')?.classList.contains('is-active'));
+    expect(await activeTools()).toBe(1);
+
     // An image the GM shows: fetched by hash, shown over the map, closed by the player for good.
     const pictureBytes = png(200, 100, () => [30, 90, 200]);
     const pictureRef = await storeAsset(test, pictureBytes, 'image/png');
