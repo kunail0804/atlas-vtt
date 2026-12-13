@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { floorAlignment, movedFloorAlignment, referenceFloor, snapToCells } from '../../../src/app/levels/floorPosition';
+import { floorAlignment, movedFloorAlignment, nudgedFloorAlignment, referenceFloor, snapToCells } from '../../../src/app/levels/floorPosition';
 import { levelImagePlacement } from '../../../src/app/levels/levelAlignment';
 import { FloorPositioning } from '../../../src/app/react/components/levels/floorPositioning';
 import { createViewAtlasStore, type ViewAtlasStore } from '../../../src/app/storeFactory';
 import { getHistoryStore } from '../../../src/app/stores/history';
 import type { TokenEntity } from '../../../src/app/types';
 import type { GridState } from '../../../src/app/types/gridTypes';
-import type { SceneLevel } from '../../../src/app/types/sceneLevelTypes';
+import type { LevelAlignment, SceneLevel } from '../../../src/app/types/sceneLevelTypes';
 import type { WallSegment } from '../../../src/app/types/wallTypes';
 import { createInMemoryApp } from '../../mocks/inMemoryVault';
 
@@ -126,6 +126,57 @@ function tap(name: string, shiftKey = false): void {
   key(name, shiftKey);
   keyUp(name);
 }
+
+// The test of 0.19.0 found ↓ jumping two rows and ↑ stuck against the left edge of a hex grid (#254).
+describe('an arrow key on a hex grid at the left edge', () => {
+  const row = 70 * Math.sqrt(3) / 2;
+  const at = (x: number, y: number): LevelAlignment => ({ offset: { x, y }, scale: 1, stretch: { x: 1, y: 1 } });
+  const presses = (grid: GridState, from: LevelAlignment, step: { x: number; y: number }, count: number): { offsets: { x: number; y: number }[]; stopped: boolean[] } => {
+    const offsets: { x: number; y: number }[] = [];
+    const stopped: boolean[] = [];
+    let alignment = from;
+    for (let press = 0; press < count; press++) {
+      const moved = nudgedFloorAlignment({ levels: LEVELS, grid }, alignment, step);
+      alignment = moved.alignment;
+      offsets.push(alignment.offset);
+      stopped.push(moved.stopped);
+    }
+    return { offsets, stopped };
+  };
+  const pointy: GridState = { ...SQUARE, type: 'hex-vertical' };
+  const flat: GridState = { ...SQUARE, type: 'hex-horizontal' };
+  const rows = (offsets: { y: number }[]): number[] => offsets.map(({ y }) => Math.round(y / row));
+  const columns = (offsets: { x: number }[]): number[] => offsets.map(({ x }) => Math.round(x / row));
+
+  it('moves a pointy-top floor down one row a press, and says nothing of an edge', () => {
+    const down = presses(pointy, at(0, 0), { x: 0, y: row }, 4);
+    expect(rows(down.offsets)).toEqual([1, 2, 3, 4]);
+    expect(down.offsets.every(({ x }) => x >= 0 && x <= 35)).toBe(true);
+    expect(down.stopped).toEqual([false, false, false, false]);
+  });
+
+  it('brings it back up one row a press to the top, and stops there', () => {
+    const start = at(0, Math.round(4 * row * 1e4) / 1e4);
+    const up = presses(pointy, start, { x: 0, y: -row }, 5);
+    expect(rows(up.offsets)).toEqual([3, 2, 1, 0, 0]);
+    expect(up.stopped).toEqual([false, false, false, false, true]);
+    // Stopped, it did not move at all: not even along its row.
+    expect(up.offsets[4]).toEqual(up.offsets[3]);
+  });
+
+  it('moves a flat-top floor right one column a press against the top edge, and back', () => {
+    const right = presses(flat, at(0, 0), { x: row, y: 0 }, 3);
+    expect(columns(right.offsets)).toEqual([1, 2, 3]);
+    expect(right.stopped).toEqual([false, false, false]);
+    const left = presses(flat, at(Math.round(3 * row * 1e4) / 1e4, 0), { x: -row, y: 0 }, 4);
+    expect(columns(left.offsets)).toEqual([2, 1, 0, 0]);
+    expect(left.stopped).toEqual([false, false, false, true]);
+  });
+
+  it('stops a floor against the left edge of a square grid without moving it', () => {
+    expect(nudgedFloorAlignment({ levels: LEVELS, grid: SQUARE }, at(0, 70), { x: -70, y: 0 })).toEqual({ alignment: at(0, 70), stopped: true });
+  });
+});
 
 describe('Position floor on the map', () => {
   let positioning: FloorPositioning | null = null;
