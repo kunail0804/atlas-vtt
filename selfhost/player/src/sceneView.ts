@@ -39,6 +39,8 @@ export class SceneView {
   private lastFog: SharedFog | undefined;
   private lastGrid: SharedGrid | null = null;
   private lighting: PlayerLighting | null = null;
+  /** Whether the shown lit scene's lighting could not be drawn: said until another scene is shown, the end of the map's load included. */
+  private litFailed = false;
   private readonly litMarks: LitMarks;
 
   constructor(stage: Stage, assets: AssetLoader, tokens: TokenLayer, notice: (notice: SceneNotice) => void) {
@@ -119,7 +121,13 @@ export class SceneView {
     this.lighting = null;
     this.litMarks.clear();
     // The curtain comes before anything of a lit scene: the map loads beneath it.
-    if (scene?.lit === true) this.lighting = new PlayerLighting(this.stage, `scene-${scene.id}`, () => this.notice('lit-failed'));
+    this.litFailed = false;
+    if (scene?.lit === true) {
+      this.lighting = new PlayerLighting(this.stage, `scene-${scene.id}`, () => {
+        this.litFailed = true;
+        this.notice('lit-failed');
+      });
+    }
     this.onSceneChange();
     this.tokens.reset(scene?.id ?? null);
     this.fog.clear();
@@ -143,7 +151,8 @@ export class SceneView {
       frame(this.stage, image.width, image.height);
       this.drawFog();
       this.drawGrid();
-      this.notice('none');
+      // Lighting that failed while the map came (on `setBounds`, or before) is still said: the map stays hidden.
+      this.notice(this.litFailed ? 'lit-failed' : 'none');
     }).catch(() => {
       if (current()) this.notice('map-failed');
     });
