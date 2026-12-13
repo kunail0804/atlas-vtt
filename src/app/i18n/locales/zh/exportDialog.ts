@@ -10,7 +10,6 @@ export const exportDialog: Translation = {
   'exportDialog.exportVersion': '导出 v{version}',
   'exportDialog.forkIntro': '你安装了这个合集{from}。发布后，你的副本连同你的修改会变成你自己的合集，从 v1 开始，不再接收原合集的更新。',
   'exportDialog.fromAuthor': '，来自 {author}',
-  'exportDialog.includeHint': '至少包含一项才能导出',
   'exportDialog.includeOne': '至少包含一项。',
   'exportDialog.missing': { other: '有 {count} 个被引用的文件缺失，将不会包含：' },
   'exportDialog.name': '名称',

@@ -2,7 +2,7 @@ import React, { useId, useMemo, useState } from 'react';
 import { groupContents, selectContent, selectedKeys } from '../../../../services/collectionBundle/bundleContents';
 import type { CoverChoice } from '../../../../services/collectionBundle/collectionCover';
 import type { ExportChoice, ExportPreview } from '../../../../services/collectionBundle/collectionExport';
-import { formatFileSize } from '../../../../utils/fileSize';
+import { formatByteSize } from '../../../../utils/fileSize';
 import { baseName } from '../../../../utils/pathUtils';
 import { Button } from '../../primitives/button';
 import { LabelTooltip } from '../../primitives/tooltip';
@@ -12,7 +12,7 @@ import { ContentsList } from './ContentsList';
 import { CoverPicker } from './CoverPicker';
 import { TransferDialog } from './TransferDialog';
 import { useObjectUrl } from './useObjectUrl';
-import { t } from '../../../../i18n';
+import { getLocale, t } from '../../../../i18n';
 
 interface ExportCollectionDialogProps {
   preview: ExportPreview;
@@ -76,6 +76,10 @@ export function ExportCollectionDialog({ preview, media, onExport, onCancel }: E
     return { kind: 'release', version: versionNumber, ...content };
   };
 
+  // A dialog with nothing included says why it cannot export at once: its disabled button shows no tooltip.
+  const pending = choice();
+  const nothingIncluded = selected.assets.length === 0 && typeof pending === 'string' ? pending : null;
+
   const submit = async (): Promise<void> => {
     const next = choice();
     setError(typeof next === 'string' ? next : await onExport(next));
@@ -128,13 +132,13 @@ export function ExportCollectionDialog({ preview, media, onExport, onCancel }: E
           onChange={setCover}
         />
       )}
-      summary={`${t('count.items', { count: itemCount })} · ${t('count.files', { count: selected.files.length + (cover.kind === 'none' ? 0 : 1) })} · ${formatFileSize(bytes)}`}
+      summary={`${t('count.items', { count: itemCount })} · ${t('count.files', { count: selected.files.length + (cover.kind === 'none' ? 0 : 1) })} · ${formatByteSize(bytes, getLocale())}`}
       actions={(
         <>
           <LabelTooltip label={t('exportDialog.closeHint')} describe>
             <Button variant="outline" onClick={onCancel}>{t('common.cancel')}</Button>
           </LabelTooltip>
-          <LabelTooltip label={selected.assets.length === 0 ? t('exportDialog.includeHint') : t('exportDialog.zipHint')} describe>
+          <LabelTooltip label={t('exportDialog.zipHint')} describe>
             <Button variant="default" className="atlas-transfer-confirm" disabled={selected.assets.length === 0} onClick={() => { void submit(); }}>{confirmLabel}</Button>
           </LabelTooltip>
         </>
@@ -176,7 +180,7 @@ export function ExportCollectionDialog({ preview, media, onExport, onCancel }: E
           </ul>
         </div>
       )}
-      {error && <div className="atlas-input-error" role="alert">{error}</div>}
+      {(nothingIncluded ?? error) && <div className="atlas-input-error" role="alert">{nothingIncluded ?? error}</div>}
     </TransferDialog>
   );
 }
