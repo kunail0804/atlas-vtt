@@ -20,6 +20,7 @@ import { useCreatorSave } from './token-creator/useCreatorSave';
 import { useCreatorKeys } from './token-creator/useCreatorKeys';
 import { useFocusReturn } from './hooks/useFocusReturn';
 import { isUvttFileName } from '../../../import/uvtt/uvttFileNames';
+import { creatorTakes, sayNotTaken } from './token-creator/creatorFiles';
 import type { ImportMaps } from './hooks/useUvttImport';
 import { useFileDrop } from './token-creator/useFileDrop';
 import { discardCreatorDraft, keepCreatorSettings, rememberedCollection } from './token-creator/creatorDraft';
@@ -117,6 +118,10 @@ export function TokenCreator({ isOpen, onClose, mode = 'token', selectedCollecti
     if (editToken) {
       const file = files[0];
       if (!file) return;
+      if (!creatorTakes(file, mode)) {
+        sayNotTaken([file], mode);
+        return;
+      }
       const current = previews.previews[0];
       const tags = current?.tags ?? editToken.tags;
       const showRing = current?.showRing ?? editToken.showRing ?? true;
@@ -126,11 +131,13 @@ export function TokenCreator({ isOpen, onClose, mode = 'token', selectedCollecti
       return;
     }
     const maps = onImportMaps ? files.filter(file => isUvttFileName(file.name)) : [];
-    const images = files.filter(file => !maps.includes(file));
+    const rest = files.filter(file => !maps.includes(file));
+    const images = rest.filter(file => creatorTakes(file, mode));
+    sayNotTaken(rest.filter(file => !images.includes(file)), mode);
     // The imported scene opens and the creator closes, unless images wait here to be created by then
     if (maps.length > 0) void onImportMaps?.(maps, collection, () => previewCountRef.current > 0);
     if (images.length > 0) previews.addFiles(images);
-  }, [editToken, previews, onImportMaps, collection]);
+  }, [editToken, previews, onImportMaps, collection, mode]);
   const drop = useFileDrop(handleFiles, !choosingImages);
   const { isDragging } = drop;
 

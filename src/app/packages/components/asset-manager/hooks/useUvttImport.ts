@@ -1,13 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { type App } from 'obsidian';
 import { runUvttGroupImport, type ChooseFloors } from '../../../../import/uvtt/runUvttGroupImport';
-import { formatList, tPointer } from '../../../../i18n';
 import { isUvttFileName } from '../../../../import/uvtt/uvttFileNames';
 import { openCreatedScene } from '../../../../import/openCreatedScene';
 import { isVideoMapPath } from '../../../../pixi/mosaicCanvas/video/videoMapFiles';
 import { useStableCallback } from '../../../../react/hooks/useStableCallback';
 import type { AssetService } from '../../../../services/AssetService';
-import { showNotice } from '../../../../ui/notice';
+import { sayNotTaken } from '../token-creator/creatorFiles';
 
 /**
  * Imports Universal VTT files into a collection as scenes (several files that share a grid, the
@@ -50,13 +49,30 @@ export function mapFilesAmong(files: readonly File[]): File[] {
 }
 
 /**
- * Whether a drag carries a file the window imports: a map file, or an image while `images` says
- * images are taken. A drag names no files, only their types, and the browser knows none for a
- * Universal VTT file's extension: of the files of a type it knows, only videos and images are taken.
+ * Whether a drag carries a file the window takes: a map file, or, while no dialog is open (`images`),
+ * any file: images open a creator, and a file that is none of these is named in a notice. A drag
+ * names no files, only their types, and the browser knows none for a Universal VTT file's extension:
+ * while a dialog is open, of the files of a type it knows only videos are taken, the rest are the
+ * dialog's.
  */
 export function mayCarryImport(transfer: Pick<DataTransfer, 'items'>, images: boolean): boolean {
   return Array.from(transfer.items).some((item) => item.kind === 'file'
-    && (item.type === '' || VIDEO_MAP_TYPES.has(item.type) || (images && isImageType(item.type))));
+    && (images || item.type === '' || VIDEO_MAP_TYPES.has(item.type)));
+}
+
+/**
+ * What the window does with dropped files: Universal VTT maps are imported, images (while no dialog
+ * is open) and animated maps go to a creator, and the rest is named as no map. While a dialog is
+ * open, a file of a type the browser knows that is no map is left to the dialog. Null where the
+ * drop is none of the window's.
+ */
+export function sortDroppedFiles(files: readonly File[], images: boolean): { uvtt: File[]; forCreator: File[]; unrelated: File[] } | null {
+  const maps = mapFilesAmong(files);
+  const isImage = (file: File): boolean => images && isImageType(file.type) && !maps.includes(file);
+  const unrelated = files.filter((file) => !maps.includes(file) && !isImage(file) && (images || file.type === ''));
+  const forCreator = files.filter((file) => isImage(file) || (maps.includes(file) && isVideoMapPath(file.name)));
+  const uvtt = maps.filter((file) => !isVideoMapPath(file.name));
+  return uvtt.length + forCreator.length + unrelated.length === 0 ? null : { uvtt, forCreator, unrelated };
 }
 
 function overManager(event: DragEvent): DataTransfer | null {
@@ -64,9 +80,6 @@ function overManager(event: DragEvent): DataTransfer | null {
   return dataTransfer && target instanceof Element && target.closest(MANAGER_WINDOW) ? dataTransfer : null;
 }
 
-function sayNotMaps(files: readonly File[]): void {
-  showNotice(tPointer('uvtt.notMaps', { count: files.length, files: formatList(files.map((file) => file.name)) }));
-}
 
 /**
  * The asset manager's import of map files: the function its map creator calls for Universal VTT
@@ -115,19 +128,14 @@ export function useUvttImport(options: UvttImportOptions): ImportMaps {
     const onDrop = (event: DragEvent): void => {
       const transfer = overManager(event);
       if (!transfer) return;
-      const files = Array.from(transfer.files);
-      const maps = mapFilesAmong(files);
-      const lookalikes = files.filter((file) => file.type === '' && !maps.includes(file));
-      const images = takesImages() ? files.filter((file) => isImageType(file.type) && !maps.includes(file)) : [];
+      const sorted = sortDroppedFiles(Array.from(transfer.files), takesImages());
       // A drop that holds none of these is not for the import; it goes where it would have gone
-      if (maps.length === 0 && lookalikes.length === 0 && images.length === 0) return;
+      if (!sorted) return;
       event.preventDefault();
       event.stopPropagation();
-      if (lookalikes.length > 0) sayNotMaps(lookalikes);
-      const forCreator = files.filter((file) => images.includes(file) || (maps.includes(file) && isVideoMapPath(file.name)));
-      if (forCreator.length > 0) latest.current.onCreatorFiles(forCreator);
-      const uvttFiles = maps.filter((file) => !isVideoMapPath(file.name));
-      if (uvttFiles.length > 0) void importMaps(uvttFiles, latest.current.collectionId);
+      sayNotTaken(sorted.unrelated, 'map');
+      if (sorted.forCreator.length > 0) latest.current.onCreatorFiles(sorted.forCreator);
+      if (sorted.uvtt.length > 0) void importMaps(sorted.uvtt, latest.current.collectionId);
     };
     document.addEventListener('dragover', onDragOver, true);
     document.addEventListener('drop', onDrop, true);

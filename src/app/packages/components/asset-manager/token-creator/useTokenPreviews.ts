@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProcessedImage } from '../../../../imageProcessing/imageProcessing';
 import { ImageTooLargeError, ImageUnsupportedError } from '../../../../imageProcessing/imageProcessing';
 import { VideoMapRefusedError } from '../../../../import/videoMaps/videoMapConversion';
-import { isVideoMapPath } from '../../../../pixi/mosaicCanvas/video/videoMapFiles';
 import { convertForPreview } from './tokenImages';
+import { creatorTakes } from './creatorFiles';
 import type { CreatorMode, EditTokenInput, PreviewImage, TokenPreview, TokenPreviewPatch } from './types';
 import { cropReset } from './cropMath';
 import { previewFromEdit, previewFromFile, revokeIfBlob, withQueuedPatches } from './previewItems';
@@ -193,8 +193,7 @@ export function useTokenPreviews(mode: CreatorMode, keepsDraft = false): TokenPr
     const paths = new Set(previewsRef.current.flatMap(p => sourceOf(p) ?? []));
     const fresh = images.filter(image => {
       const source = sourceOf(image);
-      const takes = image.file.type.startsWith('image/') || (mode === 'map' && isVideoMapPath(image.file.name));
-      if (!takes || (source && paths.has(source))) return false;
+      if (!creatorTakes(image.file, mode) || (source && paths.has(source))) return false;
       if (source) paths.add(source);
       return true;
     }).map(image => ({ ...previewFromFile(image.file), ...image, tags: image.tags ?? [], showRing: image.showRing ?? defaultRing }));

@@ -8,6 +8,8 @@ export const creator = {
   'creator.countOf': '{count} of {total}',
   'creator.create': 'Create',
   'creator.createTag': 'Create "{name}"',
+  'creator.notImages': { one: '{files} is not an image Atlas can use. Drop a PNG, JPEG, WebP, GIF, BMP or SVG image.', other: '{files} are not images Atlas can use. Drop a PNG, JPEG, WebP, GIF, BMP or SVG image.' },
+  'creator.notImages.touch': { one: '{files} is not an image Atlas can use. Choose a PNG, JPEG, WebP, GIF, BMP or SVG image.', other: '{files} are not images Atlas can use. Choose a PNG, JPEG, WebP, GIF, BMP or SVG image.' },
   'creator.creating': 'Creating…',
   'creator.discard': 'Discard',
   'creator.creatingTag': 'Creating tag…',
