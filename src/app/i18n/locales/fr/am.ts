@@ -83,6 +83,7 @@ export const am: Translation = {
   'am.manage.deleteCollection': 'Supprimer la collection « {name} » ?',
   'am.manage.deleteCollections': { one: 'Supprimer {count} collection ?', other: 'Supprimer {count} collections ?' },
   'am.manage.toTrash': 'Toutes ses scènes, cartes, jetons et rencontres partent à la corbeille.',
+  'am.manage.defaultStays': '« {name} » est la collection par défaut et reste.',
   'am.manage.title': 'Gérer les étiquettes et les collections',
   'am.manage.searchTags': 'Rechercher ou créer des étiquettes…',
   'am.manage.searchCollections': 'Rechercher ou créer des collections…',

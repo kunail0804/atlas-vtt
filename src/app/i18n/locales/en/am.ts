@@ -83,6 +83,7 @@ export const am = {
   'am.manage.deleteCollection': 'Delete collection "{name}"?',
   'am.manage.deleteCollections': { one: 'Delete {count} collection?', other: 'Delete {count} collections?' },
   'am.manage.toTrash': 'Every scene, map, token and encounter in it moves to the trash.',
+  'am.manage.defaultStays': '"{name}" is the default collection and stays.',
   'am.manage.title': 'Manage tags and collections',
   'am.manage.searchTags': 'Search or create tags…',
   'am.manage.searchCollections': 'Search or create collections…',

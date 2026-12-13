@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Search, Plus } from 'lucide-react';
 import { openContextMenuGlobal, type ContextMenuEntry } from '../../../react/root/ContextMenuContext';
 import type { TagGroup } from '../../../services/tagGroups';
-import { confirmAction } from '../../../ui/confirmDialog';
 import { isShortcutScopeActive } from '../../../utils/activeLeafGuard';
 import { CloseButton } from '../primitives/CloseButton';
 import { Button } from '../primitives/button';
@@ -12,6 +11,7 @@ import { useFocusTrap } from '../primitives/useFocusTrap';
 import { ManagedItemRow, type ManagedItem } from './components/ManagedItemRow';
 import { TagManagerTabs, type TagManagerTab } from './components/TagManagerTabs';
 import { useItemSelection } from './hooks/useItemSelection';
+import { deleteManagedItems } from './utils/deleteManagedItems';
 import { t } from '../../../i18n';
 
 interface TagManagerProps {
@@ -21,6 +21,8 @@ interface TagManagerProps {
   /** The tab shown whenever the manager opens: the tag group of the asset tab in view. */
   initialTab: TagGroup;
   collections: readonly ManagedItem[];
+  /** The collection that cannot be deleted; null while the index is not loaded. */
+  defaultCollectionId: string | null;
   onCreateTag: (group: TagGroup, name: string) => void;
   onCreateCollection: (name: string) => void;
   onUpdateTag: (group: TagGroup, tagId: string, name: string) => void | Promise<void>;
@@ -35,6 +37,7 @@ const TagManager: React.FC<TagManagerProps> = ({
   tags,
   initialTab,
   collections,
+  defaultCollectionId,
   onCreateTag,
   onCreateCollection,
   onUpdateTag,
@@ -143,21 +146,8 @@ const TagManager: React.FC<TagManagerProps> = ({
     handleCancelEdit();
   };
 
-  const confirmDelete = async (targets: readonly ManagedItem[]): Promise<boolean> => {
-    if (tagGroup) return true;
-    return confirmAction({
-      title: targets.length === 1 ? t('am.manage.deleteCollection', { name: targets[0]!.name }) : t('am.manage.deleteCollections', { count: targets.length }),
-      message: [t('am.manage.toTrash')],
-      confirmLabel: t('common.delete'),
-      destructive: true,
-    });
-  };
-
-  const deleteItems = async (targets: readonly ManagedItem[]): Promise<void> => {
-    if (targets.length === 0 || !(await confirmDelete(targets))) return;
-    for (const target of targets) await deleteItem(target.id);
-    selection.clear();
-  };
+  const deleteItems = (targets: readonly ManagedItem[]): Promise<void> =>
+    deleteManagedItems(targets, { collections: tagGroup === null, defaultCollectionId, deleteItem, done: () => selection.clear() });
 
   const selectedItems = (): ManagedItem[] => items.filter((item) => selectedIds.has(item.id));
 
@@ -275,7 +265,7 @@ const TagManager: React.FC<TagManagerProps> = ({
             <div className="atlas-tag-manager-footer">
               {selectedIds.size > 0 && (
                 <>
-                  <span className="atlas-selected-count">{selectedIds.size} selected</span>
+                  <span className="atlas-selected-count">{t('assetGrid.selected', { count: selectedIds.size })}</span>
                   <Button variant="destructive" size="sm" onClick={() => { void deleteItems(selectedItems()); }}>
                     {t('am.manage.deleteSelected')}
                   </Button>
