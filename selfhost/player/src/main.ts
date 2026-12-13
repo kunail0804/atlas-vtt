@@ -28,6 +28,8 @@ import { TEXT } from './text.ts';
 import { SceneView, type SceneNotice } from './sceneView.ts';
 import { createStage } from './stage.ts';
 import { TokenLayer } from './tokenLayer.ts';
+import { ConnectionHealth } from './connectionHealth.ts';
+import { ConnectionHud } from './connectionHud.ts';
 import { StatusLine, askToJoin, closeText } from './ui.ts';
 import { DrawTools, askText } from './drawTools.ts';
 import { mountToolbar, type SoundShown, type ToolbarState } from './toolbar.tsx';
@@ -63,6 +65,8 @@ async function main(): Promise<void> {
   }
 
   const status = new StatusLine(app);
+  const health = new ConnectionHealth();
+  const hud = new ConnectionHud(app);
   // A reload takes the seat this browser keeps back at once; only a page without one asks.
   let request: JoinRequest = keptSeat(table) ?? await askToJoin(app, null);
   const canvasHost = document.createElement('div');
@@ -209,6 +213,7 @@ async function main(): Promise<void> {
   }, (sceneId, of) => send({ t: 'resync', scene: sceneId, of }));
 
   const listen = (event: ConnectionEvent): void => {
+    if (health.hear(event)) hud.show(health.view());
     switch (event.kind) {
       case 'connecting':
         return status.show('Connexion à la table…');

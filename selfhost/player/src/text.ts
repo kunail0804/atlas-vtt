@@ -188,6 +188,18 @@ export const TEXT = {
     /** The code of their own the GM made for a player of the campaign: with it they take their seat from any device. */
     yourCode: (code: string): string => `Ton code personnel : ${code}. Note-le : il te rend ta place depuis un autre appareil.`,
   },
+  connection: {
+    label: 'État de la connexion à la table',
+    states: {
+      connecting: 'Connexion…',
+      connected: 'Connecté',
+      degraded: 'Connexion instable',
+      reconnecting: 'Reconnexion…',
+      closed: 'Déconnecté',
+    },
+    latency: (ms: number): string => `${ms} ms`,
+    reconnects: (count: number): string => (count === 1 ? '1 reconnexion' : `${count} reconnexions`),
+  },
   rolls: {
     noScene: 'Le MJ ne partage aucune scène : les jets attendent qu\'il en montre une.',
     refused: {
