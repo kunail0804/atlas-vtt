@@ -1,4 +1,4 @@
-import { App, TFolder, normalizePath } from 'obsidian';
+import { App, TFolder, normalizePath, type TAbstractFile } from 'obsidian';
 
 /**
  * Returns the vault folder at `path`, creating it when missing.
@@ -32,13 +32,19 @@ export async function ensureFolder(app: App, path: string): Promise<TFolder> {
 /**
  * Renames a folder through Obsidian, so links to the files in it follow. Obsidian
  * may first ask whether to update those links and only then settle its
- * promise; the rename itself is done once the vault reports it, so Atlas
- * never waits for that answer.
+ * promise; the rename itself is done once the vault lists the folder and
+ * every file in it at the new place, so Atlas never waits for that answer,
+ * and never writes into the folder while the vault still lists its files at
+ * the old place (a file written then is not found where it lies on disk).
  */
 export function renameFolderInVault(app: App, folder: TFolder, newPath: string): Promise<void> {
+  // What the folder holds, by path inside it: the rename is done for Atlas once the vault lists all of it at the new place.
+  const inside = filesWithin(folder).map((file) => file.path.slice(folder.path.length));
+  const moved = (): boolean => app.vault.getFolderByPath(newPath) !== null
+    && inside.every((path) => app.vault.getAbstractFileByPath(newPath + path) !== null);
   return new Promise((resolve, reject) => {
-    const renamed = app.vault.on('rename', (file) => {
-      if (file.path === newPath) settle(resolve);
+    const renamed = app.vault.on('rename', () => {
+      if (moved()) settle(resolve);
     });
     const settle = (done: () => void): void => {
       app.vault.offref(renamed);
@@ -49,6 +55,11 @@ export function renameFolderInVault(app: App, folder: TFolder, newPath: string):
       (error: unknown) => settle(() => reject(error instanceof Error ? error : new Error(String(error)))),
     );
   });
+}
+
+/** Every file below `folder`, at any depth. */
+function filesWithin(folder: TFolder): TAbstractFile[] {
+  return folder.children.flatMap((child) => (child instanceof TFolder ? filesWithin(child) : [child]));
 }
 
 /**
