@@ -49,5 +49,6 @@ export const worldBackup: Translation = {
   'worldBackup.unchanged': 'Cette sauvegarde contient exactement les données actuelles : il n\'y a rien à restaurer.',
   'worldBackup.restored': 'Sauvegarde restaurée. Les données remplacées ont été enregistrées dans une sauvegarde à part.',
   'worldBackup.unreadable': 'Cette sauvegarde est illisible : rien n\'a été restauré.',
+  'worldBackup.unreadableRow': 'Illisible',
   'worldBackup.restoreFailed': 'La sauvegarde n\'a pas pu être restaurée. Les détails sont dans la console ; si la restauration avait commencé, les données d\'avant ont été enregistrées dans une sauvegarde.',
 };

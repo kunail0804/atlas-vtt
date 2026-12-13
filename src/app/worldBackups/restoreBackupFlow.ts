@@ -7,7 +7,7 @@ import { BackupFolderError, type BackupFolderProblem } from './backupFolder';
 import { ONLINE_DATA_PATH } from '../online/gm/onlineData';
 import type { RestorePlan } from './worldBackupArchive';
 import { changesNothing } from './worldBackupArchive';
-import { UnreadableBackupError, type BackupSummary, type WorldBackups } from './WorldBackups';
+import { isUnreadable, UnreadableBackupError, type ListedBackup, type WorldBackups } from './WorldBackups';
 
 /** A backup's date as the GM reads it. */
 export const backupDate = (createdAt: number): string => new Date(createdAt).toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' });
@@ -24,35 +24,41 @@ export function folderProblemText(error: unknown): string | null {
   return t(PROBLEM_KEYS[error.problem], { folder: error.folder });
 }
 
-const REASON_KEYS: Readonly<Record<BackupSummary['reason'], MessageKey>> = {
+const REASON_KEYS: Readonly<Record<NonNullable<ListedBackup['reason']>, MessageKey>> = {
   manual: 'worldBackup.reason.manual',
   scheduled: 'worldBackup.reason.scheduled',
   'before-restore': 'worldBackup.reason.before-restore',
 };
 
-const describe = (summary: BackupSummary): string => `${t(REASON_KEYS[summary.reason])} · ${t('worldBackup.files', { count: summary.fileCount })}`;
+function describe(listed: ListedBackup): string {
+  if (!isUnreadable(listed)) return `${t(REASON_KEYS[listed.reason])} · ${t('worldBackup.files', { count: listed.fileCount })}`;
+  return listed.reason === null ? t('worldBackup.unreadableRow') : `${t(REASON_KEYS[listed.reason])} · ${t('worldBackup.unreadableRow')}`;
+}
+
+/** The line a backup is listed by: its date, or the file's name where an unreadable one gives none. */
+const titleOf = (listed: ListedBackup): string => (listed.createdAt === null ? listed.name : backupDate(listed.createdAt));
 
 /** The saved backups, newest first, to pick the one to restore. Resolves once, with the choice or null. */
-class BackupPicker extends SuggestModal<BackupSummary> {
-  private chosen: BackupSummary | null = null;
+class BackupPicker extends SuggestModal<ListedBackup> {
+  private chosen: ListedBackup | null = null;
 
-  constructor(app: App, private readonly backups: readonly BackupSummary[], private readonly done: (summary: BackupSummary | null) => void) {
+  constructor(app: App, private readonly backups: readonly ListedBackup[], private readonly done: (summary: ListedBackup | null) => void) {
     super(app);
     this.setPlaceholder(t('worldBackup.pickPlaceholder'));
     this.modalEl.addClass(...ATLAS_NATIVE_MODAL_CLASSES);
   }
 
-  getSuggestions(query: string): BackupSummary[] {
+  getSuggestions(query: string): ListedBackup[] {
     const wanted = query.trim().toLowerCase();
-    return this.backups.filter((summary) => `${backupDate(summary.createdAt)} ${describe(summary)}`.toLowerCase().includes(wanted));
+    return this.backups.filter((summary) => `${titleOf(summary)} ${describe(summary)}`.toLowerCase().includes(wanted));
   }
 
-  renderSuggestion(summary: BackupSummary, el: HTMLElement): void {
-    el.createDiv({ text: backupDate(summary.createdAt) });
+  renderSuggestion(summary: ListedBackup, el: HTMLElement): void {
+    el.createDiv({ text: titleOf(summary) });
     el.createEl('small', { text: describe(summary), cls: 'setting-item-description' });
   }
 
-  onChooseSuggestion(summary: BackupSummary): void {
+  onChooseSuggestion(summary: ListedBackup): void {
     this.chosen = summary;
   }
 
@@ -83,7 +89,7 @@ function planParagraphs(plan: RestorePlan): string[] {
  * data is saved as a backup before the restore.
  */
 export async function restoreBackupFlow(app: App, backups: WorldBackups): Promise<void> {
-  let list: BackupSummary[];
+  let list: ListedBackup[];
   try {
     list = await backups.list();
   } catch (error) {
@@ -95,8 +101,9 @@ export async function restoreBackupFlow(app: App, backups: WorldBackups): Promis
     showNotice(t('worldBackup.noBackups'));
     return;
   }
-  const picked = await new Promise<BackupSummary | null>((resolve) => new BackupPicker(app, list, resolve).open());
+  const picked = await new Promise<ListedBackup | null>((resolve) => new BackupPicker(app, list, resolve).open());
   if (picked === null) return;
+  // Read once more: it may have been mended since the list; one still unreadable is refused with nothing changed.
   try {
     const { plan, otherVault } = await backups.preview(picked.name);
     if (changesNothing(plan)) {
@@ -112,7 +119,7 @@ export async function restoreBackupFlow(app: App, backups: WorldBackups): Promis
       if (goOn !== true) return;
     }
     const confirmed = await new ChoiceModal<true>(app, {
-      title: t('worldBackup.previewTitle', { date: backupDate(picked.createdAt) }),
+      title: t('worldBackup.previewTitle', { date: titleOf(picked) }),
       message: planParagraphs(plan),
       hint: t('worldBackup.previewHint'),
       buttons: [{ text: t('worldBackup.confirm'), value: true, variant: 'warning' }],
