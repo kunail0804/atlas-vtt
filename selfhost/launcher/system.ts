@@ -48,20 +48,28 @@ export async function openBrowser(url: string): Promise<boolean> {
 }
 
 /** A folder chosen in the system's dialog; null when there is no dialog or the GM cancelled. */
-export async function pickFolder(title: string): Promise<string | null> {
+/** What a folder dialog gave: a folder, the GM's cancel, or no dialog on this machine. */
+export type FolderPick = { readonly path: string } | 'cancelled' | 'no-dialog';
+
+/** What a dialog's run says: the folder chosen, the GM's cancel (any other ending), or that the dialog could not start (`-1`). */
+function dialogPick(result: { code: number; stdout: string }): FolderPick {
+  if (result.code === -1) return 'no-dialog';
+  const path = result.stdout.trim();
+  return result.code === 0 && path !== '' ? { path } : 'cancelled';
+}
+
+export async function pickFolder(title: string): Promise<FolderPick> {
   if (Deno.build.os === 'windows') {
     const script = 'Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; '
       + `$d.Description = '${title.replace(/'/g, "''")}'; $d.ShowNewFolderButton = $false; `
       + 'if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.SelectedPath) }';
-    const result = await run('powershell', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script]);
-    return result.code === 0 && result.stdout.trim() !== '' ? result.stdout.trim() : null;
+    return dialogPick(await run('powershell', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script]));
   }
   for (const [command, args] of [['zenity', ['--file-selection', '--directory', `--title=${title}`]], ['kdialog', ['--getexistingdirectory', Deno.env.get('HOME') ?? '/', '--title', title]]] as const) {
-    const result = await run(command, [...args]);
-    if (result.code === 0 && result.stdout.trim() !== '') return result.stdout.trim();
-    if (result.code !== -1) return null;
+    const pick = dialogPick(await run(command, [...args]));
+    if (pick !== 'no-dialog') return pick;
   }
-  return null;
+  return 'no-dialog';
 }
 
 let ended = false;

@@ -1,7 +1,7 @@
 import { extractPlugins } from './docker.ts';
 import { isNewer } from './update.ts';
 import { campaignFile, campaignsDir, join, readJson, writeJson } from './paths.ts';
-import { UserError, ask, inputEnded, pickFolder } from './system.ts';
+import { UserError, ask, inputEnded, pickFolder, type FolderPick } from './system.ts';
 
 /** A plugin's code files. Its settings (`data.json`) and the vault's table (`atlas-vtt/.atlas-data`) are never touched. */
 const PLUGIN_FILES = ['main.js', 'manifest.json', 'styles.css'] as const;
@@ -86,12 +86,27 @@ export async function savedVault(name: string): Promise<string | null> {
 }
 
 /** Asks for the campaign's vault in a folder dialog (typed where there is none) and remembers it. */
+/**
+ * The folder the GM gave: the one picked in the dialog, else, where this machine has no dialog, the
+ * path typed (`typed`: null once the input ended). Null where they gave none: the dialog cancelled, or
+ * nothing typed. Giving none ends the choice; a folder that is no vault is asked again.
+ */
+export function givenFolder(pick: FolderPick, typed: () => string | null, home: string | undefined): string | null {
+  if (pick === 'cancelled') return null;
+  if (pick !== 'no-dialog') return pick.path;
+  const answer = typed();
+  return answer === null || answer.trim() === '' ? null : typedPath(answer, home);
+}
+
 export async function chooseVault(name: string): Promise<string> {
   console.log(`\nChoisis le coffre Obsidian de la campagne « ${name} » (le dossier qui contient .obsidian).`);
+  const typed = (): string | null => {
+    const answer = ask('Chemin du coffre :');
+    return inputEnded() ? null : answer;
+  };
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const picked = (await pickFolder(`Coffre Obsidian de la campagne ${name}`)) ?? typedPath(ask('Chemin du coffre :'), Deno.env.get('HOME') ?? Deno.env.get('USERPROFILE'));
-    if (inputEnded()) break;
-    if (picked === '') continue;
+    const picked = givenFolder(await pickFolder(`Coffre Obsidian de la campagne ${name}`), typed, Deno.env.get('HOME') ?? Deno.env.get('USERPROFILE'));
+    if (picked === null) break;
     const problem = await vaultProblem(picked);
     if (problem !== null) {
       console.log(problem);
