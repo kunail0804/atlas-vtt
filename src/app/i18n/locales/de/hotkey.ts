@@ -64,6 +64,8 @@ export const hotkey: Translation = {
   'hotkey.previewStatblock': 'Statblock in der Initiative ansehen',
   'hotkey.hover': 'überfahren',
   'hotkey.dragCopy': 'Kopie von Tokens herausziehen',
+  'hotkey.cyclePlacement': 'Nächsten zu platzierenden Token wählen',
+  'hotkey.wheel': 'Mausrad',
   'hotkey.drag': 'ziehen',
   'hotkey.openBoth': 'Karte in beiden Ansichten öffnen (Kartenwechsler)',
   'hotkey.waypoint': 'Wegpunkt zum gemessenen Pfad eines Tokens hinzufügen',

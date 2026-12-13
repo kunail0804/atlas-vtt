@@ -64,6 +64,8 @@ export const hotkey: Translation = {
   'hotkey.previewStatblock': 'Aperçu de la fiche dans l\'initiative',
   'hotkey.hover': 'survol',
   'hotkey.dragCopy': 'Faire glisser une copie des jetons',
+  'hotkey.cyclePlacement': 'Choisir le prochain jeton à placer',
+  'hotkey.wheel': 'molette',
   'hotkey.drag': 'glisser',
   'hotkey.openBoth': 'Ouvrir la carte dans les deux vues (sélecteur de cartes)',
   'hotkey.waypoint': 'Ajouter une étape au trajet mesuré d\'un jeton',

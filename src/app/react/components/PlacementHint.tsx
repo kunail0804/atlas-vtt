@@ -25,9 +25,11 @@ function useOneByOne(hand: PlacementHand | null): boolean {
 
 /**
  * While spawned tokens are in the GM's hand (`TokenPlacer`), one line above the toolbar says how to put them down and
- * how to put them away; with more than one, also that Shift places them one at a time. It goes when the last is down
- * or the rest put away. Read out once as it appears; it takes no pointer, so it never stands in the way of a click.
- * A finger has neither Shift nor Escape: under a coarse pointer the line is a strip of buttons instead (`PlacementStrip`).
+ * how to put them away; with more than one, also that Shift places them one at a time and Shift with the wheel picks
+ * the next. It goes when the last is down or the rest put away. Read out once as it appears; it takes no pointer, so it
+ * never stands in the way of a click. With more than one in hand the strip of buttons (`PlacementStrip`) stands above
+ * it for a mouse too, since what Shift and the wheel do is not to be found on the screen (#244). A finger has neither
+ * Shift nor Escape: under a coarse pointer the strip stands alone, with one token in hand too.
  */
 export function PlacementHint(): React.ReactElement {
   const { renderer } = useAtlasUI();
@@ -35,10 +37,9 @@ export function PlacementHint(): React.ReactElement {
   const size = usePlacementHandSize(hand);
   const coarse = useCoarsePointer();
   return (
-    <div className="atlas-bottom-toolbar-row__above" aria-live="polite">
-      {coarse
-        ? <PlacementStrip hand={hand} size={size} />
-        : size > 0 && <div className="atlas-placement-hint">{t(size > 1 ? 'token.placeHintMany' : 'token.placeHint')}</div>}
+    <div className="atlas-bottom-toolbar-row__above atlas-placement-above" aria-live="polite">
+      {(coarse || size > 1) && <PlacementStrip hand={hand} size={size} />}
+      {!coarse && size > 0 && <div className="atlas-placement-hint">{t(size > 1 ? 'token.placeHintMany' : 'token.placeHint')}</div>}
     </div>
   );
 }

@@ -3,6 +3,13 @@
 @use '../../../../styles/tokens' as *;
 @use '../../../../styles/mixins' as *;
 
+// The strip stands above the line that says how, both centred over the toolbar.
+.atlas-bottom-toolbar-row__above.atlas-placement-above {
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-s;
+}
+
 .atlas-placement-hint {
   @include atlas-elevated-surface;
   border-radius: $radius-full;

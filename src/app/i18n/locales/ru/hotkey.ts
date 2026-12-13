@@ -56,6 +56,8 @@ export const hotkey: Translation = {
   'hotkey.previewStatblock': 'Статблок из инициативы',
   'hotkey.hover': 'наведение',
   'hotkey.dragCopy': 'Вытащить копию токенов',
+  'hotkey.cyclePlacement': 'Выбрать следующий токен для размещения',
+  'hotkey.wheel': 'колесо',
   'hotkey.drag': 'перетаскивание',
   'hotkey.openBoth': 'Открыть карту в обоих видах (переключатель карт)',
   'hotkey.waypoint': 'Добавить точку на измеряемый путь токена',

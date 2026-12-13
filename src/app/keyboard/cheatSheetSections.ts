@@ -26,6 +26,7 @@ function interactionRows(mac: boolean): CheatSheetRow[] {
     row('fineAlignment', t('hotkey.fineAlignment'), ['Shift+Arrows']),
     row('previewStatblock', t('hotkey.previewStatblock'), ['Mod'], t('hotkey.hover')),
     row('dragCopy', t('hotkey.dragCopy'), ['Alt'], t('hotkey.drag')),
+    row('cyclePlacement', t('hotkey.cyclePlacement'), ['Shift'], t('hotkey.wheel')),
     row('openBoth', t('hotkey.openBoth'), ['Shift+Enter']),
     row('waypoint', t('hotkey.waypoint'), ['Space'], t('hotkey.whileDragging')),
     row('closeDialog', t('hotkey.closeDialog'), ['Escape']),
