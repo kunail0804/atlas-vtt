@@ -1,4 +1,4 @@
-import { debounce, TFile, TFolder, type App, type Plugin } from 'obsidian';
+import { debounce, TFile, TFolder, type App, type Notice, type Plugin } from 'obsidian';
 import { ATLAS_VTT_DIR, AssetService, type VaultReconciliation } from '../services/AssetService';
 import { FileReferenceService } from '../services/FileReferenceService';
 import { MapThumbnailService } from '../services/MapThumbnailService';
@@ -11,6 +11,7 @@ import { runInBackground } from '../utils/backgroundTask';
 import { isLibraryFile } from '../services/library/libraryPaths';
 import { EXTENSION_ATLASMAP, isScenePath } from '../utils/sceneFiles';
 import { closeMapTab, getLoadedAtlasView } from './atlasLeaves';
+import { MapTabsAway } from './mapTabsAway';
 import { showNotice } from '../ui/notice';
 import { t } from '../i18n';
 
@@ -60,6 +61,7 @@ export function registerVaultSync(plugin: Plugin): void {
   // Files deleted since the last check; a deleted map's thumbnail waits for it, since the map may have only moved.
   // Snapshots are never trashed here: a deletion may be another device's rename arriving in halves,
   // and a trash here would sync back to it. The device that deletes a scene trashes them.
+  const mapTabsAway = new MapTabsAway();
   const deleted = new Set<string>();
   const deletedMaps = new Set<string>();
   const check = async (): Promise<void> => {
@@ -69,6 +71,7 @@ export function registerVaultSync(plugin: Plugin): void {
     deletedMaps.clear();
     await assets.initialize();
     const result = await assets.reconcileWithVault(seen);
+    if (mapTabsAway.waiting && app.vault.getFolderByPath(ATLAS_VTT_DIR)) await mapTabsAway.reopen(app);
     const moved = new Set([...result.fileMoves, ...filesOfMovedFolders(app, result.folderMoves)].map(({ from }) => from));
     for (const map of maps) {
       if (moved.has(map) || app.vault.getFileByPath(map)) continue;
@@ -109,12 +112,22 @@ export function registerVaultSync(plugin: Plugin): void {
   plugin.register(assets.onReconciled((result) => runInBackground(followReconciliation(result), 'Following files moved outside Atlas')));
 
   const libraryFolder = new LibraryFolderMoves();
+  let folderMovedNotice: Notice | null = null;
   plugin.registerEvent(
     app.vault.on('rename', (file, oldPath) => {
+      if (libraryFolder.isReturning(oldPath, file.path)) {
+        // Back at its place: the vault check that follows loads it as at a start, then the map's tabs open again.
+        folderMovedNotice?.hide();
+        folderMovedNotice = null;
+      }
       if (libraryFolder.isLeaving(oldPath, file.path)) {
         // Atlas reads its library at its own place alone. Nothing follows a library that left, and nothing in it
         // is rewritten, so it is whole when the folder is back, also when Atlas does not see it come back.
-        if (oldPath === ATLAS_VTT_DIR) showNotice(t('index.folderMoved', { folder: ATLAS_VTT_DIR, path: file.path }), 0);
+        if (oldPath === ATLAS_VTT_DIR) {
+          folderMovedNotice?.hide();
+          folderMovedNotice = showNotice(t('index.folderMoved', { folder: ATLAS_VTT_DIR, path: file.path }), 0);
+          mapTabsAway.remember(app);
+        }
         if (isScenePath(oldPath)) closeMapTab(app, oldPath);
       } else if (file instanceof TFolder) {
         // The open map first, so its next autosave cannot write the old folder back.
