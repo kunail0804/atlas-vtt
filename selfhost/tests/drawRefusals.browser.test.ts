@@ -94,6 +94,20 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('a player\'s drawin
     expect(sentOf('draw-add')).toHaveLength(0);
   }, 60_000);
 
+  it('asks for a text on the scene it was placed on, though the GM shows another meanwhile (#308)', async () => {
+    await page.keyboard.press('t');
+    const at = screen(300, 200);
+    await page.mouse.click(at.x, at.y);
+    await page.waitForSelector('.player-text-input input');
+    show('s3', true);
+    await page.waitForTimeout(300);
+    await page.fill('.player-text-input input', 'Ici');
+    await page.press('.player-text-input input', 'Enter');
+    await until(() => sentOf('draw-text').length === 1, 'text sent', 5_000);
+    expect(sentOf('draw-text')[0]).toMatchObject({ scene: 's2', text: 'Ici' });
+    await page.keyboard.press('Escape');
+  }, 30_000);
+
   it('tells the player a refusal for the scene that is no longer shown', async () => {
     await page.evaluate(() => document.querySelector<HTMLElement>('.notice')?.setAttribute('hidden', ''));
     send({ t: 'draw-refused', scene: 's1', n: 1, reason: 'scene' } as GmMessage);
