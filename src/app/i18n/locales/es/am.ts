@@ -34,6 +34,7 @@ export const am: Translation = {
   'am.menu.editToken': 'Editar token…',
   'am.menu.editEncounter': 'Editar encuentro…',
   'am.menu.linkStatblock': 'Vincular bloque de estadísticas…',
+  'am.menu.linkOtherStatblock': 'Vincular otro bloque de estadísticas…',
   'am.menu.moveToCollection': 'Mover a colección…',
   'am.menu.moveToFolder': 'Mover a carpeta…',
   'am.menu.nTokens': { one: '{count} token', other: '{count} tokens' },

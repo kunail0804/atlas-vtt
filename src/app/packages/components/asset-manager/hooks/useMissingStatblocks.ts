@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { App, EventRef } from 'obsidian';
 import type { AnyAsset } from '../types';
+import { statblockNoteMissing } from '../../../../creatures/missingStatblock';
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -9,7 +10,7 @@ function missingStatblockPaths(app: App, assets: readonly AnyAsset[]): ReadonlyS
   const missing = new Set<string>();
   for (const asset of assets) {
     const path = asset.type === 'tokens' ? asset.statblockPath : undefined;
-    if (path && !app.vault.getFileByPath(path)) missing.add(path);
+    if (path && statblockNoteMissing(app, path)) missing.add(path);
   }
   return missing.size > 0 ? missing : NONE;
 }

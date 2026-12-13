@@ -41,8 +41,8 @@ interface Scene {
   edited: string[];
 }
 
-function scene(selected: (ids: { text: string; pen: string }) => string[] = () => []): Scene {
-  const { app } = createInMemoryApp();
+function scene(selected: (ids: { text: string; pen: string }) => string[] = () => [], files: Record<string, string> = {}): Scene {
+  const { app } = createInMemoryApp({ files });
   const store = createViewAtlasStore(app, `selection-actions-${Math.random()}`);
   store.getState().setPersistenceEnabled(false);
   store.setState({ activeTool: 'select', isMapLoading: false, isGMView: true, objects: { ...store.getState().objects, tokens: { crate, goblin } } });
@@ -122,6 +122,32 @@ describe('what can be done with a token', () => {
     expect(named(after, 'paste').enabled).toBe(true);
     named(after, 'paste').run();
     expect(paste).toHaveBeenCalledOnce();
+  });
+});
+
+// The test of 0.19.0 lost a token's statblock note and found nothing on the map to link another (#243).
+describe('a token\'s statblock in its menu', () => {
+  const NOTE = 'Bestiary/Wolf.md';
+  const linked = (files: Record<string, string>): ReturnType<typeof scene> => {
+    const made = scene(() => [], files);
+    made.store.getState().updateToken('goblin', { statblockPath: NOTE });
+    return made;
+  };
+
+  it('offers a preview of a note the vault holds, and no other link', () => {
+    const actions = linked({ [NOTE]: '```statblock\nname: Wolf\n```' }).ofToken('goblin');
+    expect(ids(actions)).toContain('preview');
+    expect(ids(actions)).not.toContain('link-statblock');
+  });
+
+  it('offers to link another statblock where the note is gone, and no preview that would fail', () => {
+    const actions = linked({}).ofToken('goblin');
+    expect(ids(actions)).not.toContain('preview');
+    expect(named(actions, 'link-statblock').label).toBe('Link another statblock…');
+  });
+
+  it('offers to link a statblock to a token without one', () => {
+    expect(named(scene().ofToken('goblin'), 'link-statblock').label).toBe('Link statblock…');
   });
 });
 

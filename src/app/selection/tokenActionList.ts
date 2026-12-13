@@ -25,6 +25,7 @@ import { rulesLookup } from '../services/mapRules';
 import { StatblockDialogService } from '../services/StatblockDialogService';
 import { TokenStatblockLinkService } from '../services/TokenStatblockLinkService';
 import { characterSheetEntry } from '../sheets/sheetEntries';
+import { statblockNoteMissing } from '../creatures/missingStatblock';
 import { createStatblockEntry, newStatblockOption, type TokenCreationContext } from '../statblocks/editor/create/entryPoints';
 import type { ViewAtlasState } from '../storeFactory';
 import { initiativeEntryForToken } from '../stores/initiativeEntries';
@@ -234,10 +235,13 @@ export function tokenActions(host: TokenActionHost, token: TokenEntity, at: { x:
     run: () => toggleInitiative(store, targets, isInInitiative),
   });
 
-  // The statblock a held Mod shows over the token, for a hand that holds no key
-  if (character?.statblockPath?.trim()) {
+  // The statblock a held Mod shows over the token, for a hand that holds no key; a note gone from the vault
+  // shows nothing to preview, and another can be linked in its place (the link and the values stay until then).
+  const missing = statblockNoteMissing(app, character?.statblockPath?.trim());
+  if (character?.statblockPath?.trim() && !missing) {
     add({ kind: 'run', id: 'preview', enabled: true, label: t('preview.show'), icon: 'eye', run: () => host.preview(character, at) });
   }
+  if (missing) add({ kind: 'run', id: 'link-statblock', enabled: true, label: t('am.menu.linkOtherStatblock'), icon: 'link', run: () => linkStatblock(host, token, character) });
 
   // A token without a statblock can be given one here. Editing and unlinking one are the asset manager's.
   if (!character?.statblockPath) {

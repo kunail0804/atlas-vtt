@@ -34,6 +34,7 @@ export const am: Translation = {
   'am.menu.editToken': 'Modifier le jeton…',
   'am.menu.editEncounter': 'Modifier la rencontre…',
   'am.menu.linkStatblock': 'Lier une fiche…',
+  'am.menu.linkOtherStatblock': 'Lier une autre fiche…',
   'am.menu.moveToCollection': 'Déplacer vers une collection…',
   'am.menu.moveToFolder': 'Déplacer vers un dossier…',
   'am.menu.nTokens': { one: '{count} jeton', other: '{count} jetons' },

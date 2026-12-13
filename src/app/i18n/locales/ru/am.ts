@@ -33,6 +33,7 @@ export const am: Translation = {
   'am.menu.descending': 'По убыванию',
   'am.menu.editToken': 'Изменить токен…',
   'am.menu.linkStatblock': 'Привязать статблок…',
+  'am.menu.linkOtherStatblock': 'Привязать другой статблок…',
   'am.menu.moveToCollection': 'Переместить в коллекцию…',
   'am.menu.moveToFolder': 'Переместить в папку…',
   'am.menu.nTokens': { one: '{count} токен', few: '{count} токена', many: '{count} токенов', other: '{count} токена' },
