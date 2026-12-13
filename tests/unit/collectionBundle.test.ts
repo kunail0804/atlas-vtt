@@ -803,6 +803,38 @@ describe('second review findings', () => {
     expect(review).toMatchObject({ upToDate: true, counts: { added: 0 } });
   });
 
+  it('does not warn the publisher about their own later release, imported over an older one they imported back', async () => {
+    const creator = await creatorVault();
+    const v1 = await exportFrom(creator, { kind: 'release', version: 1 });
+    creator.vault.files.set(MAP_PATH, mapFile(12));
+    const v2 = await exportFrom(creator, { kind: 'release', version: 2 });
+    // The original goes; v1 comes back under a name of the GM's choice.
+    await creator.assets.deleteCollection('source');
+    expect(await creator.assets.getCollection('source')).toBeNull();
+    await importInto(creator, v1, { name: 'source again' });
+    AssetService.resetInstance();
+
+    const { review } = await reviewImport(creator, v2);
+    expect(review).toMatchObject({ relation: 'newer', localName: 'source again' });
+    expect(review.publisherWarning).toBeUndefined();
+  });
+
+  it('writes the install record and the cover of a collection imported under another name under that name', async () => {
+    const creator = await creatorVault();
+    const preview = await prepareCollectionExport(creator.vault.app, creator.assets, 'source');
+    const bundle = await exportCollectionBundle(creator.vault.app, creator.assets, preview, { kind: 'release', version: 1, cover: { kind: 'artwork', path: BACKGROUND } });
+    await bundle.commit();
+    const fan = await emptyVault();
+    await fan.assets.createCollection('source');
+    await importInto(fan, bundle.blob, { name: 'My copy' });
+
+    const folder = 'atlas-vtt/collections/My copy';
+    await vi.waitFor(() => expect(fan.vault.files.has(`${folder}/install.json`)).toBe(true));
+    await vi.waitFor(() => expect(JSON.parse(fan.vault.files.get(`${folder}/install.json`)!)).toMatchObject({ collectionId: 'My copy' }));
+    expect(await fan.assets.getCollection('My copy')).toMatchObject({ coverPath: `${folder}/cover.webp` });
+    expect(fan.vault.files.has(`${folder}/cover.webp`)).toBe(true);
+  });
+
   it('warns the publisher about any newer bundle of their own collection, even one labelled a share', async () => {
     const creator = await creatorVault();
     const { default: JSZip } = await import('jszip');

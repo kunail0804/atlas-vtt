@@ -3,7 +3,13 @@ import { t } from '../../../../i18n';
 
 /** The title of an item install's result. */
 export function itemImportTitle(result: ItemImportResult): string {
-  return result.outcome === 'update' ? t('itemReview.done.updatedTitle') : t('itemReview.done.addedTitle');
+  switch (result.outcome) {
+    case 'update': return t('itemReview.done.updatedTitle');
+    case 'reuse':
+    case 'keep': return t('itemReview.done.sameTitle');
+    case 'new':
+    case 'copy': return t('itemReview.done.addedTitle');
+  }
 }
 
 /** What an item install did, in a sentence. */

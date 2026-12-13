@@ -22,6 +22,7 @@ export const itemReview: Translation = {
   'itemReview.open': 'Ouvrir',
   'itemReview.done.addedTitle': 'Ajouté à votre bibliothèque',
   'itemReview.done.updatedTitle': 'Mis à jour',
+  'itemReview.done.sameTitle': 'Déjà dans votre bibliothèque',
   'itemReview.done.added': '{name} v{version} est dans votre bibliothèque.',
   'itemReview.done.updated': '{name} est passé en v{version}.',
   'itemReview.done.copied': '{name} v{version} est dans votre bibliothèque, à côté de votre propre copie.',

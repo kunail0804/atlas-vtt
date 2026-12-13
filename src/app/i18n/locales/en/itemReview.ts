@@ -23,6 +23,7 @@ export const itemReview = {
   'itemReview.open': 'Open',
   'itemReview.done.addedTitle': 'Added to your library',
   'itemReview.done.updatedTitle': 'Updated',
+  'itemReview.done.sameTitle': 'Already in your library',
   'itemReview.done.added': '{name} v{version} is in your library.',
   'itemReview.done.updated': '{name} is updated to v{version}.',
   'itemReview.done.copied': '{name} v{version} is in your library, beside your own copy.',

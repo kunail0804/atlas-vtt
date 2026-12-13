@@ -81,15 +81,19 @@ function relationOf(version: number, installedVersion: number | undefined): Impo
 
 /**
  * Flags bundles that cannot come from the publisher of the vault's copy. Only
- * this vault releases its own collections, so anything newer than its last
- * release is foreign whatever the bundle claims. Other collections are flagged
- * when a release names a different publisher. Without signatures this guards
- * against mix-ups, not against deliberate forgery.
+ * this vault releases its own collections, so a newer bundle is foreign unless
+ * it is a release naming this vault: then this vault made it, also when its
+ * copy is an older release imported back (the original deleted since). A share
+ * keeps the publisher of the collection it copies and counts as foreign. Other collections are flagged when a release names
+ * a different publisher. Without signatures this guards against mix-ups, not
+ * against deliberate forgery.
  */
 function publisherWarning(manifest: CollectionBundleManifest, existing: CollectionMetadata | null, vaultId: string | null): ImportReview['publisherWarning'] {
   if (!existing?.publisherId) return undefined;
-  if (existing.publisherId === vaultId) return manifest.collection.version > existing.version ? 'own-collection' : undefined;
   const claimed = manifest.collection.publisherId;
+  // Only this vault makes releases naming it; a share keeps the publisher of what it copies, so it proves nothing.
+  const releasedHere = manifest.release?.kind !== 'share' && claimed === vaultId;
+  if (existing.publisherId === vaultId) return !releasedHere && manifest.collection.version > existing.version ? 'own-collection' : undefined;
   return manifest.release?.kind !== 'share' && claimed && claimed !== existing.publisherId ? 'other-publisher' : undefined;
 }
 

@@ -74,13 +74,14 @@ export function moveCollectionRecord(metadata: AssetMetadata, oldId: string, new
   const collection = metadata.collections[oldId];
   if (!collection) return;
   const wasDefault = defaultCollectionIdOf(metadata) === oldId;
-  delete metadata.collections[oldId];
-  metadata.collections[newId] = { ...collection, id: newId, name: newId, modifiedAt: now };
-  if (wasDefault) metadata.defaultCollectionId = newId;
-
   const oldPrefix = `${collectionFolderPath(oldId)}/`;
   const newPrefix = `${collectionFolderPath(newId)}/`;
   const movePath = (text: string): string => (text.startsWith(oldPrefix) ? newPrefix + text.slice(oldPrefix.length) : text);
+  delete metadata.collections[oldId];
+  // Its own paths (the cover) follow too.
+  metadata.collections[newId] = { ...mapStrings(collection, movePath), id: newId, name: newId, modifiedAt: now };
+  if (wasDefault) metadata.defaultCollectionId = newId;
+
   for (const [id, asset] of Object.entries(metadata.assets)) {
     const moved = mapStrings(asset, movePath);
     metadata.assets[id] = asset.collection === oldId ? { ...moved, collection: newId } : moved;

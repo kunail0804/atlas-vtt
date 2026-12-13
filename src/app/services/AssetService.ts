@@ -12,7 +12,7 @@ import { preserveUnreadableMetadata, readStoredMetadata, type StoredMetadata } f
 import { collectionNameKey, uniqueCollectionName } from './collectionNaming';
 import { collectionFolderName, collectionFolderPath, collectionIdOfFolder, collectionNameProblem, COLLECTIONS_DIR, GLOBAL_ASSETS_DIR, ATLAS_VTT_DIR } from './assetPaths';
 import { planFolderNameFixes } from './collectionFolderNames';
-import { migrateInstallRecords } from './collectionBundle/installRecord';
+import { followMovedInstallRecord, migrateInstallRecords } from './collectionBundle/installRecord';
 import { createCollectionRecord, derivedCollectionRecord, defaultCollectionIdOf, forgetCollection, INITIAL_COLLECTION_ID, moveCollectionRecord, numberedCollectionName, prettifyIdentifier } from './collectionRecords';
 import { assetFilePath, groupTokenRefs } from './vault-sync/assetFiles';
 import { nothingReconciled, reconcileIndex, type VaultReconciliation } from './vault-sync/reconcileIndex';
@@ -787,10 +787,14 @@ export class AssetService {
   private async moveCollectionFolder(oldId: string, newId: string): Promise<void> {
     const folder = this.app.vault.getFolderByPath(collectionFolderPath(oldId));
     if (folder) await renameFolderInVault(this.app, folder, collectionFolderPath(newId));
-    if (!this.metadata!.collections[oldId]) return;
-    // The install record lies in the folder and moved with it.
-    moveCollectionRecord(this.metadata!, oldId, newId);
-    await this.saveMetadata();
+    // The vault's rename event may have moved the record already.
+    if (this.metadata!.collections[oldId]) {
+      moveCollectionRecord(this.metadata!, oldId, newId);
+      await this.saveMetadata();
+    }
+    // The install record lies in the folder and moved with it; it is rewritten to name its new folder.
+    const moved = this.metadata!.collections[newId];
+    if (moved) await followMovedInstallRecord(this.app, moved);
   }
 
   /**
