@@ -85,9 +85,27 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('the player page in
     const track = await pixel(screen(330, 150 + 43 + 3).x, screen(330, 150 + 43 + 3).y);
     expect(track.slice(0, 3)).toEqual([0x1b, 0x1d, 0x22]);
 
-    // Drag the own token 100 px right: the GM gets drags, then the move.
     const from = screen(TOKEN_AT.x, TOKEN_AT.y);
     const to = screen(TOKEN_AT.x + 100, TOKEN_AT.y);
+    // Out of turn the GM holds the own token (#310): the forbidden pointer over it, and a drag takes nothing up.
+    const own = { id: TOKEN, ...TOKEN_AT, size: 70, cells: 1, rotation: 0, art: null, name: 'Mira', ring: { colour: '#3366ff', size: 80 }, claim: 'taken', badge: null, ui: null } as const;
+    const cursors = (): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll('canvas')].map((canvas) => canvas.style.cursor));
+    send({ t: 'tokens', scene: 's1', seq: 2, cell: 70, snap: null, tokens: [{ ...own, held: true }, goblin] }, player);
+    await page.waitForTimeout(200);
+    await page.mouse.move(from.x, from.y);
+    await page.waitForFunction(() => [...document.querySelectorAll('canvas')].some((canvas) => canvas.style.cursor === 'not-allowed'), null, { timeout: 5_000 });
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    expect(gm.messages.some((m) => ['drag', 'move'].includes((m.body as { t?: string }).t ?? ''))).toBe(false);
+    // Its turn: the hand again, and the drag below goes as before.
+    send({ t: 'tokens', scene: 's1', seq: 3, cell: 70, snap: null, tokens: [own, goblin] }, player);
+    await page.mouse.move(from.x + 1, from.y);
+    await page.waitForFunction(() => [...document.querySelectorAll('canvas')].some((canvas) => canvas.style.cursor === 'grab'), null, { timeout: 5_000 });
+    expect(await cursors()).not.toContain('not-allowed');
+
+    // Drag the own token 100 px right: the GM gets drags, then the move.
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 8 });
