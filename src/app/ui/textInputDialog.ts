@@ -46,7 +46,30 @@ export function promptForText(options: TextInputDialogOptions): Promise<string |
       }
     });
 
-    textarea.focus();
-    textarea.select();
+    focusField(textarea);
+  });
+}
+
+/**
+ * Gives `field` the focus with its text selected, now and again once the frame is drawn: opened
+ * from a context menu, the menu's focus trap takes the focus back while it closes, and leaves it
+ * on nothing once it has. What the GM does in the field meanwhile (typing, moving the caret) stands.
+ */
+function focusField(field: HTMLTextAreaElement): void {
+  field.focus();
+  field.select();
+  const win = field.ownerDocument.defaultView ?? window;
+  let touched = false;
+  const touch = (): void => {
+    touched = true;
+  };
+  field.addEventListener('keydown', touch, { once: true });
+  field.addEventListener('pointerdown', touch, { once: true });
+  win.requestAnimationFrame(() => {
+    field.removeEventListener('keydown', touch);
+    field.removeEventListener('pointerdown', touch);
+    if (touched || !field.isConnected || field.ownerDocument.activeElement === field) return;
+    field.focus();
+    field.select();
   });
 }
