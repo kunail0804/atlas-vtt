@@ -4,6 +4,7 @@ import { openMenuBelow, type MenuEntry } from './dockMenu.ts';
 import { secretCode } from './secretCode.ts';
 import type { GroupPlayer, OnlinePlayer, PlayerGroup, TokenRow } from './panelModel.ts';
 import { t } from '../../../i18n';
+import { SLOW_LINK_MS, linkTroubled, type PlayerLinkState } from '../../protocol/index.ts';
 
 /** What the list's rows and menus do. */
 export interface ListActions {
@@ -31,6 +32,16 @@ export interface ListActions {
   selected(): readonly string[];
   /** The URL the vault serves an image path at. */
   imageSrc(imagePath: string): string;
+}
+
+/** How the player's link stands, as their page told it: its round trip and returns, said louder where it is slow or was cut for sending too much. */
+function linkLine(parent: HTMLElement, link: PlayerLinkState): void {
+  const parts: string[] = [];
+  if (link.rateLimited) parts.push(t('online.link.rateLimited'));
+  if (link.latencyMs !== null) parts.push(link.latencyMs > SLOW_LINK_MS ? t('online.link.slow', { ms: link.latencyMs }) : t('online.link.latency', { ms: link.latencyMs }));
+  if (link.reconnects > 0) parts.push(t('online.link.reconnects', { count: link.reconnects }));
+  if (parts.length === 0) return;
+  parent.createSpan({ cls: ['atlas-online-player__link', ...(linkTroubled(link) ? ['is-troubled'] : [])], text: parts.join(' · ') });
 }
 
 /** The player's picture, with a dot for whether they are here: the token they play, or their initial in their colour. */
@@ -76,6 +87,7 @@ function playerRow(list: HTMLElement, player: GroupPlayer, face: TokenRow | null
     : row.createEl('button', { cls: 'atlas-online-player__main', attr: { type: 'button', 'data-focus-key': `face:${face.tokenId}` } });
   avatar(main, player, face, actions);
   main.createSpan({ cls: 'atlas-online-player__name', text: player.name });
+  if (player.link !== undefined) linkLine(main, player.link);
   if (face?.hidden) hiddenMark(main);
   main.createSpan({ cls: 'atlas-online-sr-only', text: `${player.online ? 'Online' : 'Away'}${face === null ? '' : `, plays ${face.label}`}` });
   if (face !== null) main.addEventListener('click', () => actions.selectToken(face.tokenId));

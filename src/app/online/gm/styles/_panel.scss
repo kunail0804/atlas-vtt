@@ -247,6 +247,19 @@
     @include atlas-truncate;
   }
 
+  // How the player's link stands, as their page told it (`playerList.ts`, #68): quiet while it is well.
+  .atlas-online-player__link {
+    flex: 0 1 auto;
+    min-width: 0;
+    color: var(--text-faint);
+    font-size: $font-ui-smaller;
+    @include atlas-truncate;
+
+    &.is-troubled {
+      color: var(--text-warning);
+    }
+  }
+
   .atlas-online-player.is-away {
     .atlas-online-avatar {
       opacity: 0.6;

@@ -216,7 +216,12 @@ async function main(): Promise<void> {
   }, (sceneId, of) => send({ t: 'resync', scene: sceneId, of }));
 
   const listen = (event: ConnectionEvent): void => {
-    if (health.hear(event)) hud.show(health.view());
+    if (health.hear(event)) {
+      hud.show(health.view());
+      // The GM sees each player's link beside them; told after the welcome's own messages, and only when it changed.
+      const told = event.kind === 'latency' ? health.toTell() : null;
+      if (told !== null) send(told);
+    }
     switch (event.kind) {
       case 'connecting':
         return status.show('Connexion à la table…');

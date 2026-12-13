@@ -1,11 +1,11 @@
+import { SLOW_LINK_MS, type PlayerLinkState } from '../../../src/app/online/protocol/linkState.ts';
 import { CLOSE } from '../../../src/app/online/protocol/relay.ts';
 import type { ConnectionEvent } from './connection.ts';
 
 /** How the page's link to the table stands, as the player is shown it. */
 export type HealthState = 'connecting' | 'connected' | 'degraded' | 'reconnecting' | 'closed';
 
-/** A round trip longer than this is a slow link: moves and marks lag behind. An estimate of what a player feels. */
-export const SLOW_LINK_MS = 600;
+export { SLOW_LINK_MS };
 /** A close this recent still marks the link as unsteady, though it is back. */
 export const RECENT_CLOSE_MS = 60_000;
 
@@ -32,6 +32,8 @@ export class ConnectionHealth {
   private reconnects = 0;
   private latency: number | null = null;
   private close: { readonly code: number; readonly at: number } | null = null;
+  /** What the GM was last told, as sent; every new link tells it anew. */
+  private told: string | null = null;
 
   constructor(private readonly now: () => number = Date.now) {}
 
@@ -56,6 +58,7 @@ export class ConnectionHealth {
     this.welcomedOnce = true;
     this.connected = true;
     this.latency = null;
+    this.told = null;
   }
 
   /** The link closed; `final`: the page does not come back by itself (kicked, wrong code, table ended…). */
@@ -68,6 +71,20 @@ export class ConnectionHealth {
 
   roundTrip(ms: number): void {
     if (Number.isFinite(ms) && ms >= 0) this.latency = Math.round(ms);
+  }
+
+  /**
+   * What the GM is to be told of this link (`link-state`), once each time it reads otherwise; null while
+   * the link is down (nothing would reach the GM) or nothing changed since it was last told.
+   */
+  toTell(): PlayerLinkState | null {
+    if (!this.connected) return null;
+    const { latencyMs, reconnects, rateLimited } = this.view();
+    const told: PlayerLinkState = { t: 'link-state', latencyMs, reconnects, rateLimited };
+    const key = JSON.stringify(told);
+    if (key === this.told) return null;
+    this.told = key;
+    return told;
   }
 
   view(): HealthView {
