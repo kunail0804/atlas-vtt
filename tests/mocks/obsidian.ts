@@ -282,6 +282,10 @@ export class Component {
   register(cb: () => void): void {
     this.cleanups.push(cb);
   }
+  /** As Obsidian: the ref's emitter (`e`) lets go of it when the component unloads. */
+  registerEvent(ref: { e?: { offref(ref: unknown): void } }): void {
+    this.register(() => ref.e?.offref(ref));
+  }
   registerDomEvent<K extends keyof HTMLElementEventMap>(el: HTMLElement, type: K, callback: (event: HTMLElementEventMap[K]) => unknown): void {
     el.addEventListener(type, callback);
     this.register(() => el.removeEventListener(type, callback));

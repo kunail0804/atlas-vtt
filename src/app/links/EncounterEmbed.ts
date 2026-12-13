@@ -53,12 +53,15 @@ export class EncounterEmbed extends AtlasLinkEmbed {
         ? `${tokenCountText(encounter.tokens)} · ${encounter.collection}`
         : t('atlasLinks.encounterMissing'),
       art: (artEl) => addTokenRow(artEl, tokens?.tokenPreviews ?? [], tokenCount),
-      action: {
-        label: t('atlasLinks.placeOnMap'),
-        icon: 'map-pin',
-        run: () => placeEncounterFile(app, this.file),
-        failure: t('atlasLinks.placeFailed'),
-      },
+      // An encounter the library no longer holds offers nothing to do with it.
+      ...(encounter ? {
+        action: {
+          label: t('atlasLinks.placeOnMap'),
+          icon: 'map-pin',
+          run: () => placeEncounterFile(app, this.file),
+          failure: t('atlasLinks.placeFailed'),
+        },
+      } : {}),
       more: encounter === null ? [] : [
         { label: t('atlasLinks.startFight'), icon: 'swords', run: () => placeEncounterFile(app, this.file, 'fight'), failure: t('atlasLinks.placeFailed') },
         { label: t('atlasLinks.addBeside'), icon: 'list-plus', run: () => placeEncounterFile(app, this.file, 'beside'), failure: t('atlasLinks.placeFailed') },
