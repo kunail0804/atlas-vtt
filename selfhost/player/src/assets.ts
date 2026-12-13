@@ -47,6 +47,11 @@ export class AssetLoader {
   private readonly ready = new Set<string>();
   /** Fetches waiting for their id to be ready, by id. */
   private readonly waiting = new Map<string, (() => void)[]>();
+  /** What the GM named to fetch ahead and is not fetched yet, the latest list replacing the last (`prefetch`). */
+  private ahead: readonly AssetRef[] = [];
+  private fetchingAhead = false;
+  /** The image fetched ahead now: a page that comes to show it waits for that fetch, then reads the cache, so its bytes come once. */
+  private aheadNow: { readonly hash: string; readonly done: Promise<unknown> } | null = null;
 
   constructor(cache: AssetCache, private readonly fetchAsset: (url: string) => Promise<Response> = (url) => fetch(url, { credentials: 'omit' })) {
     this.cache = cache;
@@ -112,11 +117,41 @@ export class AssetLoader {
     return true;
   }
 
+  /**
+   * Fetches into the browser's cache, ahead of their turn, the images of scenes the GM may show next
+   * (`scene-prepare`): one at a time, each once, nothing decoded or shown, and never one this page has
+   * already (cached, or being fetched to be shown). A later list replaces what is left of an earlier one.
+   */
+  prefetch(refs: readonly AssetRef[]): void {
+    this.ahead = refs.filter((ref) => ref.tiles !== true && ref.size <= MAX_STORED_BYTES);
+    void this.fetchAhead();
+  }
+
+  private async fetchAhead(): Promise<void> {
+    if (this.fetchingAhead) return;
+    this.fetchingAhead = true;
+    try {
+      for (let ref = this.ahead[0]; ref !== undefined; ref = this.ahead[0]) {
+        this.ahead = this.ahead.slice(1);
+        if (this.blobs.has(ref.hash) || (await this.cache.get(ref.hash))?.hash === ref.hash) continue;
+        // Kept in the cache only: the page holds no bytes of a scene it does not show.
+        // In the cache before a page that shows it reads it there.
+        const done = this.checked(ref).then((blob) => this.cache.put(ref.hash, { blob, hash: ref.hash, drawSize: null })).catch(() => undefined);
+        this.aheadNow = { hash: ref.hash, done };
+        await done;
+        this.aheadNow = null;
+      }
+    } finally {
+      this.fetchingAhead = false;
+    }
+  }
+
   /** The checked bytes of `ref`, from the browser's cache or the relay; one fetch per hash at a time. */
   private blob(ref: AssetRef, persist: boolean): Promise<Blob> {
     const known = this.blobs.get(ref.hash);
     if (known !== undefined) return known;
-    const promise = this.load(ref, persist);
+    const ahead = this.aheadNow?.hash === ref.hash ? this.aheadNow.done : null;
+    const promise = ahead === null ? this.load(ref, persist) : ahead.then(() => this.load(ref, persist));
     // Kept while it runs and after it, so the same bytes are fetched once; a failure is tried again later.
     promise.catch(() => this.blobs.delete(ref.hash));
     this.blobs.set(ref.hash, promise);
@@ -130,12 +165,17 @@ export class AssetLoader {
       const cached = await this.cache.get(ref.hash);
       if (cached !== null && cached.hash === ref.hash) return cached.blob;
     }
+    const blob = await this.checked(ref);
+    if (persist) void this.cache.put(ref.hash, { blob, hash: ref.hash, drawSize: null });
+    return blob;
+  }
+
+  /** `ref`'s bytes from the relay, checked against its size and hash. */
+  private async checked(ref: AssetRef): Promise<Blob> {
     const bytes = await this.fetchStored(ref.id);
     if (bytes.length !== ref.size) throw new Error('The asset arrived with the wrong size.');
     if ((await sha256Hex(bytes)) !== ref.hash) throw new Error('The asset arrived damaged.');
-    const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: ref.mime });
-    if (persist) void this.cache.put(ref.hash, { blob, hash: ref.hash, drawSize: null });
-    return blob;
+    return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: ref.mime });
   }
 
   /** The stored object's bytes: asked for at once, and again whenever the GM says it is there, or every `RETRY_MS` meanwhile, `MAX_TRIES` times at most. */

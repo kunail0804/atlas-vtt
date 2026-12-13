@@ -184,6 +184,7 @@ async function main(): Promise<void> {
     if (message.t === 'roll-refused') return notices.show(TEXT.rolls.refused[message.reason]);
     if (assets.receive(message) || log.receive(message) || sound.receive(message)) return;
     if (message.t === 'marks') return marks.receive(message);
+    if (message.t === 'scene-prepare') return assets.prefetch(message.assets);
     if (message.t === 'draw-mine') return message.scene === scene.sceneId ? annotations.showMine(message) : undefined;
     if (message.t === 'draw-refused') return message.scene === scene.sceneId ? notices.show(TEXT.draw.refused[message.reason]) : undefined;
     if (message.t === 'rules') {

@@ -113,16 +113,24 @@ export class AssetRefs implements AssetStoring {
   }
 
   /** Offers the images of a scene players may be shown next: maps as pyramids where they can be, uploaded last, never named to players. */
-  async stage(assets: readonly { readonly path: string; readonly mime: string; readonly use: AssetUse; readonly map?: boolean }[]): Promise<void> {
+  /** Offers assets ahead of their turn, handed to nobody; answers the references of those the store will keep, for pages to fetch ahead once they are stored. */
+  async stage(assets: readonly { readonly path: string; readonly mime: string; readonly use: AssetUse; readonly map?: boolean }[]): Promise<AssetRef[]> {
+    const refs: AssetRef[] = [];
     for (const asset of assets) {
       const stat = this.deps.stat(asset.path);
       if (stat === null) continue;
       const bytes = stat.size > ASSET_CAPS.image && asset.map !== true ? null : await this.deps.readFile(asset.path).catch(() => null);
       if (bytes === null) continue;
       const hash = await this.deps.hashes.of(bytes, asset.path);
-      if (asset.map === true && (await this.pyramid(hash, bytes, asset.mime, asset.path, false)) !== undefined) continue;
-      await this.deps.register({ key: hash, hash, size: bytes.length, mime: asset.mime, use: asset.map === true ? { ...asset.use, map: asset.path } : asset.use, source: { path: asset.path }, handed: false });
+      const pyramid = asset.map === true ? await this.pyramid(hash, bytes, asset.mime, asset.path, false) : undefined;
+      if (pyramid !== undefined) {
+        refs.push(pyramid);
+        continue;
+      }
+      const id = await this.deps.register({ key: hash, hash, size: bytes.length, mime: asset.mime, use: asset.map === true ? { ...asset.use, map: asset.path } : asset.use, source: { path: asset.path }, handed: false });
+      if (id !== undefined) refs.push({ hash, size: bytes.length, mime: asset.mime, id });
     }
+    return refs;
   }
 
   /**

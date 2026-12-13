@@ -1,3 +1,4 @@
+import { parseScenePrepare, type ScenePrepare } from './scenePrepare.ts';
 import { isCount, parseAsset, parseAssetProgress, parseVideoAsset, type AssetProgress, type AssetRef } from './asset.ts';
 import { isBookType, isPlayerBookType, parseBookCover, parseBookParts, parseBookMessage, parseBookTokenMessage, parsePlayerBookMessage, type BookMessage, type BookTokenMessage, type PlayerBookCover, type PlayerBookMessage, type PlayerBookParts } from './book.ts';
 import { parseSignFound, type PlayerSignFound } from './bookLevels.ts';
@@ -138,6 +139,7 @@ export type GmMessage =
   /** The table's sound, and what may be asked for next. They belong to the table, not to a scene. */
   | SoundMessage
   | SoundPrepare
+  | ScenePrepare
   /** A player's own pages besides the table: character, items, notes, pins. It belongs to the table, not to a scene. */
   | BookMessage
   /** The compendium pages the GM shares with this player. They belong to the player, not to a table. */
@@ -260,6 +262,8 @@ export function parseGmMessage(value: unknown): GmMessage | null {
       return parseSoundMessage(value);
     case 'sound-prepare':
       return parseSoundPrepare(value);
+    case 'scene-prepare':
+      return parseScenePrepare(value);
     default:
       if (isBookType(value.t)) return parseBookMessage(value);
       if (isCompendiumType(value.t)) return parseCompendiumMessage(value);

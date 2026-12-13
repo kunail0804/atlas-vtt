@@ -121,7 +121,8 @@ export class OnlineTable {
       connected: () => [...this.connection.connected],
       nameOf: (player) => ownership.nameOf(player),
     });
-    this.openScenes = this.assets === null ? null : new OpenScenes(app, this.assets.storing);
+    const publisher = this.assets;
+    this.openScenes = publisher === null ? null : new OpenScenes(app, { stage: (assets) => publisher.storing.stage(assets), copyState: (id) => publisher.copyState(id) }, (body, to) => this.connection.send(body, to));
     const stored = this.assets?.storing;
     this.log = new TableLog({
       send: (body, to) => this.connection.send(body, to),
@@ -216,6 +217,7 @@ export class OnlineTable {
         if (!this.roster.joined(player)) return;
         // The log as it was, then the line that they joined, which everyone gets.
         this.resend(player.id);
+        this.openScenes?.resend(player.id);
         ownership.joined(player);
         this.compendium.share.playerJoined(player.id);
         this.log.joined(player);
