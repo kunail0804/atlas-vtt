@@ -90,7 +90,7 @@ export function LightingSettingsPanel(): React.ReactElement {
           onToggle={() => setSceneLighting({ exploredMemory: !exploredMemoryOn(lighting) })}
         />
         {/* The GM revealing by hand is the default and is stored as no choice at all. */}
-        <SettingChoiceRow label={t('sceneLight.exploredBy')}>
+        <SettingChoiceRow label={t('sceneLight.exploredBy')} hint={t('sceneLight.exploredByHint')}>
           <SegmentedControl<ExploredRevealer> value={exploredRevealerOf(lighting)} options={EXPLORED_BY_OPTIONS} ariaLabel={t('sceneLight.exploredBy')}
             disabled={off || !exploredMemoryOn(lighting)}
             onChange={(by) => setSceneLighting({ exploredBy: by === 'gm' ? undefined : by })} />

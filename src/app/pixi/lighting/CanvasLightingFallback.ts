@@ -106,6 +106,8 @@ export class CanvasLightingFallback implements SceneLightingView {
   currentSight(): Sight { return this.sight; }
   sightIsCurrent(): boolean { return !this.isEnabled() || this.sightBuilt; }
   lightReaches(): LightReach[] { return this.reaches; }
+  /** Its reaches are darkness alone: it draws no light. */
+  lightKeys(): readonly string[] { return []; }
   ambientLight(): AmbientLight { return FULL_DAYLIGHT; }
   refreshBounds(): void {
     this.inputs = [];

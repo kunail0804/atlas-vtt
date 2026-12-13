@@ -48,6 +48,8 @@ interface Marker {
   theme: LightMarkerTheme;
   /** Eases the hover and drag lift; made on the first lift. */
   lift: ValueTransition | null;
+  /** The stroke across the badge of a light no player sees; made the first time one is. */
+  strike?: Graphics;
 }
 
 /**
@@ -79,7 +81,8 @@ function sameTheme(a: LightMarkerTheme, b: LightMarkerTheme): boolean {
 
 function sameLook(a: LightMarkerLook, b: LightMarkerLook): boolean {
   return a.kind === b.kind && a.glyphTint === b.glyphTint && a.glyphAlpha === b.glyphAlpha
-    && a.ringColor === b.ringColor && a.ringAlpha === b.ringAlpha && a.accent === b.accent && a.direction === b.direction && a.moon === b.moon;
+    && a.ringColor === b.ringColor && a.ringAlpha === b.ringAlpha && a.accent === b.accent && a.direction === b.direction && a.moon === b.moon
+    && a.unseen === b.unseen;
 }
 
 /**
@@ -101,6 +104,7 @@ export class LightMarkers {
   private hovered: string | null = null;
   private dragging: string | null = null;
   private selected: ReadonlySet<string> = new Set();
+  private unseen: ReadonlySet<string> = new Set();
   private readonly rescale = (): void => {
     for (const marker of this.markers.values()) this.applyScale(marker);
   };
@@ -150,6 +154,13 @@ export class LightMarkers {
     this.sync();
   }
 
+  /** The lights whose lit area no player sees now (`lightsUnseenByPlayers`): their badges are struck through. */
+  setUnseen(lightIds: ReadonlySet<string>): void {
+    if (lightIds.size === this.unseen.size && [...lightIds].every((id) => this.unseen.has(id))) return;
+    this.unseen = lightIds;
+    this.sync();
+  }
+
   /** The lights selected with the lighting tool. The light whose popover is open counts as selected too. */
   setSelected(lightIds: readonly string[]): void {
     this.selected = new Set(lightIds);
@@ -192,6 +203,7 @@ export class LightMarkers {
         hovered: this.hovered === light.id,
         selected: this.selected.has(light.id) || state.lightPopover === light.id,
         dragging: this.dragging === light.id,
+        unseen: this.unseen.has(light.id),
       }, this.theme, ambientAt(light, ambient));
       const previous = this.markers.get(light.id);
       const marker = previous ?? this.create(light, look);
@@ -227,7 +239,10 @@ export class LightMarkers {
     }
     if (look.moon) drawMoon(g, look, background);
     const texture = this.glyphTexture(look.kind);
-    if (!texture) return;
+    if (!texture) {
+      this.drawStrike(marker, look);
+      return;
+    }
     if (!marker.glyph) {
       marker.glyph = marker.view.addChild(new Sprite(texture));
       marker.glyph.anchor.set(0.5);
@@ -237,6 +252,22 @@ export class LightMarkers {
     marker.glyph.setSize(LIGHT_MARKER_GLYPH_SIZE);
     marker.glyph.tint = look.glyphTint;
     marker.glyph.alpha = look.glyphAlpha;
+    this.drawStrike(marker, look);
+  }
+
+  /** The stroke across the badge of a light no player sees, above its glyph: the same mark as an unseen token's eye (`PlayerSightMarks`). */
+  private drawStrike(marker: Marker, look: LightMarkerLook): void {
+    if (!look.unseen) {
+      marker.strike?.clear();
+      return;
+    }
+    marker.strike ??= new Graphics();
+    // Above the glyph, which is added after the badge.
+    marker.view.addChild(marker.strike);
+    const reach = LIGHT_MARKER_RADIUS * 0.7;
+    marker.strike.clear()
+      .moveTo(-reach, reach).lineTo(reach, -reach).stroke({ width: 4, color: this.theme.background, cap: 'round' })
+      .moveTo(-reach, reach).lineTo(reach, -reach).stroke({ width: 2, color: this.theme.stroke, cap: 'round' });
   }
 
   /** Eases the marker to its lift; reduced motion takes it there at once. */

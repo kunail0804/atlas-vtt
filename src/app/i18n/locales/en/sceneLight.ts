@@ -21,6 +21,7 @@ export const sceneLight = {
   'sceneLight.memoryOn': 'What tokens saw stays on the players\' map',
   'sceneLight.memoryOff': 'Players see only what their tokens see now',
   'sceneLight.exploredBy': 'Explored areas revealed by',
+  'sceneLight.exploredByHint': 'A lit area is seen from any distance in a token\'s line of sight, and remembered once seen; only sight in the dark has a range. A light no player sees now is struck through on its marker.',
   'sceneLight.exploredBy.gm': 'GM, by hand',
   'sceneLight.exploredBy.players': 'Players\' tokens',
   'sceneLight.exploredColour': 'Explored colour',
