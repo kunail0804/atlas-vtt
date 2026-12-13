@@ -9,7 +9,7 @@ import { gridAlignedTo } from '../../pixi/gridAlignmentMath';
 import { movedWithMap, readMapStretch, sameStretch } from '../../grid/mapStretch';
 import { runHistoryTransaction } from '../../stores/history';
 import { createGridScan } from '../../services/gridScan';
-import { useAlignmentEnds } from '../hooks/useGridAlignmentEffects';
+import { useAlignmentEnds, useAlignmentNudge } from '../hooks/useGridAlignmentEffects';
 import type { AlignmentTabProps } from '../hooks/useGridAlignmentEffects';
 import { useGridAutoDetect } from '../hooks/useGridAutoDetect';
 import { useGridFit } from '../hooks/useGridFit';
@@ -245,6 +245,7 @@ export function GridAlignmentOverlay({ onClose }: GridAlignmentOverlayProps): Re
   }, [leaving, detecting, scan, detected, result, handleApply, handleCancel]);
 
   useAlignmentEnds(store, handleCancel, handleClose);
+  useAlignmentNudge(view, controllerRef.current, busy ? null : result, setResult, gridType);
 
   // -----------------------------------------------------------------------
   // Render
@@ -303,6 +304,7 @@ export function GridAlignmentOverlay({ onClose }: GridAlignmentOverlayProps): Re
               fit={fit}
             />
           )}
+          {result && !busy && <p className="atlas-grid-alignment-instruction">{t('align.arrowsNudge')}</p>}
         </div>
       </div>
     </div>

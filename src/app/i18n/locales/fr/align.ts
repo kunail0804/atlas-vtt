@@ -7,6 +7,7 @@ export const align: Translation = {
   'align.cornerFirst': 'Cliquez sur un coin d\'une case.',
   'align.cornerNext': 'Puis sur le coin suivant, à droite.',
   'align.find': 'Détection auto',
+  'align.arrowsNudge': 'Les flèches déplacent la grille d\'un pixel d\'écran, Maj+flèches d\'un dixième de pixel de la carte.',
   'align.flat': 'Plat',
   'align.flatHexes': 'hexagones à sommet plat',
   'align.freehandHint': 'Zoomez jusqu\'à ce qu\'une case d\'aperçu couvre une case de la carte, puis cliquez.',

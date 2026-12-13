@@ -6,6 +6,7 @@
 import { useEffect, useRef } from 'react';
 import type { GridAlignmentController } from '../../pixi/GridAlignmentController';
 import type { AlignmentPoint, AlignmentResult } from '../../pixi/GridAlignmentController';
+import { nudgedAlignment } from '../../pixi/gridAlignmentMath';
 import type { FitToLines } from './useGridFit';
 import type { GridType } from '../../grid/GridSystem';
 import { isHexGridType } from '../../grid/hexGeometry';
@@ -77,6 +78,61 @@ export function useAlignmentEnds(store: SceneWatch | null | undefined, end: () =
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [close]);
+}
+
+// ---------------------------------------------------------------------------
+// useAlignmentNudge — the arrow keys move the grid previewed
+// ---------------------------------------------------------------------------
+
+/** An arrow key moves the grid previewed one screen pixel; with Shift a tenth of a world pixel. */
+export const NUDGE_FINE_STEP = 0.1;
+
+const NUDGE_ARROWS: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+/** Whether a key pressed on `target` is that control's own: a text field's arrows move its caret. */
+function typesText(target: EventTarget | null): boolean {
+  // Not `instanceof Element`: a popout window's elements are not this window's.
+  if (target === null || !('closest' in target) || typeof target.closest !== 'function') return false;
+  return (target as Element).closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]') !== null;
+}
+
+/**
+ * While a grid is previewed (`result`), the arrow keys of the view's window move it, one screen
+ * pixel at the view's zoom, or `NUDGE_FINE_STEP` world pixels with Shift: a fit made by hand when
+ * what was found or measured lies beside the lines. The offsets stay within a cell
+ * (`nudgedAlignment`). Taken in the capture phase and kept from the map's own shortcuts (the
+ * arrows step the turn); a text field keeps its arrows. Only a preview: Apply writes it, closing
+ * forgets it.
+ */
+export function useAlignmentNudge(
+  view: AlignmentTabProps['view'],
+  controller: GridAlignmentController | null,
+  result: AlignmentResult | null,
+  setResult: (result: AlignmentResult) => void,
+  gridType: GridType,
+): void {
+  const win = view?.containerEl?.ownerDocument.defaultView;
+  useEffect(() => {
+    if (!win || !result) return undefined;
+    const handler = (event: KeyboardEvent): void => {
+      const arrow = NUDGE_ARROWS[event.key];
+      if (!arrow || event.altKey || event.ctrlKey || event.metaKey || typesText(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const zoom = view?.renderer?.getViewportInstance?.()?.scale.x ?? 1;
+      const step = event.shiftKey ? NUDGE_FINE_STEP : 1 / (zoom > 0 && Number.isFinite(zoom) ? zoom : 1);
+      const next = nudgedAlignment(result, arrow[0] * step, arrow[1] * step, gridType);
+      setResult(next);
+      controller?.showPreview(next);
+    };
+    win.addEventListener('keydown', handler, true);
+    return () => win.removeEventListener('keydown', handler, true);
+  }, [win, view, controller, result, setResult, gridType]);
 }
 
 // ---------------------------------------------------------------------------

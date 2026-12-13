@@ -7,6 +7,7 @@ export const align: Translation = {
   'align.cornerFirst': 'Clique em um canto de uma célula.',
   'align.cornerNext': 'Agora no próximo canto à direita.',
   'align.find': 'Detecção automática',
+  'align.arrowsNudge': 'As setas movem a grade um pixel de tela; Shift+setas, um décimo de pixel do mapa.',
   'align.flat': 'Plana',
   'align.flatHexes': 'hexágonos de topo plano',
   'align.freehandHint': 'Aproxime até que uma célula de prévia cubra uma célula do mapa e clique.',

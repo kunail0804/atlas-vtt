@@ -6,6 +6,7 @@ export const align = {
   "align.cornerFirst": "Fai clic su un angolo di una cella.",
   "align.cornerNext": "Ora sull’angolo successivo a destra.",
   "align.find": "Rilevamento automatico",
+  "align.arrowsNudge": "Le frecce spostano la griglia di un pixel dello schermo, Maiusc+frecce di un decimo di pixel della mappa.",
   "align.flat": "Lato in alto",
   "align.flatHexes": "esagoni con lato in alto",
   "align.freehandHint": "Regola lo zoom finché una cella dell’anteprima copre una cella della mappa, poi fai clic.",
