@@ -37,7 +37,27 @@ export function collectionNameProblem(name: string): string | null {
   return null;
 }
 
+/**
+ * Why `name` cannot name a scene, or null when it can. A scene's map file
+ * carries its name, so the name must be a valid file name: creating and
+ * renaming a scene ask the same.
+ */
+export function sceneNameProblem(name: string): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return t('names.enter');
+  if (INVALID_NAME_CHARACTERS.test(trimmed)) return t('names.invalidScene');
+  return null;
+}
+
+/** `name` with every character a file name cannot carry made `-`. */
+const withValidCharacters = (name: string): string => name.trim().replace(new RegExp(INVALID_NAME_CHARACTERS.source, 'g'), '-');
+
 /** `name` as a folder name: characters a folder cannot carry become `-`, a leading dot goes. */
 export function collectionFolderName(name: string): string {
-  return name.trim().replace(new RegExp(INVALID_NAME_CHARACTERS.source, 'g'), '-').replace(/^\.+/, '').trim() || 'Collection';
+  return withValidCharacters(name).replace(/^\.+/, '').trim() || 'Collection';
+}
+
+/** `name`, taken from elsewhere (a map's), as a scene name: characters a file name cannot carry become `-`. */
+export function sceneNameFrom(name: string): string {
+  return withValidCharacters(name).trim() || 'Scene';
 }

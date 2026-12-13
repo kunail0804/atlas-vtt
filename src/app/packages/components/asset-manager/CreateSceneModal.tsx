@@ -2,7 +2,8 @@ import React, { useState, useRef, useEffect, useId } from 'react';
 import { motion } from 'framer-motion';
 import { MapIcon } from 'lucide-react';
 import type { AssetService } from '../../../services/AssetService';
-import { createScene, SceneNameTakenError } from '../../../services/createScene';
+import { createScene, SceneNameProblemError, SceneNameTakenError } from '../../../services/createScene';
+import { sceneNameProblem } from '../../../services/assetPaths';
 import { useAtlasUI } from '../../../react/root/AtlasUIContext';
 import { CloseButton } from '../primitives/CloseButton';
 import { Button } from '../primitives/button';
@@ -40,6 +41,7 @@ export default function CreateSceneModal({
   const { tags, createTag, isCreatingTag } = useAssetTags(assetService, isOpen, selectedCollection, 'maps');
   const inputRef = useRef<HTMLInputElement>(null);
   const nameId = useId();
+  const nameErrorId = useId();
   const { app } = useAtlasUI();
   const [hasSetDefaultName, setHasSetDefaultName] = useState(false);
 
@@ -83,8 +85,11 @@ export default function CreateSceneModal({
     }
   }, [isOpen, onClose]);
 
+  // Said beside the field as it is typed, as Create folder does; an empty name only keeps the button disabled.
+  const nameError = sceneName.trim() === '' ? null : sceneNameProblem(sceneName);
+
   const handleCreate = async () => {
-    if (!sceneName.trim() || !assetService || isCreating || isCreatingTag) return;
+    if (!sceneName.trim() || nameError || !assetService || isCreating || isCreatingTag) return;
 
     setIsCreating(true);
     try {
@@ -104,6 +109,10 @@ export default function CreateSceneModal({
       // Notify that scene was created (this will close the asset manager)
       onSceneCreated();
     } catch (error) {
+      if (error instanceof SceneNameProblemError) {
+        showNotice(error.message);
+        return;
+      }
       if (error instanceof SceneNameTakenError) {
         showNotice(t('am.scene.nameTaken', { name: error.sceneName }));
         return;
@@ -194,7 +203,10 @@ export default function CreateSceneModal({
               onChange={(e) => setSceneName(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={t('am.scene.namePlaceholder')}
+              aria-invalid={nameError !== null || undefined}
+              {...(nameError ? { 'aria-describedby': nameErrorId } : {})}
             />
+            {nameError && <p id={nameErrorId} className="atlas-csm-hint atlas-csm-hint--error" role="alert">{nameError}</p>}
           </div>
 
           <TagPicker
@@ -208,7 +220,7 @@ export default function CreateSceneModal({
 
         <div className="atlas-create-scene-footer">
           <Button variant="outline" size="sm" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button variant="default" size="sm" onClick={() => { void handleCreate(); }} disabled={!sceneName.trim() || !assetService || isCreating || isCreatingTag}>
+          <Button variant="default" size="sm" onClick={() => { void handleCreate(); }} disabled={!sceneName.trim() || nameError !== null || !assetService || isCreating || isCreatingTag}>
             {isCreating ? t('am.create.creating') : t('am.scene.create')}
           </Button>
         </div>

@@ -1,7 +1,7 @@
 import { normalizePath, type App } from 'obsidian';
 import type { AssetService } from './AssetService';
 import { getLoadedAtlasView } from '../plugin/atlasLeaves';
-import { INVALID_NAME_CHARACTERS } from './assetPaths';
+import { sceneNameProblem } from './assetPaths';
 import { t } from '../i18n';
 import { showNotice } from '../ui/notice';
 
@@ -23,8 +23,9 @@ export async function renameScene(app: App, assetService: AssetService, sceneId:
   const name = requestedName.trim();
   const scene = await assetService.getAssetById(sceneId);
   if (!name || scene?.type !== 'scene') return false;
-  if (INVALID_NAME_CHARACTERS.test(name)) {
-    showNotice(t('names.invalidScene'));
+  const problem = sceneNameProblem(name);
+  if (problem) {
+    showNotice(problem);
     return false;
   }
 
