@@ -28,14 +28,14 @@ export async function readBundleArchive(data: Blob, onProgress: BundleProgressLi
   try {
     zip = await JSZip.loadAsync(await data.arrayBuffer());
   } catch {
-    throw new Error('This file is not a readable zip archive.');
+    throw new Error(t('bundle.notZip'));
   }
   const entry = zip.file(BUNDLE_MANIFEST);
-  if (!entry) throw new Error('This file is not an Atlas collection export.');
+  if (!entry) throw new Error(t('bundle.notExport'));
   try {
     return { zip, manifest: JSON.parse(await entry.async('string')) as unknown };
   } catch {
-    throw new Error('This collection export is damaged.');
+    throw new Error(t('bundle.damaged'));
   }
 }
 

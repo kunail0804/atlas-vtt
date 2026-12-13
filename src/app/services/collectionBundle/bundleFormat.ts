@@ -4,6 +4,7 @@ import { isRecord } from '../../utils/guards';
 import { LEGACY_SNAPSHOTS_DIR } from '../../snapshots/snapshotPaths';
 import { STATBLOCK_IMAGE_KEYS, type StatblockImageKey } from '../statblockImageKeys';
 import { t } from '../../i18n';
+import { isSourceManifestLike } from '../../compendium/sourceFormat';
 
 /** Bumped when the zip layout or manifest shape changes: the newest format this version reads and writes. */
 export const BUNDLE_FORMAT = 9;
@@ -165,6 +166,8 @@ const isBundleRelease = (value: unknown): value is BundleRelease =>
 
 /** Why a bundle cannot be imported, or null when its manifest is sound. */
 export function manifestProblem(value: unknown): string | null {
+  // Compendium sources are Atlas zips with a manifest of their own, installed elsewhere.
+  if (isSourceManifestLike(value)) return t('bundle.compendiumSource', { library: t('compendium.libraryTitle'), install: t('compendium.installFile') });
   if (!isRecord(value) || typeof value.format !== 'number') return t('bundle.notExport');
   if (value.format > BUNDLE_FORMAT) return t('bundle.tooNew');
   if (value.format < OLDEST_BUNDLE_FORMAT) return t('bundle.tooOld');

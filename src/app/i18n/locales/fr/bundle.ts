@@ -40,6 +40,8 @@ export const bundle: Translation = {
   'bundle.step.adding': 'Ajout des fichiers : {n} sur {total}…',
   'bundle.step.checking': 'Vérification des fichiers : {n} sur {total}…',
   'bundle.notExport': 'Ce fichier n\'est pas un export de collection Atlas.',
+  'bundle.compendiumSource': 'Ce fichier est une source du compendium, pas un export de collection. Installez-la depuis {library} → {install}',
+  'bundle.notZip': 'Ce fichier n\'est pas une archive zip lisible.',
   'bundle.tooNew': 'Cette collection a été exportée par une version plus récente d\'Atlas. Mettez Atlas à jour pour l\'importer.',
   'bundle.tooOld': 'Cet export de collection est trop ancien pour être importé.',
   'bundle.damaged': 'Cet export de collection est endommagé.',
