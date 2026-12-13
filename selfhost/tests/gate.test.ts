@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
-import { JoinGate } from '../relay/gate.ts';
+import { JoinGate, WRONG_CODE_LIMIT } from '../relay/gate.ts';
 
 /** A socket that is open and keeps nothing: the gate only sends to it and watches it close. */
 function openSocket(): WebSocket {
@@ -38,5 +38,21 @@ describe('the join gate tells the GM of a seat asked back', () => {
       { name: 'Dora', seatConnected: undefined },
     ]);
     joinGate.closeAll(1000);
+  });
+});
+
+describe('the join gate and the code it asks for (#183)', () => {
+  it('refuses an empty field without counting it towards the pause, and still pauses on wrong codes', () => {
+    const toGm = vi.fn();
+    const joinGate = new JoinGate({ codeHash: null, ask: false }, { toGm, changed: vi.fn(), seatConnected: () => false }, () => 1_000);
+    // No code set: the name alone passes.
+    expect(joinGate.check(undefined)).toBe('ok');
+    joinGate.set('123456', false);
+    for (let tries = 0; tries < WRONG_CODE_LIMIT * 2; tries += 1) expect(joinGate.check(undefined)).toBe('wrong');
+    expect(toGm).not.toHaveBeenCalled();
+    expect(joinGate.check('123456')).toBe('ok');
+    for (let tries = 0; tries < WRONG_CODE_LIMIT; tries += 1) joinGate.check('000000');
+    expect(toGm).toHaveBeenCalledWith(expect.objectContaining({ t: 'gate-paused' }));
+    expect(joinGate.check('123456')).toBe('paused');
   });
 });

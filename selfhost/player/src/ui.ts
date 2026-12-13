@@ -5,7 +5,7 @@ const NAME_KEY = 'atlas-vtt:name';
 
 /** Why the relay closed, in the player's words. */
 const CLOSE_TEXT: Readonly<Record<number, string>> = {
-  [CLOSE.wrongCode]: 'Code incorrect. Vérifie le code que le MJ t\'a donné.',
+  [CLOSE.wrongCode]: 'Code incorrect. Tape le code de la table que le MJ t\'a donné, ou ton code personnel.',
   [CLOSE.paused]: 'Trop de codes faux ont été tentés : les arrivées sont en pause pour quelques minutes.',
   [CLOSE.declined]: 'Le MJ a refusé ton entrée.',
   [CLOSE.noAnswer]: 'Le MJ n\'a pas répondu à temps. Tu peux réessayer.',
@@ -22,7 +22,12 @@ const CLOSE_TEXT: Readonly<Record<number, string>> = {
   [CLOSE.protocol]: 'Erreur de communication avec la table.',
 };
 
-export function closeText(code: number): string {
+/** A table that asks for a code, refused to a page that sent none: the same close as a wrong code, told as what it is. */
+const CODE_NEEDED = 'Cette table demande un code : tape le code de la table que le MJ t\'a donné, ou ton code personnel.';
+
+/** Why the relay closed; `sentCode`: whether the page sent a code, since a table that asks for one refuses an empty field as a wrong code. */
+export function closeText(code: number, sentCode = true): string {
+  if (code === CLOSE.wrongCode && !sentCode) return CODE_NEEDED;
   return CLOSE_TEXT[code] ?? 'Connexion perdue.';
 }
 
@@ -46,12 +51,14 @@ export function askToJoin(host: HTMLElement, error: string | null): Promise<Join
     name.setAttribute('autocomplete', 'nickname');
     name.value = window.localStorage.getItem(NAME_KEY) ?? '';
     nameLabel.append(name);
-    const codeLabel = element('label', 'join-label', 'Code à 6 chiffres (si le MJ t\'en a donné un)');
+    // The page cannot know whether the table asks for a code: the label says which codes, and when the field may stay empty.
+    const codeLabel = element('label', 'join-label', 'Code de la table ou ton code personnel (6 chiffres)');
+    const codeHelp = element('span', 'join-help', 'Le MJ te donne le code de la table. Laisse vide seulement si le MJ te dit que sa table n\'en demande pas.');
     const code = element('input', 'join-input');
     code.inputMode = 'numeric';
     code.maxLength = 7;
     code.placeholder = '000 000';
-    codeLabel.append(code);
+    codeLabel.append(code, codeHelp);
     const problem = element('p', 'join-error');
     const button = element('button', 'join-button', 'Entrer');
     button.type = 'submit';
