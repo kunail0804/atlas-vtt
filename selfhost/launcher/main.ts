@@ -5,7 +5,7 @@ import { startArguments } from './channel.ts';
 import { manual } from './man.ts';
 import { logFile } from './paths.ts';
 import { me, sessionToken, type Me } from './service.ts';
-import { COMMAND, UserError, ask, inputEnded, log, pause } from './system.ts';
+import { COMMAND, UserError, ask, inputEnded, log, pause, showWithoutTerminal } from './system.ts';
 import { updateNotice } from './update.ts';
 import { VERSION } from './version.ts';
 
@@ -142,7 +142,10 @@ if (Deno.args.length > 0) {
 } else if (!Deno.stdin.isTerminal()) {
   // Started without a terminal (a file manager, or input from a pipe): the menu could read nothing and
   // would show itself again forever.
-  console.log(`Le menu d'Atlas a besoin d'un terminal. Ouvre un terminal dans ce dossier et tape ${COMMAND}, ou ${COMMAND} man pour les commandes.`);
+  const message = `Le menu d'Atlas a besoin d'un terminal. Ouvre un terminal dans ce dossier et tape ${COMMAND}, ou ${COMMAND} man pour les commandes.`;
+  console.log(message);
+  // No terminal shows the line either (a double-click in a file manager): a dialog or a notification does.
+  if (!Deno.stdout.isTerminal()) await showWithoutTerminal(message);
   Deno.exit(1);
 } else {
   // The window stays until the GM leaves, whatever goes wrong in between.

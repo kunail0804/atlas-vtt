@@ -64,6 +64,29 @@ export async function pickFolder(title: string): Promise<string | null> {
   return null;
 }
 
+/** How a message is shown to a GM who has no terminal, in the order tried: the first tool this machine has shows it. */
+export function messageShows(os: string, text: string): readonly (readonly [string, readonly string[]])[] {
+  if (os === 'darwin') return [['osascript', ['-e', `display dialog ${JSON.stringify(text)} with title "Atlas" buttons {"OK"} default button "OK"`]]];
+  // Windows opens a console for a double-click: the message is read there.
+  if (os === 'windows') return [];
+  return [
+    ['zenity', ['--info', '--title=Atlas', `--text=${text}`]],
+    ['kdialog', ['--title', 'Atlas', '--msgbox', text]],
+    ['notify-send', ['Atlas', text]],
+  ];
+}
+
+/**
+ * Shows `text` where a GM without a terminal sees it (a dialog, else a notification), and answers the
+ * tool that showed it; null where this machine has none of them, which is no failure.
+ */
+export async function showWithoutTerminal(text: string, os: string = Deno.build.os, runner: (command: string, args: string[]) => Promise<{ code: number }> = run): Promise<string | null> {
+  for (const [command, args] of messageShows(os, text)) {
+    if ((await runner(command, [...args])).code !== -1) return command;
+  }
+  return null;
+}
+
 let ended = false;
 
 /** The GM's answer, trimmed; '' once the input ended (Ctrl+C, Ctrl+D, no terminal), which `inputEnded` then reports. */
