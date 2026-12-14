@@ -46,7 +46,7 @@ function olderVault(): Record<string, string> {
         Hills: { id: 'Hills', uid: 'uid-hills', version: 1, name: 'Hills', tags: {}, settings: { conditions: [], lootCurrency: 'gp' }, createdAt: 1, modifiedAt: 1 },
       },
       assets: {
-        'token-1': { id: 'token-1', type: 'token', name: 'Bog hag', imagePath: ART, tags: ['hag'], collection: 'Fen', statblockPath: 'Bestiary/Hag.md', isPlayerCharacter: true, createdAt: 1, modifiedAt: 5 },
+        'token-1': { id: 'token-1', type: 'token', name: 'Bog hag', imagePath: ART, tags: ['hag'], collection: 'Fen', statblockPath: 'Bestiary/Hag.md', playerCharacter: true, createdAt: 1, modifiedAt: 5 },
       },
     }),
     [ART]: 'IMG',
@@ -67,7 +67,7 @@ async function expectLibraryKept(device: Device, library: ReadonlyMap<string, st
   for (const [path, content] of library) expect(device.files.get(path), path).toBe(content);
   expect([...device.files.keys()].filter((path) => path.startsWith('atlas-vtt/assets/'))).toEqual([ART]);
   const token = await device.assets.getAssetById('token-1');
-  expect(token).toMatchObject({ name: 'Bog hag', tags: ['hag'], statblockPath: 'Bestiary/Hag.md', isPlayerCharacter: true });
+  expect(token).toMatchObject({ name: 'Bog hag', tags: ['hag'], statblockPath: 'Bestiary/Hag.md', playerCharacter: true });
   const collections = await device.assets.getCollections();
   expect(collections.map((collection) => [collection.id, collection.uid])).toEqual([['Fen', 'uid-fen'], ['Hills', 'uid-hills']]);
   expect(await device.assets.starterTokensAdded()).toBe(true);
@@ -127,18 +127,18 @@ describe('an index that cannot be read', () => {
   it('keeps a starter token whose record is there when the library does not say they were added', async () => {
     const { files, local } = await migratedWithBrokenCache();
     const rogue = 'atlas-vtt/collections/Fen/tokens/token-starter-rogue.json';
-    const record = serializeRecord({ id: 'token-starter-rogue', type: 'token', name: 'Rogue', imagePath: ART, tags: [], collection: 'Fen', statblockPath: 'Players/Rogue.md', isPlayerCharacter: true, createdAt: 1, modifiedAt: 2 });
-    const library = JSON.parse(files['atlas-vtt/library.json']) as Record<string, unknown>;
+    const record = serializeRecord({ id: 'token-starter-rogue', type: 'token', name: 'Rogue', imagePath: ART, tags: [], collection: 'Fen', statblockPath: 'Players/Rogue.md', playerCharacter: true, createdAt: 1, modifiedAt: 2 });
+    const library = JSON.parse(files['atlas-vtt/library.json']!) as Record<string, unknown>;
     delete library.starterTokensAdded;
     const device = await start(vaultOf({ ...files, [rogue]: record, 'atlas-vtt/library.json': JSON.stringify(library) }, local));
     await device.assets.vaultChecked();
-    expect(await device.assets.getAssetById('token-starter-rogue')).toMatchObject({ statblockPath: 'Players/Rogue.md', isPlayerCharacter: true });
+    expect(await device.assets.getAssetById('token-starter-rogue')).toMatchObject({ statblockPath: 'Players/Rogue.md', playerCharacter: true });
 
     const settings = { getSetting: () => false } as unknown as SettingsService;
     await addStarterTokens(device.app, device.assets, settings);
     device.assets.cancelScheduledChecks();
 
-    expect(await device.assets.getAssetById('token-starter-rogue')).toMatchObject({ statblockPath: 'Players/Rogue.md', isPlayerCharacter: true, imagePath: ART });
+    expect(await device.assets.getAssetById('token-starter-rogue')).toMatchObject({ statblockPath: 'Players/Rogue.md', playerCharacter: true, imagePath: ART });
     expect([...device.files.keys()].filter((path) => path.startsWith('atlas-vtt/assets/Rogue'))).toEqual([]);
   });
 });
