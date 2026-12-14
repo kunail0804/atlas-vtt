@@ -6,6 +6,7 @@ export const settings = {
   'settings.hotkeys.clear': 'Clear shortcut',
   'settings.hotkeys.defaultSuffix': '{group} · Default: {key}',
   'settings.hotkeys.displaced': 'Unassigned: its default, {key}, is assigned to {action}.',
+  'settings.hotkeys.taken': 'Already assigned to {action}. Clear that shortcut first.',
   'settings.hotkeys.heading': 'Map hotkeys',
   'settings.hotkeys.intro': 'Single keys and combinations',
   'settings.hotkeys.introDesc': 'These shortcuts work only in the active map, outside text fields and dialogs. Select a shortcut field and press a key or combination. Escape cancels recording. Clear a binding before assigning its key to another action. Keys for a held widget work only while you hold its number key, so they can share a key with another shortcut.',

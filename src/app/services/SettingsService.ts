@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { readFogEdge, type FogEdge } from '../fog/fogEdge';
 import { readDragDistance, type DragDistance } from '../measure/dragDistance';
 import type { LegacyPlayerBars } from '../resources/playerVisibilityMigration';
@@ -182,7 +183,7 @@ export class SettingsService {
   setHotkey(id: MapHotkeyId, key: string): void {
     const bindings = this.getHotkeys();
     const conflict = key && availableHotkeys(false).find(action => action.id !== id && bindings[action.id] === key && !canShareHotkey(action.id, id));
-    if (conflict) throw new Error(`Already assigned to ${conflict.label}. Clear that shortcut first.`);
+    if (conflict) throw new Error(t('settings.hotkeys.taken', { action: conflict.label }));
     this.settings.hotkeys = withHotkey(this.settings.hotkeys, id, key);
     this.commit();
   }

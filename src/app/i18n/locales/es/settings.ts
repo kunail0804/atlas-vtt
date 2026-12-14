@@ -6,6 +6,7 @@ export const settings: Translation = {
   'settings.hotkeys.clear': 'Borrar atajo',
   'settings.hotkeys.defaultSuffix': '{group} · Predeterminado: {key}',
   'settings.hotkeys.displaced': 'Sin asignar: su atajo predeterminado, {key}, está asignado a {action}.',
+  'settings.hotkeys.taken': 'Ya está asignado a {action}. Borra primero ese atajo.',
   'settings.hotkeys.heading': 'Atajos del mapa',
   'settings.hotkeys.intro': 'Teclas sueltas y combinaciones',
   'settings.hotkeys.introDesc': 'Estos atajos solo funcionan en el mapa activo, fuera de campos de texto y diálogos. Selecciona un campo de atajo y pulsa una tecla o combinación. Escape cancela la grabación. Borra una asignación antes de asignar su tecla a otra acción. Las teclas de un widget mantenido solo funcionan mientras mantienes pulsada su tecla numérica, así que pueden compartir tecla con otro atajo.',

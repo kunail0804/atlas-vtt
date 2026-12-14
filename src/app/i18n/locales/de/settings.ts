@@ -6,6 +6,7 @@ export const settings: Translation = {
   'settings.hotkeys.clear': 'Tastenkürzel entfernen',
   'settings.hotkeys.defaultSuffix': '{group} · Standard: {key}',
   'settings.hotkeys.displaced': 'Nicht zugewiesen: Sein Standard, {key}, ist {action} zugewiesen.',
+  'settings.hotkeys.taken': 'Bereits {action} zugewiesen. Lösche zuerst dieses Tastenkürzel.',
   'settings.hotkeys.heading': 'Kartentastenkürzel',
   'settings.hotkeys.intro': 'Einzelne Tasten und Kombinationen',
   'settings.hotkeys.introDesc': 'Diese Tastenkürzel wirken nur in der aktiven Karte, außerhalb von Textfeldern und Dialogen. Wähle ein Kürzelfeld und drücke eine Taste oder Kombination. Esc bricht die Aufnahme ab. Entferne eine Belegung, bevor du ihre Taste einer anderen Aktion zuweist. Tasten für ein gehaltenes Widget wirken nur, solange du seine Zifferntaste hältst, daher dürfen sie eine Taste mit einem anderen Kürzel teilen.',
