@@ -91,6 +91,14 @@ export class TrashUnavailableError extends Error {
   }
 }
 
+/** The system refused to move a file to its trash: a removable drive, a network share or a temporary folder has none. */
+export class TrashRefusedError extends Error {
+  constructor(path: string, cause: unknown) {
+    super(`The system did not move ${path} to its trash.`, { cause });
+    this.name = 'TrashRefusedError';
+  }
+}
+
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 /** A listing in reading order: `Track 2` before `Track 10`. */

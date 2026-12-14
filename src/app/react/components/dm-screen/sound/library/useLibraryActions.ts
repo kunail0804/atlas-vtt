@@ -12,7 +12,7 @@ import { runLibraryImport } from '../../../../../soundLibrary/runLibraryImport';
 import { AUDIO_ACCEPT, isAudioPath } from '../../../../../soundLibrary/soundFiles';
 import { pickFolder } from '../../../../../soundLibrary/SoundFolderPicker';
 import type { LibraryFile, SoundLibrary } from '../../../../../soundLibrary/SoundLibrary';
-import { SoundPathReservedError, SoundPathTakenError, SoundVaultPathError, TrashUnavailableError } from '../../../../../soundLibrary/soundLocation';
+import { SoundPathReservedError, SoundPathTakenError, SoundVaultPathError, TrashRefusedError, TrashUnavailableError } from '../../../../../soundLibrary/soundLocation';
 import type { LinkOutcome } from '../../../../../soundLibrary/SoundRoots';
 import { defaultSoundKind, soundRecordOf, type SoundChanges, type StoredSound } from '../../../../../soundLibrary/soundRecords';
 import { loopText, parseLoopText } from '../../../../../soundLibrary/loopPoints';
@@ -28,8 +28,9 @@ import { showNotice } from '../../../../../ui/notice';
 import { runInBackground } from '../../../../../utils/backgroundTask';
 
 /** Tells why an operation on the library's files failed, in the GM's terms. */
-function failure(error: unknown): string {
+export function failure(error: unknown): string {
   if (error instanceof TrashUnavailableError) return t('audio.library.noTrash');
+  if (error instanceof TrashRefusedError) return t('audio.library.trashRefused');
   if (error instanceof SoundPathTakenError) return t('audio.library.nameTaken');
   if (error instanceof SoundPathReservedError) return t('audio.library.reserved');
   if (error instanceof SoundVaultPathError) return t('audio.library.holdsVault');

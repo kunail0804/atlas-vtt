@@ -360,6 +360,7 @@ export const audio: Translation = {
   'audio.library.reserved': 'Dieser Ordner enthält die Stimmungen und Einträge von Atlas, keine Sounds.',
   'audio.library.holdsVault': 'Dieser Ordner enthält diesen Tresor, den die Bibliothek nie ändert.',
   'audio.library.noTrash': 'Dieses Obsidian hat keinen System-Papierkorb dafür, daher wurde nichts gelöscht.',
+  'audio.library.trashRefused': 'Dieser Ordner hat keinen Papierkorb (Wechseldatenträger, Netzwerkfreigabe oder temporärer Ordner), daher wurde nichts gelöscht. Lösche die Datei in deinem Dateimanager, wenn du sie loswerden willst.',
   'audio.library.nameTaken': 'Etwas mit diesem Namen gibt es dort bereits.',
   'audio.library.badName': 'Ein Name darf nicht leer sein, nicht mit einem Punkt beginnen und keines dieser Zeichen enthalten: \\ / : * ? " < > | # ^ [ ].',
   'audio.library.failed': 'Das hat nicht geklappt. Den Grund findest du in der Konsole.',

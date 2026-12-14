@@ -1,7 +1,7 @@
 import { isAudioPath } from './soundFiles';
 import type { NodeFiles, NodeStat } from './nodeFiles';
 import { isListableName, joinRelative, safeRelative } from './soundPaths';
-import { SoundPathError, SoundPathTakenError, SoundVaultPathError, sortedListing, TrashUnavailableError, type SoundFileEntry, type SoundFolderEntry, type SoundListing, type SoundLocation } from './soundLocation';
+import { SoundPathError, SoundPathTakenError, SoundVaultPathError, sortedListing, TrashRefusedError, TrashUnavailableError, type SoundFileEntry, type SoundFolderEntry, type SoundListing, type SoundLocation } from './soundLocation';
 import { readAsBlob, readRangeOf, writeFromBlob } from './externalBytes';
 
 const isMissing = (error: unknown): boolean => {
@@ -195,7 +195,9 @@ export class ExternalLocation implements SoundLocation {
   async trash(path: string): Promise<void> {
     const { trashItem } = this.deps;
     if (!trashItem) throw new TrashUnavailableError();
-    await trashItem(await this.removable(path));
+    const absolute = await this.removable(path);
+    // Never deleted instead: the file stays where the system has no trash for it
+    await trashItem(absolute).catch((error: unknown) => { throw new TrashRefusedError(path, error); });
   }
 
   /** Linux' recursive watch costs a watch per folder on older systems, and a system without one throws: the rescan on opening the library and on returning to the window covers it. */
