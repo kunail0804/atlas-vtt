@@ -86,5 +86,5 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('the page beyond a 
     // The map's dark parts are the lighting's: the scene is lit, the curtain lifted.
     expect(seen.at(-1)?.[0]).toBeLessThan(10);
     expect(seen.slice(0, beyond.length)).toEqual(beyond.map(() => BACKGROUND));
-  }, 120_000);
+  }, 60_000);
 });

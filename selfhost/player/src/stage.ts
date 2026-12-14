@@ -1,5 +1,6 @@
 import { Application, Container } from 'pixi.js';
 import { Viewport } from 'pixi-viewport';
+import { RenderScheduler, requestRender } from '../../../src/app/pixi/RenderScheduler.ts';
 
 /** The players' canvas: a viewport that pans and zooms, holding the scene's layers in drawing order. */
 export interface Stage {
@@ -22,6 +23,9 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
   const app = new Application();
   await app.init({ resizeTo: host, background: PAGE_BACKGROUND, antialias: true, autoDensity: true, resolution: window.devicePixelRatio });
   host.appendChild(app.canvas);
+  // As the plugin: the stage renders only when something on it changed, so a still map costs nothing.
+  // What PIXI cannot see asks for a render itself (the lighting does; a resize clears the canvas).
+  new RenderScheduler(app);
   const viewport = new Viewport({ screenWidth: host.clientWidth, screenHeight: host.clientHeight, events: app.renderer.events });
   viewport.drag().pinch().wheel().decelerate();
   viewport.clampZoom({ minScale: 0.05, maxScale: 8 });
@@ -44,7 +48,10 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
   fog.zIndex = 950;
   pins.zIndex = 1000;
   viewport.addChild(map, tokens, annotations, fog, pins);
-  app.renderer.on('resize', (width: number, height: number) => viewport.resize(width, height));
+  app.renderer.on('resize', (width: number, height: number) => {
+    viewport.resize(width, height);
+    requestRender(app);
+  });
   return { app, viewport, map, tokens, annotations, fog, pins };
 }
 
