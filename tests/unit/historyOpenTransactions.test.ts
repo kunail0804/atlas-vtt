@@ -53,7 +53,7 @@ describe('undo and redo while the audio panel holds its edit open', () => {
     expect([tokenX(store, piece), volume(store, audio)]).toEqual([0, 0.5]);
   });
 
-  it('takes back a file renamed while the panel was open together with the panel\'s step', () => {
+  it('keeps a file renamed while the panel was open out of the panel\'s step', () => {
     const { store, history, audio, piece } = audioScene();
     const other = store.getState().addToken({ x: 0, y: 0, imagePath: 'art/y.png' });
     history().clear();
@@ -63,7 +63,7 @@ describe('undo and redo while the audio panel holds its edit open', () => {
     closePanel();
     expect(history().pastStates).toHaveLength(2);
     history().undo();
-    expect(store.getState().objects.tokens[other]?.imagePath).toBe('art/y.png');
+    expect(store.getState().objects.tokens[other]?.imagePath).toBe('art/y2.png');
     expect(tokenX(store, piece)).toBe(70);
   });
 });

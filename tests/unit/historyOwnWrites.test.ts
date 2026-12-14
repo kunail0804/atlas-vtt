@@ -11,7 +11,7 @@ import { removeUndefinedSenses } from '../../src/app/services/collectionSenseCle
 import { deleteCollectionWidget } from '../../src/app/services/collectionWidgetDeletion';
 import { WidgetSyncService } from '../../src/app/services/WidgetSyncService';
 import { createViewAtlasStore, type ViewAtlasStore } from '../../src/app/storeFactory';
-import { getHistoryStore } from '../../src/app/stores/history';
+import { getHistoryStore, runUntracked } from '../../src/app/stores/history';
 import type { ResourceDefinition } from '../../src/app/resources/resourceTypes';
 import type { CounterWidget } from '../../src/app/types/widgetTypes';
 import { createInMemoryApp } from '../mocks/inMemoryVault';
@@ -63,6 +63,63 @@ describe('a renamed file that the map uses', () => {
     history().undo();
     expect(token(store, a)).toMatchObject({ x: 0 });
     expect(store.getState().objects.pins[pin]?.notePath).toBe('notes/The Vault.md');
+  });
+});
+
+describe('a renamed file whose token the undone step changed', () => {
+  it('keeps the token\'s new art path when its own move is undone and redone', () => {
+    const { store, history } = openStore();
+    const a = store.getState().addToken({ x: 0, y: 0, imagePath: 'atlas-vtt/assets/Fighter.webp' });
+    store.getState().moveToken(a, 70, 0);
+    rename(store, 'atlas-vtt/assets/Fighter.webp', 'atlas-vtt/assets/Fighter recette.webp');
+    history().undo();
+    expect(token(store, a)).toMatchObject({ x: 0, imagePath: 'atlas-vtt/assets/Fighter recette.webp' });
+    history().redo();
+    expect(token(store, a)).toMatchObject({ x: 70, imagePath: 'atlas-vtt/assets/Fighter recette.webp' });
+  });
+
+  it('keeps the token\'s new art path when its folder was renamed', () => {
+    const { store, history } = openStore();
+    const a = store.getState().addToken({ x: 0, y: 0, imagePath: 'art/heroes/a.png', statblockPath: 'art/heroes/a.md' });
+    store.getState().moveToken(a, 70, 0);
+    runUntracked(store, () => store.getState().retargetRenamedFolder('art/heroes', 'art/party'));
+    history().undo();
+    expect(token(store, a)).toMatchObject({ x: 0, imagePath: 'art/party/a.png', statblockPath: 'art/party/a.md' });
+    history().redo();
+    expect(token(store, a)).toMatchObject({ x: 70, imagePath: 'art/party/a.png' });
+  });
+
+  it('keeps a pin\'s new note path when its own move is undone', () => {
+    const { store, history } = openStore();
+    const pin = store.getState().addNotePin(10, 10, 'notes/Vault.md#Door');
+    store.getState().updateNotePin(pin, { x: 40 });
+    rename(store, 'notes/Vault.md', 'notes/The Vault.md');
+    history().undo();
+    expect(store.getState().objects.pins[pin]).toMatchObject({ x: 10, notePath: 'notes/The Vault.md#Door' });
+  });
+
+  it('keeps the new map image when the step that set it is undone and redone', () => {
+    const { store, history } = openStore();
+    store.getState().setBackground('maps/vault.webp');
+    store.getState().setBackground('maps/cellar.webp');
+    rename(store, 'maps/vault.webp', 'maps/old-vault.webp');
+    history().undo();
+    expect(store.getState().background).toBe('maps/old-vault.webp');
+    history().redo();
+    expect(store.getState().background).toBe('maps/cellar.webp');
+  });
+
+  it('records the rename as no step and leaves the other tokens of a step alone', () => {
+    const { store, history } = openStore();
+    const a = store.getState().addToken({ x: 0, y: 0, imagePath: 'art/a.png' });
+    const b = store.getState().addToken({ x: 0, y: 0, imagePath: 'art/b.png' });
+    store.getState().moveToken(a, 70, 0);
+    rename(store, 'art/a.png', 'art/a2.png');
+    runUntracked(store, () => store.getState().moveToken(b, 140, 0));
+    const steps = history().pastStates.length;
+    history().undo();
+    expect(history().pastStates).toHaveLength(steps - 1);
+    expect(token(store, b)).toMatchObject({ x: 140, imagePath: 'art/b.png' });
   });
 });
 

@@ -45,6 +45,7 @@ import { readExploredMask } from './lighting/exploredMaskCodec';
 import { clampLitThreshold, readSceneLighting } from './lighting/sceneLightingOptions';
 import { isPinLabelKind, nextPinLabel } from './tools/pinLabels';
 import { movedFolderPathOf, movedPathOf, rewriteMapReferences } from './services/renamedPaths';
+import { followMovedPaths } from './services/renamedPathsInHistory';
 import { conditionValue, removeCondition, setConditionValue } from './utils/conditionValues';
 import { HydrationTracker } from './stores/hydrationTracker';
 import { isolateListeners } from './stores/isolatedListeners';
@@ -779,13 +780,15 @@ export function createViewAtlasStore(app: App, viewId: string, plugin?: AtlasVTT
             }
           }),
 
-          retargetRenamedFile: (oldPath, newPath) => set((draft) => {
-            rewriteMapReferences(draft, movedPathOf([{ from: oldPath, to: newPath }]));
-          }),
+          retargetRenamedFile: (oldPath, newPath) => {
+            const moved = movedPathOf([{ from: oldPath, to: newPath }]);
+            followMovedPaths(store, moved, () => set((draft) => void rewriteMapReferences(draft, moved)));
+          },
 
-          retargetRenamedFolder: (oldPath, newPath) => set((draft) => {
-            rewriteMapReferences(draft, movedFolderPathOf([{ from: oldPath, to: newPath }]));
-          }),
+          retargetRenamedFolder: (oldPath, newPath) => {
+            const moved = movedFolderPathOf([{ from: oldPath, to: newPath }]);
+            followMovedPaths(store, moved, () => set((draft) => void rewriteMapReferences(draft, moved)));
+          },
 
           deleteToken: (id) => set((draft) => {
             delete draft.objects.tokens[id];
