@@ -173,6 +173,12 @@ export const TEXT = {
       busy: 'La carte du MJ ne peut pas prendre de dessin pour l\'instant.',
     } satisfies Record<DrawRefusal, string>,
   },
+  cache: {
+    heading: 'Stockage de cette page',
+    reading: 'Lecture…',
+    usage: (used: string, budget: string): string => `Images et sons gardés : ${used} Mo sur ${budget} Mo`,
+    clear: 'Vider le cache',
+  },
   sound: {
     menu: 'Son',
     prompt: 'La table joue de la musique ou une ambiance. Ton navigateur attend ton accord pour la faire entendre.',

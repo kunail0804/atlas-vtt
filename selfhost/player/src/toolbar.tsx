@@ -25,6 +25,7 @@ import { setRollText } from '../../../src/app/gameSystems/diceSets.ts';
 import { parseFormula } from '../../../src/app/tools/parseFormula.ts';
 import { emptyTrayMemory, type DiceTrayMemory } from '../../../src/app/tools/diceTrayMemory.ts';
 import { LASER_COLOR_HINT, LASER_COLOR_SWATCHES, LASER_SIZE_MAX, LASER_SIZE_MIN } from '../../../src/app/tools/laserPointerSettings.ts';
+import { CacheSection, type CacheHost } from './cacheSection.tsx';
 import { TEXT } from './text.ts';
 import type { PlayerTool, ToolSettingsStore } from './toolSettings.ts';
 import type { SharedSoundLifecycle } from '../../../src/app/online/protocol/sound.ts';
@@ -58,6 +59,7 @@ export interface ToolbarHost {
   toggleChat(): void;
   toggleBook(): void;
   readonly sound: SoundHost;
+  readonly cache: CacheHost;
 }
 
 /** What the page tells the toolbar. */
@@ -337,6 +339,7 @@ function PlayerToolbar({ host, state }: { host: ToolbarHost; state: () => Toolba
                 ))}
               </div>
             </div>
+            <CacheSection cache={host.cache} />
             <div className="atlas-dropdown-section">
               <DropdownToggleRow label={TEXT.sound.mute} value={sound.muted} onChange={() => (sound.muted ? host.sound.enable() : host.sound.settings.update({ muted: true }))} />
             </div>
