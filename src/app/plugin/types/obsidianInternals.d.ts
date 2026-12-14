@@ -29,7 +29,15 @@ declare module 'obsidian' {
     /** Core plugin registry; read only to tell the GM what Obsidian Sync leaves out. */
     internalPlugins?: {
       getEnabledPluginById?(id: 'sync'): ObsidianSyncPlugin | null;
+      /** Bases while it is on, null while it is off. */
+      getEnabledPluginById?(id: 'bases'): BasesCorePlugin | null;
     };
+  }
+
+  /** What the Bases core plugin holds; every member may be gone in another version of Obsidian. */
+  interface BasesCorePlugin {
+    /** The view registered under an id, by Bases itself or a plugin; null once Bases was turned off and on, which forgets plugins' views. */
+    getRegistration?(viewId: string): unknown;
   }
 
   /** What Obsidian Sync's plugin holds; every member may be gone in another version of Obsidian. */

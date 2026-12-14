@@ -13,5 +13,7 @@ declare module 'obsidian' {
     on(name: 'atlas-vtt:collection-settings-changed', callback: (collectionId: string) => unknown, ctx?: unknown): EventRef;
     /** Triggered by Atlas VTT when the statblock beside a note appeared or went (`NoteStatblockPanel`). */
     on(name: 'atlas-vtt:statblock-panel-changed', callback: () => unknown, ctx?: unknown): EventRef;
+    /** Obsidian's own, undocumented: a code block processor came or went, as when a core plugin such as Bases is turned on or off. */
+    on(name: 'post-processor-change', callback: () => unknown, ctx?: unknown): EventRef;
   }
 }
