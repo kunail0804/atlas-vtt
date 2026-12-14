@@ -3,6 +3,7 @@
  * of the same note: a lineage is never chosen without its species.
  */
 
+import { EFFECTS_KEY } from '../../src/app/compendium/effectFormat.ts';
 import { entryProperties, FOLDERS, type BuildContext } from './context.ts';
 import { noteText, type Note } from './notes.ts';
 import { indexOf, list, nameOf, names, num, prose, records, text, type Json } from './values.ts';
@@ -40,16 +41,19 @@ export function speciesNotes(context: BuildContext): Note[] {
     const index = indexOf(entry);
     const subspecies = context.data(subspeciesFile(context))
       .filter((candidate) => indexOf(candidate.race) === index || indexOf(candidate.species) === index);
+    const speed = num(entry.speed);
     const properties = {
       ...entryProperties(context, 'species'),
       name: nameOf(entry),
       'creature-type': text(entry.type),
       size: text(entry.size),
-      speed: num(entry.speed),
+      speed,
       'ability-bonuses': abilityBonuses(entry.ability_bonuses),
       languages: names(entry.languages),
       traits: names(entry.traits),
       [context.edition === '2014' ? 'subraces' : 'lineages']: subspecies.map(nameOf),
+      // The walking speed a character of the species moves at
+      [EFFECTS_KEY]: speed === undefined ? [] : [{ speed }],
     };
     const body = [
       ...[entry.age, entry.alignment, entry.size_description, entry.language_desc]
