@@ -44,6 +44,8 @@ export interface Asset {
   tags?: string[];
   /** Epoch milliseconds of the last change to the stored record. */
   modifiedAt: number;
+  /** The GM marked it as a favourite. */
+  favorite?: true;
 }
 
 export interface TokenAsset extends Asset {

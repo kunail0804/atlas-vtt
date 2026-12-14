@@ -43,6 +43,11 @@ export interface BaseAsset {
   filePath?: string;
   createdAt: number;
   modifiedAt: number;
+  /**
+   * Set (only ever to true) on the assets the GM marked as favourites. Kept in the record file, so every
+   * device of the vault shares it; older versions read a record whole and write it back with this field.
+   */
+  favorite?: true;
 }
 
 export interface TokenAsset extends BaseAsset {
@@ -1521,6 +1526,25 @@ export class AssetService {
       if (asset?.type !== 'token' || (asset.playerCharacter === true) === on) continue;
       const { playerCharacter: _was, ...rest } = asset;
       assets[id] = on ? { ...rest, playerCharacter: true, modifiedAt } : { ...rest, modifiedAt };
+      changed = true;
+    }
+    if (changed) await this.saveMetadata();
+  }
+
+  /**
+   * Marks assets as favourites, or no longer, in one save: an edit like any other, written to each
+   * record file and stamped; the mark is stored only as true. Assets already as asked are left alone.
+   */
+  async setFavorites(ids: readonly string[], on: boolean): Promise<void> {
+    await this.ensureLoaded();
+    const assets = this.metadata!.assets;
+    const modifiedAt = Date.now();
+    let changed = false;
+    for (const id of ids) {
+      const asset = assets[id];
+      if (!asset || (asset.favorite === true) === on) continue;
+      const { favorite: _was, ...rest } = asset;
+      assets[id] = on ? { ...rest, favorite: true, modifiedAt } : { ...rest, modifiedAt };
       changed = true;
     }
     if (changed) await this.saveMetadata();

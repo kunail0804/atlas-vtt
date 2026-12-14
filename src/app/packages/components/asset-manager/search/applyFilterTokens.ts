@@ -10,6 +10,8 @@ import { rangeValue, statblockValue, type FilterKeyword } from './filterKeywords
 export interface SearchFilters {
   selection: CreatureFilterSelection;
   tagIds: string[];
+  /** Only the GM's favourites. */
+  favorites: boolean;
 }
 
 interface Sources {
@@ -39,7 +41,7 @@ export function applyFilterTokens(
   filters: SearchFilters,
   { facets, tags }: Sources,
 ): { filters: SearchFilters; words: string[] } {
-  let { selection, tagIds } = filters;
+  let { selection, tagIds, favorites } = filters;
   const words: string[] = [];
   for (const token of tokens) {
     const { keyword, value, negated } = token;
@@ -54,6 +56,9 @@ export function applyFilterTokens(
         else words.push(text.slice(token.start, token.end));
         break;
       }
+      case 'favorite':
+        favorites = true;
+        break;
       case 'statblock':
         selection = withStatblockFilter(selection, statblockValue(value) ?? 'any');
         break;
@@ -82,5 +87,5 @@ export function applyFilterTokens(
       }
     }
   }
-  return { filters: { selection, tagIds }, words };
+  return { filters: { selection, tagIds, favorites }, words };
 }

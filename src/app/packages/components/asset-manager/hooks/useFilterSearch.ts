@@ -16,8 +16,8 @@ export interface SearchKeywords {
 }
 
 /** The keywords the search of `tab` understands, and the name search left once they are taken out. */
-export function useSearchKeywords(tab: Tab, definitions: readonly CreatureFilterDefinition[], search: string): SearchKeywords {
-  const keywords = useMemo(() => filterKeywords(tab, definitions), [tab, definitions]);
+export function useSearchKeywords(tab: Tab, definitions: readonly CreatureFilterDefinition[], search: string, favorites = false): SearchKeywords {
+  const keywords = useMemo(() => filterKeywords(tab, definitions, favorites), [tab, definitions, favorites]);
   const lookup = useMemo(() => keywordLookup(keywords), [keywords]);
   const nameQuery = useMemo(() => parseQuery(search, lookup).leftover, [search, lookup]);
   return { keywords, lookup, nameQuery };
@@ -53,14 +53,18 @@ interface FilterSearchOptions {
   tags: readonly Tag[];
   tagIds: readonly string[];
   setTagIds: (update: (current: string[]) => string[]) => void;
+  /** Showing only favourites, where the search offers it (`useSearchKeywords` with `favorites`). */
+  favorites?: { on: boolean; set: (on: boolean) => void };
 }
+
+const NO_FAVORITES = { on: false, set: (): void => undefined };
 
 /**
  * The asset search with filters: typed `keyword:value` tokens become filters
  * when committed, the filter panel edits the same filters, and every active
  * filter shows as a chip.
  */
-export function useFilterSearch({ keywords, setSearch, panel, tags, tagIds, setTagIds }: FilterSearchOptions): FilterSearch {
+export function useFilterSearch({ keywords, setSearch, panel, tags, tagIds, setTagIds, favorites = NO_FAVORITES }: FilterSearchOptions): FilterSearch {
   const facets = panel?.result.facets ?? null;
   const wordFacets = panel?.wordFacets ?? null;
   const selection = panel?.selection ?? null;
@@ -73,12 +77,13 @@ export function useFilterSearch({ keywords, setSearch, panel, tags, tagIds, setT
   const commit = useCallback((text: string): string => {
     const { tokens, leftover, incomplete } = parseQuery(text, keywords.lookup);
     if (tokens.length === 0) return text;
-    const current = { selection: selection ?? emptyCreatureSelection(), tagIds: [...tagIds] };
+    const current = { selection: selection ?? emptyCreatureSelection(), tagIds: [...tagIds], favorites: favorites.on };
     const { filters, words } = applyFilterTokens(text, tokens, current, { facets, tags });
     if (panel && filters.selection !== current.selection) panel.setSelection(() => filters.selection);
     if (filters.tagIds.length !== tagIds.length) setTagIds(() => filters.tagIds);
+    if (filters.favorites !== favorites.on) favorites.set(filters.favorites);
     return [...words, leftover, ...incomplete].filter(Boolean).join(' ');
-  }, [keywords, selection, tagIds, facets, tags, panel, setTagIds]);
+  }, [keywords, selection, tagIds, facets, tags, panel, setTagIds, favorites]);
 
   const chips = useMemo(() => activeFilterChips({
     selection: selection ?? emptyCreatureSelection(),
@@ -86,15 +91,18 @@ export function useFilterSearch({ keywords, setSearch, panel, tags, tagIds, setT
     facets,
     tagIds,
     tags,
+    favorites: favorites.on,
     setSelection: panel?.setSelection ?? (() => undefined),
     setTagIds,
-  }), [selection, panel, facets, tagIds, tags, setTagIds]);
+    setFavorites: favorites.set,
+  }), [selection, panel, facets, tagIds, tags, setTagIds, favorites]);
 
   const reset = useCallback((): void => {
     setSearch('');
     setTagIds(() => []);
+    favorites.set(false);
     panel?.setSelection(() => emptyCreatureSelection());
-  }, [setSearch, setTagIds, panel]);
+  }, [setSearch, setTagIds, panel, favorites]);
 
   return {
     suggestionsFor,

@@ -10,6 +10,8 @@ export interface AssetFilter {
   search: string;
   /** Tags an asset must all carry. */
   tags: readonly Pick<Tag, 'id' | 'name'>[];
+  /** Only the GM's favourites. */
+  favorites?: boolean;
   /** Other filters narrow the list (creature filters), so it searches every folder of the tab as well. */
   narrowed?: boolean;
 }
@@ -27,7 +29,8 @@ export function filterAssets(assets: readonly AnyAsset[], filter: AssetFilter): 
     asset.type === assetTypeOfTab(filter.tab)
     && (filtering || asset.folderId === filter.folderId)
     && (!searchLower || asset.name.toLowerCase().includes(searchLower))
-    && filter.tags.every((tag) => hasAssetTag(asset.tags, tag)),
+    && filter.tags.every((tag) => hasAssetTag(asset.tags, tag))
+    && (filter.favorites !== true || asset.favorite === true),
   );
 }
 
@@ -44,5 +47,5 @@ export function filterFolders(folders: readonly Folder[], filter: AssetFilter): 
 
 /** Whether a search, tags or other filters narrow the list. */
 export function isFiltering(filter: AssetFilter): boolean {
-  return filter.search.trim() !== '' || filter.tags.length > 0 || filter.narrowed === true;
+  return filter.search.trim() !== '' || filter.tags.length > 0 || filter.favorites === true || filter.narrowed === true;
 }

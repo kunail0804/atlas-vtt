@@ -19,6 +19,8 @@ export const filters = {
   'filters.layout': 'Layout',
   'filters.template': 'Template',
   'filters.tag': 'Tag',
+  'filters.favorites': 'Favorites',
+  'filters.favoritesOnly': 'Favorites only',
   'filters.linkHint': 'Link statblocks to these characters to filter them by challenge rating, type and more.',
   'filters.showFewer': 'Show fewer',
   'filters.showAll': 'Show all {count}',

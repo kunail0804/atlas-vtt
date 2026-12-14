@@ -329,3 +329,24 @@ describe('two devices that encode thumbnails in different formats', () => {
     expect([tablet.render.mock.calls.length, desktop.render.mock.calls.length]).toEqual([1, 1]);
   });
 });
+
+describe('a favourite marked on one device', () => {
+  it('reaches the other through the record file, and so does taking it back', async () => {
+    const a = await startDevice('a');
+    await a.assets.createCollection(COLLECTION);
+    const b = await startDevice('b', synced(a.vault), syncedFolders(a.vault));
+    const sync = new FakeSync(a.vault, b.vault, seededRandom(21));
+    await settle(sync, [a, b]);
+    const token = await addToken(a, 'Wolf');
+    await settle(sync, [a, b]);
+
+    await a.assets.setFavorites([token.id], true);
+    await settle(sync, [a, b]);
+    expect(await b.assets.getAssetById(token.id)).toMatchObject({ favorite: true });
+
+    await b.assets.setFavorites([token.id], false);
+    await settle(sync, [a, b]);
+    expect((await a.assets.getAssetById(token.id))?.favorite).toBeUndefined();
+    for (const device of [a, b]) device.assets.cancelScheduledChecks();
+  });
+});

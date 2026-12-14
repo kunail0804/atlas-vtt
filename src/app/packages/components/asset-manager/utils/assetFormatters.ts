@@ -181,6 +181,7 @@ export function formatServiceAsset(
     folderId: tabBasePath === null ? null : assetFolderId(asset, tabBasePath),
     modifiedAt: asset.modifiedAt,
     ...(asset.filePath !== undefined && { filePath: asset.filePath }),
+    ...(asset.favorite === true && { favorite: true as const }),
   };
 
   switch (asset.type) {

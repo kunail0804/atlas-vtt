@@ -29,8 +29,10 @@ interface ChipSources {
   facets: CreatureFacets | null;
   tagIds: readonly string[];
   tags: readonly Tag[];
+  favorites: boolean;
   setSelection: Update<CreatureFilterSelection>;
   setTagIds: Update<string[]>;
+  setFavorites: (on: boolean) => void;
 }
 
 /** The chips of an option facet: required values first, then the excluded ones. */
@@ -51,7 +53,7 @@ function pickChips(
 }
 
 /** Every active filter as removable chips, in the order the filter panel lists them. */
-export function activeFilterChips({ selection, definitions, facets, tagIds, tags, setSelection, setTagIds }: ChipSources): FilterChipGroup[] {
+export function activeFilterChips({ selection, definitions, facets, tagIds, tags, favorites, setSelection, setTagIds, setFavorites }: ChipSources): FilterChipGroup[] {
   const groups: FilterChipGroup[] = [];
   const clear = (facet: string) => (): void => setSelection((current) => clearFacet(current, facet));
   const addGroup = (key: string, category: string, items: FilterChip[]): void => {
@@ -91,6 +93,10 @@ export function activeFilterChips({ selection, definitions, facets, tagIds, tags
       })),
       removeAll: () => setTagIds(() => []),
     });
+  }
+  if (favorites) {
+    const remove = (): void => setFavorites(false);
+    groups.push({ key: 'favorites', category: t('filters.favorites'), items: [{ key: 'favorites', label: t('filters.favoritesOnly'), excluded: false, remove }], removeAll: remove });
   }
   return groups;
 }

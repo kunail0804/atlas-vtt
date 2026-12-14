@@ -60,6 +60,8 @@ function valueItems(keyword: FilterKeyword, fragment: string, { facets, tags }: 
   switch (keyword.kind) {
     case 'tag':
       return tags.filter((tag) => matches(tag.name, fragment)).map((tag) => value(tag.name));
+    case 'favorite':
+      return 'favorite'.startsWith(fragment.toLowerCase()) ? [value('favorite')] : [];
     case 'statblock':
       return STATBLOCK_CHOICES
         .filter((choice) => choice.label.startsWith(fragment.toLowerCase()))

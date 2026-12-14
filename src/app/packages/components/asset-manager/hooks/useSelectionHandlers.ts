@@ -20,6 +20,8 @@ export interface SelectionState {
   selectedFolderIds: string[];
   selectedFolderId: string | null;
   selectedTagIds: string[];
+  /** Only the GM's favourites are listed. */
+  favoritesOnly: boolean;
   spawnCounts: Record<string, number>;
   navigationHistory: NavigationHistory;
   /** The chosen sort option as it applies to the active tab. */
@@ -32,6 +34,7 @@ export interface SelectionState {
   setSelectedFolderIds: React.Dispatch<React.SetStateAction<string[]>>;
   setSelectedFolderId: React.Dispatch<React.SetStateAction<string | null>>;
   setSelectedTagIds: React.Dispatch<React.SetStateAction<string[]>>;
+  setFavoritesOnly: (on: boolean) => void;
   setSpawnCounts: React.Dispatch<React.SetStateAction<Record<string, number>>>;
   setSortBy: React.Dispatch<React.SetStateAction<SortOption>>;
   setSortOrder: React.Dispatch<React.SetStateAction<SortOrder>>;
@@ -71,6 +74,7 @@ export function useSelectionHandlers(
   const [selectedFolderIds, setSelectedFolderIds] = useState<string[]>([]);
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [spawnCounts, setSpawnCounts] = useState<Record<string, number>>({});
   const [chosenSortBy, setSortBy] = useState<SortOption>('name');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
@@ -169,6 +173,7 @@ export function useSelectionHandlers(
     setSelectedFolderIds([]);
     setSelectedFolderId(null);
     setSelectedTagIds([]);
+    setFavoritesOnly(false);
     navigationHistory.clear();
     navigationHistory.push(null);
   };
@@ -226,9 +231,9 @@ export function useSelectionHandlers(
   const sortOptions = sortOptionsFor(activeTab);
 
   return {
-    selectedAssetIds, selectedFolderIds, selectedFolderId, selectedTagIds,
+    selectedAssetIds, selectedFolderIds, selectedFolderId, selectedTagIds, favoritesOnly,
     spawnCounts, navigationHistory, sortBy, sortOptions, sortOrder,
-    setSelectedAssetIds, setSelectedFolderIds, setSelectedFolderId, setSelectedTagIds,
+    setSelectedAssetIds, setSelectedFolderIds, setSelectedFolderId, setSelectedTagIds, setFavoritesOnly,
     setSpawnCounts, setSortBy, setSortOrder,
     handleAssetSelect, handleFolderSelect, handleFolderSelection,
     handleFolderDoubleClick, handleNavigateBack, handleNavigateForward,
