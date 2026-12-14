@@ -72,7 +72,8 @@ async function main(): Promise<void> {
 
   let connection: PlayerConnection | null = null;
   const send = (body: Parameters<PlayerConnection['send']>[0]): void => connection?.send(body);
-  const assets = new AssetLoader(new AssetCache());
+  const assetCache = new AssetCache();
+  const assets = new AssetLoader(assetCache);
   let playerId: string | null = null;
   const tokens = new TokenLayer(stage.tokens, stage.viewport, assets, send, () => playerId);
   let notice: SceneNotice = 'no-scene';
@@ -175,6 +176,7 @@ async function main(): Promise<void> {
           return () => void soundListeners.delete(listener);
         },
       },
+      cache: assetCache,
     });
     bar.update(toolbarState);
   };

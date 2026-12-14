@@ -76,6 +76,14 @@ function drawSizeOf(response: Response): CachedAsset['drawSize'] {
  * Where the browser has no Cache Storage or refuses it (a private window), every read misses and
  * every write is dropped: the page then downloads as it did without a cache.
  */
+/** What the cache holds now, and the most it holds. */
+export interface CacheUsage {
+  readonly usedBytes: number;
+  /** The budget the cache applies: `CACHE_BUDGET_BYTES`, cut to a share of the origin's quota. */
+  readonly budgetBytes: number;
+  readonly entries: number;
+}
+
 export class AssetCache {
   /** The cache, once entries the index does not name are gone; null where there is none. */
   private readonly cache: Promise<Cache | null>;
@@ -83,6 +91,7 @@ export class AssetCache {
   private readonly maxEntries: number;
   private readonly index: Map<string, IndexEntry>;
   private saveTimer: number | undefined;
+  private readonly listeners = new Set<() => void>();
 
   constructor(limits: AssetCacheLimits = {}) {
     const budget = limits.budgetBytes ?? CACHE_BUDGET_BYTES;
@@ -97,6 +106,38 @@ export class AssetCache {
     this.budget = navigator.storage?.estimate === undefined
       ? Promise.resolve(budget)
       : navigator.storage.estimate().then(({ quota }) => (quota === undefined ? budget : Math.min(budget, quota * QUOTA_SHARE))).catch(() => budget);
+  }
+
+  /** The bytes the index names, and the budget the cache applies. */
+  async usage(): Promise<CacheUsage> {
+    let usedBytes = 0;
+    for (const entry of this.index.values()) usedBytes += entry.bytes;
+    return { usedBytes, budgetBytes: await this.budget, entries: this.index.size };
+  }
+
+  /** Hears every change of what the cache holds; returns what stops it. */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /**
+   * Empties the cache: its bytes and its index together, and nothing else the page keeps (seat, sound
+   * settings, drafts). What is on screen stays; what is shown next is fetched from the relay again.
+   */
+  async clear(): Promise<void> {
+    const cache = await this.cache;
+    const keys = [...this.index.keys()];
+    this.index.clear();
+    window.clearTimeout(this.saveTimer);
+    this.saveTimer = undefined;
+    try {
+      window.localStorage.removeItem(INDEX_KEY);
+    } catch {
+      // No localStorage: the index lived in memory only.
+    }
+    if (cache !== null) await Promise.all(keys.map((key) => cache.delete(URL_PREFIX + key).catch(() => false)));
+    this.changed();
   }
 
   async get(key: string): Promise<CachedAsset | null> {
@@ -175,7 +216,12 @@ export class AssetCache {
     }
   }
 
+  private changed(): void {
+    for (const listener of [...this.listeners]) listener();
+  }
+
   private scheduleSave(): void {
+    this.changed();
     if (this.saveTimer !== undefined) return;
     this.saveTimer = window.setTimeout(() => {
       this.saveTimer = undefined;
