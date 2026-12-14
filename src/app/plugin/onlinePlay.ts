@@ -22,6 +22,8 @@ import { characterStatblockGate } from './characterStatblockGate';
 export interface OnlinePlay {
   /** Its sections of Atlas's settings; none while it is switched off. */
   settingsSections(): AtlasSettingSection[];
+  /** Calls `listener` whenever `settingsSections` may give another list (switched on and its data read, switched off); returns what stops it. */
+  onSectionsChange(listener: () => void): () => void;
   /** The table's log for other plugins; null while online play is switched off. */
   chat(): TableChat | null;
   /** Settles once online play's data file holds what online play keeps in memory. */
@@ -44,6 +46,10 @@ export function registerOnlinePlay(plugin: Plugin, settings: SettingsService, ac
   let toldTooOld = false;
   /** True while `paused` runs: online play stays unloaded until its work is done, whatever the settings say meanwhile. */
   let pausing = false;
+  const sectionListeners = new Set<() => void>();
+  const sectionsChanged = (): void => {
+    for (const listener of [...sectionListeners]) listener();
+  };
   const sync = (): void => {
     if (pausing) return;
     const wanted = settings.isExperimentalOn('onlinePlay');
@@ -58,7 +64,9 @@ export function registerOnlinePlay(plugin: Plugin, settings: SettingsService, ac
       setQuestGate(on ? campaignQuestGate(plugin.app) : null);
       setStatblockGate(on ? characterStatblockGate(plugin.app) : null);
       setRestGate(on ? characterRestGate(plugin.app) : null);
-      feature = on ? plugin.addChild(new OnlineFeature(plugin, onlineDataFile(plugin.app), account)) : null;
+      feature = on ? plugin.addChild(new OnlineFeature(plugin, onlineDataFile(plugin.app), account, sectionsChanged)) : null;
+      // Switched off, its sections go at once; switched on, they come once its data was read (`sectionsChanged`).
+      if (!on) sectionsChanged();
     }
     // A campaign is played only while its online table runs, and none runs while online play is off.
     // Only once the table's connection is closed, so players are never sent a book without the campaign first.
@@ -83,6 +91,7 @@ export function registerOnlinePlay(plugin: Plugin, settings: SettingsService, ac
     // Unloading closes the table's connection only: the table stays on the server, and the next load comes back to it.
     plugin.removeChild(running);
     feature = null;
+    sectionsChanged();
     pausing = true;
     try {
       return await work();
@@ -93,6 +102,10 @@ export function registerOnlinePlay(plugin: Plugin, settings: SettingsService, ac
   };
   return {
     settingsSections: () => feature?.settingsSections() ?? [],
+    onSectionsChange: (listener) => {
+      sectionListeners.add(listener);
+      return () => sectionListeners.delete(listener);
+    },
     chat: () => feature?.chat ?? null,
     flush: () => feature?.flush() ?? Promise.resolve(),
     paused,

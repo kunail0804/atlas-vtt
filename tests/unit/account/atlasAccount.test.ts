@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { accountStateText } from '../../../src/app/account/accountSettingsSection';
 import { identityText } from '../../../src/app/account/accountIdentity';
-import { AtlasAccount } from '../../../src/app/account/AtlasAccount';
+import { AtlasAccount, CHECK_MS } from '../../../src/app/account/AtlasAccount';
 import type { HttpRequest, HttpResponse } from '../../../src/app/account/http';
 import { ManualTimers, settle } from './accountFakes';
 
@@ -62,7 +62,7 @@ describe('the Atlas account', () => {
     expect(await same).toBe('signed-in');
     expect(tokens.value).toBe('first-token');
     expect(heard).toEqual(['in']);
-    expect(account.state()).toEqual({ kind: 'signed-in', who: 'checking' });
+    // Who signed in is asked at once (#238).
     await account.refresh();
     expect(account.state()).toEqual({ kind: 'signed-in', who: MARA });
     expect(server.requests.at(-1)).toEqual({ url: `${ORIGIN}/auth/get-session`, method: 'GET', authorization: 'Bearer first-token' });
@@ -98,6 +98,32 @@ describe('the Atlas account', () => {
     await asked;
     expect(account.state()).toEqual({ kind: 'signed-in', who: 'unreachable' });
     expect(server.requests.filter((request) => request.url.endsWith('/get-session'))).toHaveLength(2);
+    expect(tokens.value).toBe('tok');
+  });
+
+  it('asks who signed in right after a sign-in, with nobody else asking (#238)', async () => {
+    const { account, timers } = setup();
+    const done = account.signIn();
+    await settle();
+    await timers.advance(5000);
+    expect(await done).toBe('signed-in');
+    await settle();
+    expect(account.state()).toEqual({ kind: 'signed-in', who: MARA });
+  });
+
+  it('ends a check the service never answers as unreachable, never an endless "checking" (#238)', async () => {
+    const { account, server, timers, tokens } = setup();
+    tokens.value = 'tok';
+    const http = server.http;
+    server.http = (request) => (request.url.endsWith('/get-session') ? (server.requests.push(request), new Promise<HttpResponse>(() => undefined)) : http(request));
+    const asked = account.refresh(true);
+    expect(account.state()).toEqual({ kind: 'signed-in', who: 'checking' });
+    await timers.advance(CHECK_MS);
+    await timers.advance(1000);
+    await timers.advance(CHECK_MS);
+    await asked;
+    expect(account.state()).toEqual({ kind: 'signed-in', who: 'unreachable' });
+    expect(accountStateText(account.state())).not.toBe(accountStateText({ kind: 'signed-in', who: 'checking' }));
     expect(tokens.value).toBe('tok');
   });
 

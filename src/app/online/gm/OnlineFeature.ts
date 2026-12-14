@@ -81,7 +81,8 @@ export class OnlineFeature extends Component {
   private ready = false;
   private readonly commands = new Map<OnlineCommandId, (checking: boolean) => boolean>();
 
-  constructor(private readonly plugin: Plugin, private readonly data: OnlineDataFile, private readonly atlasAccount: AtlasAccount) {
+  /** `sectionsChanged`: its settings sections came (its data was read), so a settings page that holds the old list draws them. */
+  constructor(private readonly plugin: Plugin, private readonly data: OnlineDataFile, private readonly atlasAccount: AtlasAccount, private readonly sectionsChanged: () => void = () => undefined) {
     super();
     this.app = plugin.app;
     const campaigns = this.campaigns();
@@ -156,6 +157,7 @@ export class OnlineFeature extends Component {
     if (!this.live) return;
     this.settings = readSettings(data);
     this.ready = true;
+    this.sectionsChanged();
     const record = typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
     const campaigns = this.campaigns();
     const ownership = new Ownership(tableSeats(campaigns, () => this.savedTable !== null));

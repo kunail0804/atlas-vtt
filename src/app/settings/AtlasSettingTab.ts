@@ -33,6 +33,16 @@ export class AtlasSettingTab extends PluginSettingTab {
     }
   }
 
+  /**
+   * The sections may be others now (online play switched on or off): Obsidian 1.13+ keeps the
+   * definitions it was given until `update`, which also draws an open page anew. Before 1.13 the
+   * page is drawn from the sections each time it opens (`display`), so nothing is kept to refresh.
+   */
+  sectionsChanged(): void {
+    const update = (this as { update?: () => void }).update;
+    if (typeof update === 'function') update.call(this);
+  }
+
   hide(): void {
     this.cleanups.splice(0).forEach(cleanup => cleanup());
   }
