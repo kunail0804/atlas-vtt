@@ -36,6 +36,8 @@ export interface SceneLightingView {
    */
   sightIsCurrent(): boolean;
   lightReaches(): LightReach[];
+  /** What each of `lightReaches` lights, as the scene model names it (`light:<id>`, `token:<id>`); none where the view draws no light. */
+  lightKeys(): readonly string[];
   /** The ambient light the CPU checks tokens against. */
   ambientLight(): AmbientLight;
   refreshBounds(): void;

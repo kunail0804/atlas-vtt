@@ -25,6 +25,8 @@ export interface LightMarkerState {
   /** Selected with the lighting tool, or the light whose popover is open. */
   selected: boolean;
   dragging: boolean;
+  /** No player sees the light's lit area now (`lightsUnseenByPlayers`). */
+  unseen?: boolean;
 }
 
 /** The badge colours of the theme (`canvasBadgeColors`) and its accent. */
@@ -55,6 +57,8 @@ export interface LightMarkerLook {
   moon: boolean;
   /** Scale on top of the marker's size on screen. */
   lift: number;
+  /** No player sees what the light lights now: the badge is struck through and its glyph faded, as the GM's mark of what players miss. */
+  unseen: boolean;
 }
 
 function channels(color: number): [number, number, number] {
@@ -117,13 +121,14 @@ export function lightMarkerLook(light: LightSource, state: LightMarkerState, the
   return {
     kind: lightGlyphOf(light),
     glyphTint: off ? theme.stroke : color,
-    glyphAlpha: off ? 0.4 : 1,
+    glyphAlpha: off ? 0.4 : state.unseen ? 0.6 : 1,
     ringColor: color,
     ringAlpha: off ? 0.3 : 0.9,
     accent: state.selected ? theme.accent : null,
     direction: beamOf(light)?.facing ?? null,
     moon: ambientGate(light) !== undefined,
     lift: state.dragging ? DRAG_LIFT : state.hovered ? HOVER_LIFT : 1,
+    unseen: state.unseen === true,
   };
 }
 

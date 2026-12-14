@@ -23,6 +23,7 @@ import type { HideableLayer, LayerVisibility } from '../playerSafeFrame';
 import { requestRender } from '../RenderScheduler';
 import type { TokenRenderer } from '../TokenRenderer';
 import { createSceneLighting } from './createSceneLighting';
+import { lightsUnseenByPlayers } from '../../vision/lightsUnseen';
 import { GmSightAids } from './GmSightAids';
 import { DoorIcons } from './DoorIcons';
 import { showDoorMenu, showWallMenu, wallMenuAt, type LightingMenuContext } from './lightingMenus';
@@ -49,6 +50,8 @@ import { glideWayIsClear } from '../../lighting/glideWay';
 import type { ShownPlaces } from '../../lighting/shownPlaces';
 import { followShownPlaces } from '../../lighting/shownTokens';
 import { mapTokens } from '../../tokens/offMap';
+
+const NO_LIGHTS: ReadonlySet<string> = new Set();
 
 export interface LightingControllerDeps {
   viewport: Viewport;
@@ -228,6 +231,13 @@ export class LightingController {
     return playerTokenSight(this.renderer, mapTokens(levelObjects(state)), perceptionOptions(this.sightRules(), heldForSight(state)), this.perceptions);
   }
 
+  /** The placed lights whose lit area no player sees now, by the players' own sight; none while that sight is not the scene's. */
+  private unseenLights(): ReadonlySet<string> {
+    const view = this.renderer;
+    if (!view.isEnabled() || !view.sightIsCurrent()) return NO_LIGHTS;
+    return lightsUnseenByPlayers(view.lightKeys(), view.lightReaches(), view.currentSight());
+  }
+
   /** The senses and conditions of the map's collection, and how each token perceives. */
   private sightRules(): SightRules {
     return this.rules.current();
@@ -301,6 +311,7 @@ export class LightingController {
   private onSightChange(): void {
     if (!this.constructed) return;
     this.doors.refreshPlayers();
+    this.lightMarkers.setUnseen(this.unseenLights());
     if (this.tokens && this.session.active) this.tokens.refreshPlayerSight();
     else this.sightAids.schedule();
   }
