@@ -522,7 +522,9 @@ jobs:
       - name: Compare with what Atlas downloads
         id: compare
         run: |
-          if node scripts/compendium-sources.mjs check "$RUNNER_TEMP/compendium/catalog.json"; then echo "changed=false"; else echo "changed=true"; fi >> "$GITHUB_OUTPUT"
+          # Only the flag goes to the step's outputs; what the check prints stays in the run's log.
+          if node scripts/compendium-sources.mjs check "$RUNNER_TEMP/compendium/catalog.json"; then changed=false; else changed=true; fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
       - name: Release and open the pull request that points Atlas at it
         if: steps.compare.outputs.changed == 'true'
         run: |
