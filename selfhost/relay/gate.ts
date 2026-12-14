@@ -65,17 +65,22 @@ export class JoinGate {
     return this.ask;
   }
 
-  /** The GM's `gate` frame. A new code ends a pause and forgets the wrong codes, as the plugin's New code promises. */
-  set(code: string | null, ask: boolean): void {
+  /**
+   * The GM's `gate` frame. A new code ends a pause and forgets the wrong codes, as the plugin's New code promises.
+   * Returns what changed, or null when the gate stays as it was.
+   */
+  set(code: string | null, ask: boolean): { readonly codeChanged: boolean } | null {
     const codeHash = code === null ? null : hashOf(code);
-    if (codeHash !== this.codeHash) {
+    const codeChanged = codeHash !== this.codeHash;
+    if (codeChanged) {
       this.pausedUntil = 0;
       this.wrongCodes = [];
     }
-    if (codeHash === this.codeHash && ask === this.ask) return;
+    if (!codeChanged && ask === this.ask) return null;
     this.codeHash = codeHash;
     this.ask = ask;
     this.ports.changed();
+    return { codeChanged };
   }
 
   check(code: string | undefined): CodeCheck {
