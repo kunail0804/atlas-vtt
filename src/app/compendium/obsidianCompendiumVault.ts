@@ -21,13 +21,19 @@ export function obsidianCompendiumVault(app: App): CompendiumVault {
     await app.vault.createBinary(path, buffer);
   };
 
+  // Asked of the disk: Obsidian's list of a folder's children follows a trash only once the file
+  // watcher reports it, so right after trashing a book's notes their folders still looked full.
+  const isEmpty = async (path: string): Promise<boolean> => {
+    const listed = await app.vault.adapter.list(path);
+    return listed.files.length === 0 && listed.folders.length === 0;
+  };
+
   const trashEmpty = async (folder: TFolder): Promise<void> => {
     for (const child of [...folder.children]) {
       if (child instanceof TFolder) await trashEmpty(child);
     }
-    // Looked up again: the handle may list what was just trashed.
     const current = app.vault.getFolderByPath(folder.path);
-    if (current && current.children.length === 0) await trashVaultItem(app, current);
+    if (current && await isEmpty(current.path)) await trashVaultItem(app, current);
   };
 
   return {
@@ -46,7 +52,7 @@ export function obsidianCompendiumVault(app: App): CompendiumVault {
       // Then the rule set's folder, when its last book is gone; the Compendium folder itself stays.
       for (let parent = parentOf(root); parent.startsWith(`${COMPENDIUM_ROOT}/`); parent = parentOf(parent)) {
         const current = app.vault.getFolderByPath(parent);
-        if (!current || current.children.length > 0) break;
+        if (!current || !(await isEmpty(parent))) break;
         await trashVaultItem(app, current);
       }
     },

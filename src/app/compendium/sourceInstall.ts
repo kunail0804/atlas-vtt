@@ -105,18 +105,21 @@ export interface RemoveResult {
 }
 
 /** Trashes the source's files the GM left as installed, keeps the others, and forgets the install. */
-export async function removeSource(vault: CompendiumVault, record: InstalledSource): Promise<RemoveResult> {
+export async function removeSource(vault: CompendiumVault, record: InstalledSource, onProgress: InstallProgress = () => {}): Promise<RemoveResult> {
   const kept: string[] = [];
   let removed = 0;
-  for (const [path, file] of Object.entries(record.files)) {
+  const paths = Object.entries(record.files);
+  for (const [index, [path, file]] of paths.entries()) {
     const mine = await vault.fingerprint(path);
-    if (mine === null) continue;
     if (mine === file.sha256) {
       await vault.trash(path);
       removed += 1;
-    } else {
+    } else if (mine !== null) {
       kept.push(path);
     }
+    const done = index + 1;
+    // Every few files, as installing reports: each call re-renders the picker.
+    if (done % PROGRESS_STEP === 0 || done === paths.length) onProgress(done, paths.length);
   }
   await vault.trashEmptyFolders(record.manifest.root);
   await vault.trash(installRecordPath(record.manifest.id));
