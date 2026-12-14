@@ -64,10 +64,10 @@ export class CompendiumService {
     return this.install(await file.arrayBuffer(), onProgress);
   }
 
-  async remove(id: string): Promise<RemoveResult | null> {
+  async remove(id: string, onProgress?: InstallProgress): Promise<RemoveResult | null> {
     const record = await readInstalledSource(this.vault, id);
     if (!record) return null;
-    const result = await removeSource(this.vault, record);
+    const result = await removeSource(this.vault, record, onProgress);
     this.notify();
     return result;
   }

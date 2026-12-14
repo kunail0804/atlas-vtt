@@ -31,6 +31,7 @@ export const compendium = {
   'compendium.removeMessage': 'Atlas moves the notes of this source to the trash, for every world. Notes you changed stay where they are.',
   'compendium.downloading': 'Downloading {name}…',
   'compendium.installing': 'Installing {name}: {done} of {total} files',
+  'compendium.removing': 'Removing {name}: {done} of {total} files',
   'compendium.installedNotice': { one: '{name} is installed. {count} note you changed was kept as it is.', other: '{name} is installed. {count} notes you changed were kept as they are.' },
   'compendium.installedPlain': '{name} is installed.',
   'compendium.removedNotice': { one: '{name} was removed. {count} note you changed was kept.', other: '{name} was removed. {count} notes you changed were kept.' },

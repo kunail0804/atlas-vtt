@@ -96,13 +96,16 @@ export function useSourceInstalls(app: App): SourceInstalls {
     if (!confirmed) return false;
     setError(null);
     try {
-      const result = await service.remove(id);
+      setBusy(t('compendium.removing', { name, done: 0, total: '…' }));
+      const result = await service.remove(id, (done, total) => setBusy(t('compendium.removing', { name, done, total })));
       showNotice(t('compendium.removedNotice', { name, count: result?.kept.length ?? 0 }));
       return true;
     } catch (failure) {
       console.error(`[useSourceInstalls] Removing ${id} failed:`, failure);
       setError(t('compendium.removeFailed', { name, error: messageOf(failure) }));
       return false;
+    } finally {
+      setBusy(null);
     }
   };
 
