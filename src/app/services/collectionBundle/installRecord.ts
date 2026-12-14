@@ -139,6 +139,18 @@ export async function readInstallRecord(app: App, collection: InstalledCollectio
   return record && record.uid === collection.uid ? movedInstallRecord(record, collection.id) : null;
 }
 
+/**
+ * Rewrites the install record that moved with its collection's folder to name the folder it now
+ * lies in. Reading follows a moved folder anyway (`readInstallRecord`); this keeps the file true.
+ */
+export async function followMovedInstallRecord(app: App, collection: InstalledCollection): Promise<void> {
+  const file = app.vault.getFileByPath(installFilePath(collection.id));
+  if (!file) return;
+  const stored = parseInstallRecord(await app.vault.read(file), file.path);
+  if (!stored || stored.uid !== collection.uid || stored.collectionId === collection.id) return;
+  await writeInstallRecord(app, movedInstallRecord(stored, collection.id));
+}
+
 export async function writeInstallRecord(app: App, record: InstallRecord): Promise<void> {
   const path = installFilePath(record.collectionId);
   const content = JSON.stringify(record);
