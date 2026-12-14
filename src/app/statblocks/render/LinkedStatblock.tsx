@@ -37,6 +37,8 @@ export interface LinkedStatblockProps {
   onChooseTemplate?: ((path: string) => void) | undefined;
   /** A press on a Counters pip of a native vault note writes the note (a map's hover preview, the DM screen). */
   pressableCounters?: boolean | undefined;
+  /** With pressable counters, a player character's recovery buttons under the header (the DM screen). */
+  restButtons?: boolean | undefined;
   className?: string | undefined;
 }
 
@@ -85,6 +87,7 @@ function ResolvedView(props: LinkedStatblockProps & { templateId: TemplateId | n
         tokenActions={props.tokenActions}
         onChooseTemplate={props.onChooseTemplate}
         pressableCounters={props.pressableCounters === true && noteText === undefined}
+        restButtons={props.restButtons}
         className={className}
       />
     );

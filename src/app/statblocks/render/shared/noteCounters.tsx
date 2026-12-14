@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import type { App } from 'obsidian';
 import { useExperimentalFeature } from '../../../react/hooks/useExperimentalFeature';
 import { SettingsService } from '../../../services/SettingsService';
+import { NoteRecovery } from '../../editor/statblock-pane/NoteRecovery';
 import { fieldPatches } from '../../editor/statblock-pane/valuePatches';
 import { fieldByKey } from '../../model/fieldKeys';
 import type { ResolvedStatblock } from '../../model/resolvedTypes';
@@ -27,8 +28,11 @@ async function writeCounterUse(app: App, path: string, field: TemplateField, ind
   await sendOwnWrite(own, field.key, { base: read.value, mine: next }, () => NoteFieldWriter.forApp(app).write(path, fieldPatches(field.key, read, next)));
 }
 
-/** A card's `ValueEditing` that presses Counters pips into the note at `path` and leaves every other value as drawn. */
-function useNoteCounters(app: App, path: string, template: StatblockTemplate, on: boolean): ValueEditing | null {
+/**
+ * A card's `ValueEditing` that presses Counters pips into the note at `path`, with a player
+ * character's recovery buttons where `rests`, and leaves every other value as drawn.
+ */
+function useNoteCounters(app: App, path: string, template: StatblockTemplate, on: boolean, rests: boolean): ValueEditing | null {
   return useMemo((): ValueEditing | null => {
     if (!on) return null;
     const own = new Map<FieldKey, OwnWrite>();
@@ -39,23 +43,26 @@ function useNoteCounters(app: App, path: string, template: StatblockTemplate, on
         const use = field ? (index: number, used: number): void => void writeCounterUse(app, path, field, index, used, own) : undefined;
         return <CountersGrid {...shown} controls={use ? { use } : undefined} />;
       },
+      ...(rests && { recovery: () => <NoteRecovery app={app} notePath={path} template={template} /> }),
     };
-  }, [app, path, template, on]);
+  }, [app, path, template, on, rests]);
 }
 
 interface PressableCountersProps {
   app: App;
   statblock: Pick<ResolvedStatblock, 'path' | 'source'> & { template: StatblockTemplate };
+  /** Offers a player character's recovery buttons under the header too (the DM screen). */
+  rests?: boolean | undefined;
   children: React.ReactNode;
 }
 
 /**
  * Makes the Counters pips of a card that is otherwise only read (a hover preview, the DM screen)
- * pressable: a press writes the note. Only a native statblock's, and only while the statblock
+ * pressable: a press writes the note; with `rests`, its recovery buttons too. Only a native statblock's, and only while the statblock
  * editor is switched on, which decides every write of a statblock as it does for the pane.
  */
-export function PressableCounters({ app, statblock, children }: PressableCountersProps): React.JSX.Element {
+export function PressableCounters({ app, statblock, rests = false, children }: PressableCountersProps): React.JSX.Element {
   const editorOn = useExperimentalFeature('statblockEditor', SettingsService.forApp(app));
-  const counters = useNoteCounters(app, statblock.path, statblock.template, editorOn && statblock.source.kind === 'atlas');
+  const counters = useNoteCounters(app, statblock.path, statblock.template, editorOn && statblock.source.kind === 'atlas', rests);
   return <ValueEditingContext.Provider value={counters}>{children}</ValueEditingContext.Provider>;
 }

@@ -38,6 +38,8 @@ export interface LinkedSheetProps {
   onChooseTemplate?: ((path: string) => void) | undefined;
   /** A press on a Counters pip writes the note (a vault note's hover preview, the DM screen); native statblocks only. */
   pressableCounters?: boolean | undefined;
+  /** With pressable counters, a player character's recovery buttons under the header (the DM screen). */
+  restButtons?: boolean | undefined;
   className?: string | undefined;
 }
 
@@ -93,7 +95,7 @@ function useTokenContext(app: App, tokens: TokenVitals[], definitions: readonly 
 
 /** A statblock drawn with its template (or the auto template) through `StatblockSheet`. */
 export function LinkedSheet({
-  app, statblock, variant, tokens, viewId, originContext, tokenActions, onChooseTemplate, pressableCounters, className,
+  app, statblock, variant, tokens, viewId, originContext, tokenActions, onChooseTemplate, pressableCounters, restButtons, className,
 }: LinkedSheetProps): React.JSX.Element {
   const token = useTokenContext(app, tokens, tokenActions?.definitions);
   // The DM screen draws as boxes and names what the template's Track blocks and Scores slots do.
@@ -120,7 +122,7 @@ export function LinkedSheet({
   );
   return (
     <div className={cn('atlas-fantasy-statblock', 'atlas-linked-statblock', className)} data-template-status={statblock.templateStatus ?? undefined}>
-      {pressableCounters ? <PressableCounters app={app} statblock={statblock}>{sheet}</PressableCounters> : sheet}
+      {pressableCounters ? <PressableCounters app={app} statblock={statblock} rests={restButtons}>{sheet}</PressableCounters> : sheet}
     </div>
   );
 }
