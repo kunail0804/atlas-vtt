@@ -186,7 +186,7 @@ describe('snapshots of a collection folder copied outside Obsidian', () => {
       `${sceneSnapshotFolder('Fen', original.id)}/s1.json`,
       `${sceneSnapshotFolder('Fen cp', copy.id)}/s1.json`,
     ].sort());
-    expect((await snapshotsOfMap(vault.app, copy.data!.mapPath)).entries.map((entry) => entry.snapshot.id)).toEqual(['s1']);
+    expect((await snapshotsOfMap(vault.app, copy.data!.mapPath!)).entries.map((entry) => entry.snapshot.id)).toEqual(['s1']);
   });
 
   it('leaves the original alone when the copy is renamed while Obsidian is closed', async () => {
