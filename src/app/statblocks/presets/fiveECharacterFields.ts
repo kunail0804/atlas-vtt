@@ -6,7 +6,7 @@
  */
 
 import type { TemplateField } from '../model/templateTypes';
-import { CASTER_KINDS, HIT_POINTS_PATTERN, SPELL_SLOTS_PATTERN } from './fiveECharacterRules';
+import { CASTER_KINDS, CONSTITUTION_MODIFIER, FIRST_HIT_DIE, HIT_POINTS_PATTERN, SPELL_SLOTS_PATTERN } from './fiveECharacterRules';
 import { nameField, portraitField } from './presetParts';
 
 /** The six abilities: the label of their column in `stats`, the key a statblock written by name uses, and their name in picks. */
@@ -41,11 +41,13 @@ const choiceOf = (key: string, label: string, options: readonly string[], severa
 const number = (key: string, label: string): TemplateField => ({ key, label, type: 'number' });
 const markdown = (key: string, label: string): TemplateField => ({ key, label, type: 'markdown' });
 
-/** The words the two rule sets name differently, and whether the sheet works out its hit points and spell slots (2024 rules). */
+/** The words the two rule sets name differently, whether the sheet works out its hit points and spell slots, and how a Long rest gives back Hit Dice. */
 export interface EditionWords {
   readonly species: string;
   readonly inspiration: string;
   readonly worksOutClasses: boolean;
+  /** A Long rest gives back every Hit Die spent (2024 rules), not half of them (2014 rules). */
+  readonly allHitDiceOnLongRest: boolean;
 }
 
 /**
@@ -94,7 +96,11 @@ export function characterFields(words: EditionWords): TemplateField[] {
     number('initiative_bonus', 'Bonus d\'initiative'),
     derived({ ...number('initiative', 'Initiative'), meaning: 'initiative' }, '{=floor((stats.1 - 10) / 2) + initiative_bonus}'),
     derived({ key: 'hit_dice', label: 'Dés de vie', type: 'dice' }, '{classes|pool:level,die}'),
-    number('hit_dice_spent', 'Dés de vie dépensés'),
+    // Kept with the character's resources, up to its level: rests spend and give them back.
+    { ...number('hit_dice_spent', 'Dés de vie dépensés'), tracks: { counts: 'up', max: 'level' } },
+    // What a Hit Die spent on a Short rest rolls: the first class's die, plus the Constitution modifier.
+    derived(number('hit_die', 'Dé de vie de repos'), `{=${FIRST_HIT_DIE}}`),
+    derived(number('constitution_modifier', 'Modificateur de Constitution'), `{=${CONSTITUTION_MODIFIER}}`),
     number('death_successes', 'Réussites contre la mort'),
     number('death_failures', 'Échecs contre la mort'),
     markdown('languages', 'Langues'),

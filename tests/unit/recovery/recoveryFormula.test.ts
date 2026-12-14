@@ -29,6 +29,16 @@ describe('fillFormula', () => {
     expect(filled('@leveld%')).toBe('3d%');
   });
 
+  it('writes a number bare where it stands as a die\'s sides, as a hit die does', () => {
+    expect(filled('1d@level+@con')).toBe('1d3+(-1)');
+    expect(filled('d@level')).toBe('d3');
+    expect(filled('(@level d@tier)')).toBe('(3d2)');
+    // A word ending in d is no die
+    expect(problem(fillFormula('1+add@level', lookup))).toEqual({ kind: 'syntax' });
+    expect(problem(fillFormula('1d@con', lookup))).toEqual({ kind: 'limits', field: 'con' });
+    expect(problem(fillFormula('1d@big', lookup))).toEqual({ kind: 'limits', field: 'big' });
+  });
+
   it('reads keys with dashes, as field keys may have them', () => {
     expect(filled('@hit-dice d8')).toBe('4d8');
     expect(filled('@hit-diced8')).toBe('4d8');

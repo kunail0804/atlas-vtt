@@ -12,6 +12,7 @@ import { D20_DICE_SET_ID } from '../../gameSystems/builtInDiceSets';
 import type { BuiltInTemplate, StatBlock, TemplateBlock, TemplateLayout } from '../model/templateTypes';
 import { ABILITY_NAMES, characterFields, SKILLS, type EditionWords } from './fiveECharacterFields';
 import { spellSlotTable } from './fiveECharacterRules';
+import { characterRests } from './fiveECharacterRests';
 import { builtIn, hiddenParts } from './presetParts';
 
 export const FIVE_E_2024_CHARACTER_ID = 'builtin:5e-2024-character';
@@ -58,7 +59,8 @@ const mainTab = section('pcmain00', 'Principal', [
     { id: 'pcexpert', type: 'tags', field: 'skill_expertise', label: 'Expertises', look: 'comma' },
   ]),
   section('pccombat', 'Combat', [
-    { id: 'pchitdie', type: 'stat', field: 'hit_dice', label: 'Dés de vie', look: 'run-in', pattern: '{hit_dice}[ (dépensés : {hit_dice_spent})]' },
+    { id: 'pchitdie', type: 'stat', field: 'hit_dice', label: 'Dés de vie', look: 'run-in' },
+    { id: 'pchdspnt', type: 'stat', field: 'hit_dice_spent', label: 'Dés de vie dépensés', look: 'run-in' },
     { id: 'pcdeath0', type: 'line', fields: ['death_successes', 'death_failures'], pattern: 'Jets contre la mort : [{death_successes} réussite(s)][, {death_failures} échec(s)]' },
     { id: 'pcattack', type: 'entries', field: 'attacks', heading: 'Attaques', addLabel: 'Ajouter une attaque' },
   ]),
@@ -102,7 +104,8 @@ const LAYOUT: TemplateLayout = {
 function character(id: typeof FIVE_E_2024_CHARACTER_ID | typeof FIVE_E_2014_CHARACTER_ID, name: string, words: EditionWords): BuiltInTemplate {
   // Revision 2: the 2024 rules work out the hit point maximum and the spell slots; classes say how they cast.
   // Revision 3: the 2024 rules add a hit point bonus, give every level at least 1 hit point and skip classes of level 0.
-  return builtIn(id, name, 3, {
+  // Revision 4: a Short rest and a Long rest; the Hit Dice spent are tracked up to the level.
+  return builtIn(id, name, 4, {
     description: 'La fiche d\'un personnage joueur : ses caractéristiques, ses maîtrises, ses classes, ses sorts et son histoire.',
     suits: ['Personnage joueur'],
     diceSetId: D20_DICE_SET_ID,
@@ -110,11 +113,12 @@ function character(id: typeof FIVE_E_2024_CHARACTER_ID | typeof FIVE_E_2014_CHAR
     ...hiddenParts('type', 'description'),
     layout: LAYOUT,
     ...(words.worksOutClasses && { lookups: { spell_slots: spellSlotTable() } }),
+    recovery: characterRests(words.allHitDiceOnLongRest),
     // Always worked out from other fields: a player's change would be written over at once.
-    players: { proficiency: 'read', initiative: 'read' },
+    players: { proficiency: 'read', initiative: 'read', hit_die: 'read', constitution_modifier: 'read' },
     sample: { name: 'Nom du personnage', level: 1, stats: [10, 10, 10, 10, 10, 10] },
   });
 }
 
-export const FIVE_E_2024_CHARACTER = character(FIVE_E_2024_CHARACTER_ID, 'Personnage 5E (règles 2024)', { species: 'Espèce', inspiration: 'Inspiration héroïque', worksOutClasses: true });
-export const FIVE_E_2014_CHARACTER = character(FIVE_E_2014_CHARACTER_ID, 'Personnage 5E (règles 2014)', { species: 'Race', inspiration: 'Inspiration', worksOutClasses: false });
+export const FIVE_E_2024_CHARACTER = character(FIVE_E_2024_CHARACTER_ID, 'Personnage 5E (règles 2024)', { species: 'Espèce', inspiration: 'Inspiration héroïque', worksOutClasses: true, allHitDiceOnLongRest: true });
+export const FIVE_E_2014_CHARACTER = character(FIVE_E_2014_CHARACTER_ID, 'Personnage 5E (règles 2014)', { species: 'Race', inspiration: 'Inspiration', worksOutClasses: false, allHitDiceOnLongRest: false });

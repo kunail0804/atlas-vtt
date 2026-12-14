@@ -54,9 +54,9 @@ export const CASTER_LEVEL = [
 export const SPELL_SLOTS_PATTERN = `{=${CASTER_LEVEL}|lookup:spell_slots}`;
 
 /** The Constitution modifier. Inside `sum(classes, …)` names read a class's parts, so it is only read outside one. */
-const CONSTITUTION = 'floor((stats.2 - 10) / 2)';
+export const CONSTITUTION_MODIFIER = 'floor((stats.2 - 10) / 2)';
 /** The hit die of the first class with a level: the one the character took its first level in. */
-const FIRST_DIE = 'first(classes, sides(die), level)';
+export const FIRST_HIT_DIE = 'first(classes, sides(die), level)';
 /** The hit dice a class may have. */
 const HIT_DIE_SIDES = [4, 6, 8, 10, 12] as const;
 
@@ -66,7 +66,7 @@ const HIT_DIE_SIDES = [4, 6, 8, 10, 12] as const;
  * modifier cannot be read inside `sum(classes, …)`.
  */
 const MINIMUM_PER_LEVEL = HIT_DIE_SIDES.map((sides) =>
-  `sum(classes, level * max(0, 1 - abs(sides(die) - ${sides}))) * max(0, ${-sides / 2} - ${CONSTITUTION})`).join(' + ');
+  `sum(classes, level * max(0, 1 - abs(sides(die) - ${sides}))) * max(0, ${-sides / 2} - ${CONSTITUTION_MODIFIER})`).join(' + ');
 
 /**
  * The hit point maximum: the first class's hit die at its highest for the first level, the die's fixed
@@ -76,8 +76,8 @@ const MINIMUM_PER_LEVEL = HIT_DIE_SIDES.map((sides) =>
  */
 export const HIT_POINTS_PATTERN = `{=${[
   'sum(classes, level * (sides(die) / 2 + 1))',
-  `level * ${CONSTITUTION}`,
+  `level * ${CONSTITUTION_MODIFIER}`,
   MINIMUM_PER_LEVEL,
-  `max(1, ${FIRST_DIE} + ${CONSTITUTION}) - max(1, ${FIRST_DIE} / 2 + 1 + ${CONSTITUTION})`,
+  `max(1, ${FIRST_HIT_DIE} + ${CONSTITUTION_MODIFIER}) - max(1, ${FIRST_HIT_DIE} / 2 + 1 + ${CONSTITUTION_MODIFIER})`,
   'default(hp_bonus, 0)',
 ].join(' + ')}}`;

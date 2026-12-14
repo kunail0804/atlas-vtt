@@ -3,7 +3,8 @@
  * Atlas's dice parser reads it, and worked out where it holds no dice. References are the
  * statblock's (`statblocks/values/references.ts`). It takes only a whole number: bare where it stands as a
  * dice count (`@level d6`, `@leveld6` become `3d6`), in parentheses everywhere else so a negative
- * number parses (`1d8+@con` becomes `1d8+(-1)`). Nothing inside a `[label]` is read. The limits of
+ * number parses (`1d8+@con` becomes `1d8+(-1)`), and bare where it stands as a die's sides
+ * (`1d@hit_die` becomes `1d8`). Nothing inside a `[label]` is read. The limits of
  * a formula are checked again once the numbers are in. Pure.
  */
 
@@ -34,6 +35,10 @@ const MAX_DICE_COUNT = 999;
 const LIMIT_CODES: ReadonlySet<FormulaErrorCode> = new Set(['length', 'terms', 'dice', 'faces', 'depth', 'total', 'modifier']);
 
 const SPACES = /^[ \t]*/;
+/** Text that opens a die whose sides a reference gives (` d@hit_die`). */
+const SIDES_AFTER = /^[ \t]*[dD]@/;
+/** Text that ends where a die's sides stand: a `d` after a dice count or none (`1d`, `(d`), not a word's `d`. */
+const SIDES_BEFORE = /(?:^|[^A-Za-z0-9_.])\d*[dD]$/;
 
 type Substitution = { ok: true; text: string; fields: string[] } | { ok: false; problem: FormulaProblem };
 
@@ -61,12 +66,13 @@ function substitute(formula: string, lookup: FieldLookup): Substitution {
     const value = wholeNumber(reference.value);
     if (value === undefined) return { ok: false, problem: { kind: 'not-whole', field: reference.field } };
     const rest = formula.slice(reference.end);
-    const count = DICE_AFTER.test(rest);
-    if (count ? value < 0 || value > MAX_DICE_COUNT : Math.abs(value) > MAX_CONSTANT) {
+    const count = DICE_AFTER.test(rest) || SIDES_AFTER.test(rest);
+    const sides = !count && SIDES_BEFORE.test(text);
+    if (sides ? value < 1 || value > MAX_CONSTANT : count ? value < 0 || value > MAX_DICE_COUNT : Math.abs(value) > MAX_CONSTANT) {
       return { ok: false, problem: { kind: 'limits', field: reference.field } };
     }
     fields.push(reference.field);
-    text += count ? String(value) : `(${value})`;
+    text += count || sides ? String(value) : `(${value})`;
     cursor = reference.end + (count ? SPACES.exec(rest)![0].length : 0);
   }
   return { ok: true, text, fields };
