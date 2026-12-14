@@ -181,6 +181,8 @@ export class TokenLayer {
   private update(drawn: Drawn): void {
     const look = lookOf(drawn.token, this.mine.has(drawn.token.id), this.ownBars[drawn.token.id]);
     drawn.art.show(drawn.token);
+    // The pointer follows the turn with each list, also where the token looks the same.
+    if (this.dragging?.id !== drawn.token.id) this.style(drawn);
     if (look === drawn.look) return;
     drawn.look = look;
     this.draw(drawn);
@@ -212,15 +214,18 @@ export class TokenLayer {
     this.style(drawn);
   }
 
+  /** The player's own token takes the hand, or the forbidden pointer while the GM holds it (out of turn, `held`). */
   private style(drawn: Drawn): void {
-    const mine = this.mine.has(drawn.token.id);
-    drawn.group.cursor = mine ? 'grab' : 'default';
+    if (!this.mine.has(drawn.token.id)) drawn.group.cursor = 'default';
+    else drawn.group.cursor = drawn.token.held === true ? 'not-allowed' : 'grab';
   }
 
   private pick(id: string, event: FederatedPointerEvent): void {
     const drawn = this.drawn.get(id);
     if (drawn === undefined || !this.dragsEnabled || !this.mine.has(id) || this.scene === null || event.button !== 0) return;
     event.stopPropagation();
+    // A token the GM holds (not this player's turn) is not taken up, as the GM would refuse the move; nor does the press pan the map.
+    if (drawn.token.held === true) return;
     this.drops.forget(id);
     const at = this.viewport.toWorld(event.global);
     const from = { x: drawn.group.x, y: drawn.group.y };
