@@ -199,6 +199,8 @@ export const templateEditor = {
   "templateEditor.headerStays": "L’intestazione resta com’è: rinomina le sue parti o nascondi quelle che il tuo sistema non usa.",
   "templateEditor.hint.click": "Fai clic per le opzioni",
   "templateEditor.hint.dragOrClick": "Trascina per spostare · Fai clic per le opzioni",
+  "templateEditor.json.blockField": "Il blocco {block} ({type}) nomina il campo {key}, che il modello non definisce.",
+  "templateEditor.json.fieldKey": "Campo {index} ({key}): {problem}",
   "templateEditor.json.header": "Ogni modello ha un’intestazione (nome, immagine del token, livello, tipo, PF e descrizione): un campo mancante è stato aggiunto di nuovo e i blocchi che ripetevano l’intestazione sono stati rimossi.",
   "templateEditor.json.keepId": "Un modello mantiene il suo id: \"id\" deve restare \"{id}\".",
   "templateEditor.kind.entries": "Un nome e un testo",

@@ -117,6 +117,8 @@ export const templateEditor = {
   'templateEditor.hint.dragOrClick': 'Drag to move · Click for options',
   'templateEditor.insert.find': 'Find a kind',
   'templateEditor.insert.kinds': 'Kinds',
+  'templateEditor.json.blockField': 'Block {block} ({type}) names the field {key}, which the template does not define.',
+  'templateEditor.json.fieldKey': 'Field {index} ({key}): {problem}',
   'templateEditor.json.header': 'Every template has one header (name, token art, level, type, HP and description): a field it lacked was put back, and blocks repeating the header were taken out.',
   'templateEditor.json.keepId': 'A template keeps its id: "id" must stay "{id}".',
   'templateEditor.json.refused': 'Not taken yet. The card shows the last valid text.',

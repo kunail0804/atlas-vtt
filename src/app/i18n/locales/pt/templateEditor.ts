@@ -116,6 +116,8 @@ export const templateEditor: Translation = {
   'templateEditor.hint.dragOrClick': 'Arraste para mover · Clique para ver opções',
   'templateEditor.insert.find': 'Encontrar um tipo',
   'templateEditor.insert.kinds': 'Tipos',
+  'templateEditor.json.blockField': 'O bloco {block} ({type}) nomeia o campo {key}, que o modelo não define.',
+  'templateEditor.json.fieldKey': 'Campo {index} ({key}): {problem}',
   'templateEditor.json.header': 'Todo modelo tem um cabeçalho (nome, arte do token, nível, tipo, PV e descrição): um campo que faltava foi recolocado, e blocos que repetiam o cabeçalho foram retirados.',
   'templateEditor.json.keepId': 'Um modelo mantém o id dele: "id" precisa continuar "{id}".',
   'templateEditor.json.refused': 'Ainda não aceito. O cartão mostra o último texto válido.',

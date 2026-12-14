@@ -116,6 +116,8 @@ export const templateEditor: Translation = {
   'templateEditor.hint.dragOrClick': 'Faites glisser pour déplacer · Cliquez pour les options',
   'templateEditor.insert.find': 'Trouver un type',
   'templateEditor.insert.kinds': 'Types',
+  'templateEditor.json.blockField': 'Le bloc {block} ({type}) nomme le champ {key}, que le modèle ne définit pas.',
+  'templateEditor.json.fieldKey': 'Champ {index} ({key}) : {problem}',
   'templateEditor.json.header': 'Chaque modèle a un en-tête (nom, illustration du jeton, niveau, type, PV et description) : un champ manquant a été rétabli, et les blocs qui répétaient l\'en-tête ont été retirés.',
   'templateEditor.json.keepId': 'Un modèle garde son id : "id" doit rester "{id}".',
   'templateEditor.json.refused': 'Pas encore pris en compte. La carte affiche le dernier texte valide.',

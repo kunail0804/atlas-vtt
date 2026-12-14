@@ -3,6 +3,7 @@
 import { fieldsShownBy } from '../model/treeQueries';
 import { isContainerBlock, type StatblockTemplate, type TemplateBlock } from '../model/templateTypes';
 import { describeValue } from './jsonValues';
+import { t } from '../../i18n';
 
 /**
  * The field keys a block names directly, its condition included; patterns are
@@ -21,7 +22,7 @@ export function danglingFieldProblems(template: StatblockTemplate): string[] {
     blocks.forEach((block, index) => {
       const at = [...path, index + 1];
       for (const key of namedFields(block).filter((named) => !keys.has(named))) {
-        problems.push(`Block ${at.join('.')} (${block.type}) names the field ${describeValue(key)}, which the template does not define.`);
+        problems.push(t('templateEditor.json.blockField', { block: at.join('.'), type: block.type, key: describeValue(key) }));
       }
       if (isContainerBlock(block)) visit(block.blocks, at);
     });
