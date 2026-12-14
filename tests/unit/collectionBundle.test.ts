@@ -519,6 +519,66 @@ describe('updating', () => {
     expect(fan.vault.files.has(MAP_PATH)).toBe(false);
   });
 
+  describe('of a collection whose scene pins notes of its own', () => {
+    const NOTES = 'atlas-vtt/collections/source/notes';
+    const pinnedMap = (x: number): string => {
+      const map = JSON.parse(mapFile()) as { state: { objects: { pins: Record<string, unknown> } } };
+      map.state.objects.pins = {
+        p1: { id: 'p1', kind: 'pin', x, y: 0, notePath: `${NOTES}/Dungeon.md` },
+        p2: { id: 'p2', kind: 'pin', x: 0, y: 0, notePath: `${NOTES}/Welcome.md` },
+      };
+      return JSON.stringify(map);
+    };
+
+    /** v1 installed under `name` beside a collection of the source's name, the user's lines added to both notes, and v2, which changes the scene and one note. */
+    async function editedOnBothSides(name: string): Promise<{ fan: Vault; folder: string; v2: Blob }> {
+      const creator = await creatorVault();
+      creator.vault.files.set(MAP_PATH, pinnedMap(0));
+      await creator.vault.app.vault.create(`${NOTES}/Dungeon.md`, 'Dungeon');
+      await creator.vault.app.vault.create(`${NOTES}/Welcome.md`, 'Welcome');
+      const v1 = await exportFrom(creator, { kind: 'release', version: 1 });
+      creator.vault.files.set(MAP_PATH, pinnedMap(5));
+      creator.vault.files.set(`${NOTES}/Dungeon.md`, 'Dungeon, second edition');
+      const v2 = await exportFrom(creator, { kind: 'release', version: 2 });
+
+      const fan = await emptyVault();
+      await fan.assets.createCollection('source');
+      const { review, apply } = await reviewImport(fan, v1);
+      expect(review.suggestedName).toBe('source (2)');
+      await apply({ name });
+      AssetService.resetInstance();
+      const folder = `atlas-vtt/collections/${name}/notes`;
+      fan.vault.files.set(`${folder}/Welcome.md`, 'Welcome\nMy line');
+      fan.vault.files.set(`${folder}/Dungeon.md`, 'Dungeon\nMy line');
+      return { fan, folder, v2 };
+    }
+
+    // The name the review suggests, and one of the user's own.
+    for (const name of ['source (2)', 'My copy']) {
+      it(`keeps the user's line in a note the update leaves alone, also when taking the update (${name})`, async () => {
+        const { fan, folder, v2 } = await editedOnBothSides(name);
+        const { review, apply } = await reviewImport(fan, v2);
+        expect(review.conflicts).toEqual([expect.objectContaining({ kind: 'Scene', name: 'Cave', reason: 'both-changed' })]);
+
+        const result = await apply(theirs(review.conflicts[0]!.key));
+        expect(result).toMatchObject({ keptLocal: 1 });
+        expect(fan.vault.files.get(`${folder}/Welcome.md`)).toBe('Welcome\nMy line');
+        expect(fan.vault.files.get(`${folder}/Dungeon.md`)).toBe('Dungeon, second edition');
+        expect(fan.vault.files.get(`${result.backupFolder}/${folder}/Dungeon.md`)).toBe('Dungeon\nMy line');
+        expect(fan.vault.files.has(`${result.backupFolder}/${folder}/Welcome.md`)).toBe(false);
+      });
+    }
+
+    it('keeps both notes as the user left them when the user keeps their version', async () => {
+      const { fan, folder, v2 } = await editedOnBothSides('My copy');
+      const result = await (await reviewImport(fan, v2)).apply();
+
+      expect(result).toMatchObject({ keptLocal: 1 });
+      expect(fan.vault.files.get(`${folder}/Welcome.md`)).toBe('Welcome\nMy line');
+      expect(fan.vault.files.get(`${folder}/Dungeon.md`)).toBe('Dungeon\nMy line');
+    });
+  });
+
   it('asks about changes both sides made, keeps the user\'s by default, and asks again only when the creator changes it again', async () => {
     const { creator, fan } = await installedV1();
     fan.vault.files.set(MAP_PATH, 'PLAYED');

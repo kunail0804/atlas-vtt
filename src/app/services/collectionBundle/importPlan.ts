@@ -143,8 +143,10 @@ function keptUnitAction(unit: PlannedUnit, item: PlannedItem): ImportAction | un
 
 /**
  * What to do with each item once the user resolved the conflicts. Taking the
- * update writes or removes every item of the unit that differs from the bundle;
- * keeping the user's version keeps the conflicting items (see `keptUnitAction`).
+ * update writes or removes every item of the unit that differs from the bundle,
+ * except those only the user changed: the update does not touch them, so the
+ * user's change stays. Keeping the user's version keeps the conflicting items
+ * (see `keptUnitAction`).
  */
 export function resolvePlan(plan: ImportPlan, resolutions: ReadonlyMap<string, Resolution>): Map<string, ImportAction> {
   const actions = new Map<string, ImportAction>();
@@ -152,9 +154,15 @@ export function resolvePlan(plan: ImportPlan, resolutions: ReadonlyMap<string, R
     const isConflict = unit.status === 'conflict';
     const takeTheirs = isConflict && resolutions.get(unit.key) === 'theirs';
     for (const item of unit.items) {
-      const action = takeTheirs ? updateAction(item) : isConflict ? keptUnitAction(unit, item) : itemAction(item);
+      const action = takeTheirs ? (item.status === 'kept' ? undefined : updateAction(item)) : isConflict ? keptUnitAction(unit, item) : itemAction(item);
       if (action) actions.set(item.key, action);
     }
   }
   return actions;
+}
+
+/** How many units keep a change of the user's: kept as they are, conflicts the user kept, and conflicts whose update leaves an item only the user changed. */
+export function keptLocalCount(plan: ImportPlan, resolutions: ReadonlyMap<string, Resolution>): number {
+  return plan.units.filter((unit) => unit.status === 'kept' || (unit.status === 'conflict'
+    && (resolutions.get(unit.key) !== 'theirs' || unit.items.some((item) => item.status === 'kept')))).length;
 }
