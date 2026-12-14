@@ -42,6 +42,8 @@ export interface AssetCrudActions extends CollectionTransferActions {
   targetFolderName: string;
   settingsModalCollectionId: string | null;
   isCreateCollectionModalOpen: boolean;
+  /** The name the create collection dialog opens with: what the GM typed where it was asked for, else none. */
+  createCollectionName: string;
   inputModalState: InputModalState;
   // Setters
   setIsTokenCreatorOpen: (open: boolean) => void;
@@ -69,7 +71,7 @@ export interface AssetCrudActions extends CollectionTransferActions {
   handleCreateFolder: () => void;
   handleCreateMap: () => void;
   /** Opens the dialog for a new scene without a map picked. */
-  handleCreateCollection: () => void;
+  handleCreateCollection: (name?: string) => void;
   handleRefresh: () => Promise<void>;
   /** Makes a folder of this name in the open folder; resolves to its id, or null when none was made. */
   createFolderInVault: (folderName: string) => Promise<string | null>;
@@ -128,6 +130,7 @@ export function useAssetCrud(
   const [targetFolderName, setTargetFolderName] = useState('');
   const [settingsModalCollectionId, setSettingsModalCollectionId] = useState<string | null>(null);
   const [isCreateCollectionModalOpen, setIsCreateCollectionModalOpen] = useState(false);
+  const [createCollectionName, setCreateCollectionName] = useState('');
   const [inputModalState, setInputModalState] = useState<InputModalState>({
     isOpen: false,
     title: '',
@@ -221,7 +224,10 @@ export function useAssetCrud(
     await loadAssetsForActiveTab();
   };
 
-  const handleCreateCollection = (): void => setIsCreateCollectionModalOpen(true);
+  const handleCreateCollection = (name = ''): void => {
+    setCreateCollectionName(name);
+    setIsCreateCollectionModalOpen(true);
+  };
 
   const handleSaveAsEncounter = async (tokenAssets: AnyAsset[]): Promise<void> => {
     if (!assetService || !app) return;
@@ -256,7 +262,7 @@ export function useAssetCrud(
     isCreateSceneModalOpen, createScenePrefill,
     isCreateFolderModalOpen, isMoveModalOpen, collectionPick, setCollectionPick,
     moveTargetFolderId, moveFolderSearch, moveFolderListOpen,
-    targetFolderName, settingsModalCollectionId, isCreateCollectionModalOpen, inputModalState,
+    targetFolderName, settingsModalCollectionId, isCreateCollectionModalOpen, createCollectionName, inputModalState,
     setIsTokenCreatorOpen, setIsEncounterBuilderOpen, setIsMapCreatorOpen, setEditingToken, editEncounter, closeEncounterBuilder,
     setIsCreateSceneModalOpen, openCreateSceneModalFromMap,
     setIsCreateFolderModalOpen, setIsMoveModalOpen,
