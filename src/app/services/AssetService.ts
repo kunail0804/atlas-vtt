@@ -577,6 +577,7 @@ export class AssetService {
       if (!this.libraryAway || this.app.vault.getFolderByPath(COLLECTIONS_DIR)) {
         await this.writeMetadataFile(indexText(snapshot, LIBRARY_STATE_KEY, JSON.stringify(this.library.bookkeeping)));
       }
+      this.tellCollectionsChanged();
       if (failure) throw failure;
     });
   }
@@ -593,6 +594,19 @@ export class AssetService {
     } catch (error) {
       console.error('[AssetService] Could not put the library files back after a failed save:', error);
     }
+  }
+
+  /** The collections and their names as last told, so lists hear of a change once. */
+  private toldCollections: string | null = null;
+
+  /** Tells open lists of collections (`atlas-vtt:collections-changed`) when collections came, went or were renamed. */
+  private tellCollectionsChanged(): void {
+    if (!this.metadata) return;
+    const now = Object.values(this.metadata.collections).map((collection) => `${collection.id}\u0000${collection.name}`).sort().join('\u0001');
+    if (now === this.toldCollections) return;
+    const first = this.toldCollections === null;
+    this.toldCollections = now;
+    if (!first) this.app.workspace.trigger('atlas-vtt:collections-changed');
   }
 
   private async writeMetadataFile(content: string): Promise<void> {
