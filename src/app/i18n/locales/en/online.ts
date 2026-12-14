@@ -142,6 +142,8 @@ export const online = {
   'online.seats.loading': 'The worlds and the table\'s players are still loading. Try again in a moment.',
   'online.seats.newer': 'The table\'s players file is from a newer Atlas.',
   'online.seats.noTable': 'Start an online table first.',
+  'online.data.startedOver': 'Atlas Online could not read its data on this device and starts without it: settings and the running table are back to their defaults. The unreadable file was kept as {path}.',
+  'online.data.untouched': 'Atlas Online could not read its data ({path}) and left it untouched. Restart Obsidian to try again.',
   'online.seats.unreadable': 'Atlas cannot read {file}. It keeps what it read last and changes nothing in the file until it can read it again.',
   'online.seats.tableFileName': 'The online table keeps a file by this name in the worlds\' folder.',
   'online.selectTokensFirst': 'Select tokens on the map first.',
