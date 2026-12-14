@@ -136,8 +136,7 @@ describe('world backups', () => {
     expect(worldOf(files)).toEqual(worldOf(new Map(Object.entries(ORIGINAL))));
     // The corrupted state was saved before anything was replaced, so the restore can itself be undone.
     const kept = (await backups.list()).find((summary) => summary.name === result.keptAs);
-    expect(kept?.reason).toBe('before-restore');
-    expect(kept?.fileCount).toBe(Object.keys(ORIGINAL).length);
+    expect(kept).toMatchObject({ reason: 'before-restore', fileCount: Object.keys(ORIGINAL).length });
     // Nothing outside the world data was touched.
     expect(files.get('atlas-vtt/.atlas-data/assets-metadata.json')).toBe('{}');
   });
