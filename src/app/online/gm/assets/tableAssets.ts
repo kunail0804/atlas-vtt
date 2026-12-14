@@ -1,5 +1,5 @@
 import { normalizePath, type App, type WorkspaceLeaf } from 'obsidian';
-import type { GmMessage } from '../../protocol/index.ts';
+import { MAX_PREPARED_IMAGES, type AssetRef, type GmMessage, type ScenePrepare } from '../../protocol/index.ts';
 import { showNotice } from '../../../ui/notice';
 import type { Timers } from '../companionTimers.ts';
 import { tabSourceOf } from '../presentedScene.ts';
@@ -7,6 +7,7 @@ import type { AssetSalt } from './assetSalt.ts';
 import { stagedSceneAssets } from './assetGather.ts';
 import { AssetPublisher } from './AssetPublisher.ts';
 import type { AssetRefs } from './assetRefs.ts';
+import type { CopyState } from './uploadQueue.ts';
 import type { MapFocus } from './pyramidPlan.ts';
 import { buildMapPyramid } from '../../../pixi/mosaicCanvas/prebuildMosaicCanvas';
 import { TesseraDecoderClient } from '../../../pixi/mosaicCanvas/TesseraDecoderClient';
@@ -87,24 +88,65 @@ export function tablePublisher(deps: TablePublisherDeps): AssetPublisher {
   });
 }
 
+/** What `OpenScenes` asks of the asset store: to offer a scene's assets, and whether players can have one now. */
+export interface OpenScenesStore {
+  stage(assets: Parameters<AssetRefs['stage']>[0]): Promise<AssetRef[]>;
+  copyState(id: string): CopyState;
+}
+
 /**
  * Offers the scenes open in Atlas's map tabs ahead of their turn (ASD-41's last rank): each scene file
- * once while it stays open, the presented one left to the shares that hand it to players.
+ * once while it stays open, the presented one left to the shares that hand it to players. The images of
+ * those scenes the store holds are named to players to fetch ahead (`scene-prepare`, #70): only what
+ * `stagedSceneAssets` offers (the maps and the art of tokens that are not hidden), so nothing players
+ * may not see, and only once stored, so a page never asks the relay for what it does not hold yet.
  */
 export class OpenScenes {
-  private readonly staged = new Set<string>();
+  /** The scenes open now, each with the references it offered once they came (none while offering). */
+  private readonly staged = new Map<string, readonly AssetRef[]>();
+  private presented: string | null = null;
+  private hint: string | null = null;
 
-  constructor(private readonly app: App, private readonly publisher: Pick<AssetRefs, 'stage'>) {}
+  constructor(private readonly app: App, private readonly store: OpenScenesStore, private readonly send: (body: ScenePrepare, to?: string) => void = () => undefined) {}
 
-  /** Looks at the open map tabs again: a scene opened since is offered. */
+  /** Looks at the open map tabs again: a scene opened since is offered, and players hear what to fetch ahead once it changed. */
   check(leaves: readonly WorkspaceLeaf[], presented: string | null): void {
+    this.presented = presented;
     const open = new Set<string>();
     for (const leaf of leaves) for (const tab of tabSourceOf(leaf.view)?.getState().tabs ?? []) open.add(tab.filePath);
-    for (const path of [...this.staged]) if (!open.has(path)) this.staged.delete(path);
+    for (const path of [...this.staged.keys()]) if (!open.has(path)) this.staged.delete(path);
     for (const path of open) {
       if (path === presented || this.staged.has(path)) continue;
-      this.staged.add(path);
-      void stagedSceneAssets(this.app, path).then((assets) => this.publisher.stage(assets));
+      this.staged.set(path, []);
+      void stagedSceneAssets(this.app, path).then((assets) => this.store.stage(assets)).then((refs) => {
+        if (this.staged.has(path)) this.staged.set(path, refs);
+      });
     }
+    const message = this.prepared();
+    const text = JSON.stringify(message.assets);
+    if (text === this.hint) return;
+    this.hint = text;
+    this.send(message);
+  }
+
+  /** What to fetch ahead, to a player who came. */
+  resend(to: string): void {
+    const message = this.prepared();
+    if (message.assets.length > 0) this.send(message, to);
+  }
+
+  /** The stored images of the open scenes but the presented one, each once, as many as one message holds. */
+  private prepared(): ScenePrepare {
+    const seen = new Set<string>();
+    const assets: AssetRef[] = [];
+    for (const [path, refs] of this.staged) {
+      if (path === this.presented) continue;
+      for (const ref of refs) {
+        if (assets.length >= MAX_PREPARED_IMAGES || seen.has(ref.id) || this.store.copyState(ref.id).state !== 'ready') continue;
+        seen.add(ref.id);
+        assets.push(ref);
+      }
+    }
+    return { t: 'scene-prepare', assets };
   }
 }
