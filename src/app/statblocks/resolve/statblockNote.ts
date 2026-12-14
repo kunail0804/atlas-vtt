@@ -6,17 +6,23 @@
 
 import type { App, TFile } from 'obsidian';
 import { hasCreatureForNotePath } from '../../services/FantasyStatblocksService';
+import { FenceStatblockNotes } from '../notes/fenceStatblockNotes';
 import { cachedFrontmatter, frontmatterSource, statblockSourceOf } from '../notes/statblockSource';
 
 /**
- * True where the metadata cache or Fantasy Statblocks' bestiary already says
- * the note shows as a statblock; false where only its text can tell (a
- * ```statblock fence). The bestiary counts a creature parsed from the note and
- * one of the note's name, which token links have always fallen back to.
+ * True where the metadata cache, the notes known to hold a ```statblock fence
+ * (`FenceStatblockNotes`) or Fantasy Statblocks' bestiary already say the note
+ * shows as a statblock, without reading it. A fence note not read yet (before
+ * the first scan ends) is not known. The bestiary counts a creature parsed from
+ * the note and one of the note's name, which token links have always fallen back to.
  */
 export function statblockNoteKnown(app: App, file: TFile): boolean {
   if (file.extension !== 'md') return false;
-  return frontmatterSource(cachedFrontmatter(app, file)) !== null || hasCreatureForNotePath(file.path);
+  const frontmatter = cachedFrontmatter(app, file);
+  return frontmatterSource(frontmatter) !== null
+    || frontmatter?.statblock === 'inline'
+    || FenceStatblockNotes.forApp(app).has(file.path)
+    || hasCreatureForNotePath(file.path);
 }
 
 /** Whether a vault note shows as a statblock: the predicate (`statblockSourceOf`) or the bestiary finds one for it. */

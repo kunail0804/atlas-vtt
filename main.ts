@@ -31,6 +31,7 @@ import { registerCompendiumFileMenu } from './src/app/compendium/compendiumFileM
 import { registerCompendiumNoteCards } from './src/app/compendium/cards/compendiumNoteCards';
 import { registerPageShares } from './src/app/players/PageShares';
 import { registerStatblockInitiativeMenu } from './src/app/initiative/statblockCombatant';
+import { FenceStatblockNotes } from './src/app/statblocks/notes/fenceStatblockNotes';
 import { disposeImageProcessing } from './src/app/imageProcessing/imageProcessing';
 import { disposeSpectralEngine } from './src/app/pixi/spectralEngine/spectralEngineService';
 import { releaseAssetWorkers } from './src/app/pixi/utils/assetLifecycle';
@@ -390,6 +391,7 @@ export default class AtlasVTTPlugin extends Plugin {
     releaseOverlayBodyClass();
     releaseMapPictures(this.app);
     CreatureIndex.release(this.app);
+    FenceStatblockNotes.release(this.app);
     TemplateLibrary.release(this.app);
     MapProcessing.release(this.app);
     TesseraDecoderClient.release(this.app);

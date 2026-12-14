@@ -28,6 +28,11 @@ export const TEMPLATE_KEY = 'atlas-template';
 /** The language of the fence that shows a native note's own statblock inside the note (D14). */
 export const STATBLOCK_FENCE_LANGUAGE = 'atlas-statblock';
 
+/** Whether the text holds a ```statblock fence, without reading its params. */
+export function hasStatblockFence(content: string): boolean {
+  return STATBLOCK_FENCE.test(content);
+}
+
 /** The params of the first ```statblock fence, or null when the text has none. */
 export function parseStatblockFence(content: string): Record<string, unknown> | null {
   const match = STATBLOCK_FENCE.exec(content);
