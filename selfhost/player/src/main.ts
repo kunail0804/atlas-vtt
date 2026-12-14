@@ -251,9 +251,9 @@ async function main(): Promise<void> {
         return sound.heardTime(event.t1, event.t2);
       case 'closed':
         sound.linkLost();
-        if (!event.final) return status.show(`${closeText(event.code)} Reconnexion…`, 'warn');
+        if (!event.final) return status.show(`${closeText(event.code, request.code !== null)} Reconnexion…`, 'warn');
         status.show(null);
-        void askToJoin(app, closeText(event.code)).then((again) => {
+        void askToJoin(app, closeText(event.code, request.code !== null)).then((again) => {
           request = again;
           connection = new PlayerConnection(table, request, listen);
           connection.start();

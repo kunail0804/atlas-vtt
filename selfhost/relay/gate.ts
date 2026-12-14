@@ -83,6 +83,8 @@ export class JoinGate {
     if (now < this.pausedUntil) return 'paused';
     if (this.codeHash === null) return 'ok';
     if (code !== undefined && matchesHash(code, this.codeHash)) return 'ok';
+    // An empty field is a player who forgot the code, not one guessing it: refused, never a step towards the pause.
+    if (code === undefined) return 'wrong';
     this.wrongCodes = this.wrongCodes.filter((at) => now - at < WRONG_CODE_WINDOW_MS);
     this.wrongCodes.push(now);
     if (this.wrongCodes.length >= WRONG_CODE_LIMIT) {
