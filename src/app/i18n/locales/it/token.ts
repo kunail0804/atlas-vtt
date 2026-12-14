@@ -28,7 +28,7 @@ export const token = {
   "token.movement": "Movimento",
   "token.movementWalk": "A piedi",
   "token.placeHint": "Fai clic per posizionare · Esc per annullare",
-  "token.placeHintMany": "Fai clic per posizionarli tutti · Maiusc + clic per posizionarli uno alla volta · Esc per annullare",
+  "token.placeHintMany": "Fai clic per posizionarli tutti · Maiusc + clic per posizionarli uno alla volta · Maiusc + rotellina per scegliere il successivo · Esc per annullare",
   "token.placing": "Posizionamento dei token",
   "token.placeOneByOne": "Uno alla volta",
   "token.placePrevious": "Token precedente",

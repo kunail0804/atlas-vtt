@@ -18,7 +18,7 @@ export const token: Translation = {
   'token.ringColor': '环颜色',
   'token.reset': '重置',
   'token.placeHint': '单击放置 · Esc 取消',
-  'token.placeHintMany': '单击全部放置 · Shift 单击逐个放置 · Esc 取消',
+  'token.placeHintMany': '单击全部放置 · Shift 单击逐个放置 · Shift+滚轮选择下一个 · Esc 取消',
   'token.makePlayerCharacter': '设为玩家角色',
   'token.noLongerPlayerCharacter': '不再是玩家角色',
   'token.playerCharacterFailed': '无法更改这个指示物是否为玩家角色。',

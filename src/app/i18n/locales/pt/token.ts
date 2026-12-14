@@ -27,7 +27,7 @@ export const token: Translation = {
   'token.movementWalk': 'Caminhada',
   'token.reset': 'Redefinir',
   'token.placeHint': 'Clique para colocar · Esc para cancelar',
-  'token.placeHintMany': 'Clique para colocar todos · Shift+clique para colocar um de cada vez · Esc para cancelar',
+  'token.placeHintMany': 'Clique para colocar todos · Shift+clique para colocar um de cada vez · Shift+roda para escolher o próximo · Esc para cancelar',
   'token.placing': 'Colocando tokens',
   'token.placeOneByOne': 'Um por um',
   'token.placePrevious': 'Token anterior',

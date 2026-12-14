@@ -51,6 +51,8 @@ export const hotkey = {
   "hotkey.fineAlignment": "Allineamento preciso della griglia",
   "hotkey.previewStatblock": "Anteprima dello statblock nell’iniziativa",
   "hotkey.dragCopy": "Trascina una copia dei token",
+  "hotkey.cyclePlacement": "Scegli il prossimo token da posizionare",
+  "hotkey.wheel": "rotellina",
   "hotkey.openBoth": "Apri la mappa in entrambe le viste (selettore delle mappe)",
   "hotkey.waypoint": "Aggiungi una tappa al percorso misurato di un token",
   "hotkey.whileDragging": "durante il trascinamento",

@@ -21,7 +21,7 @@ export const token: Translation = {
   'token.ringColor': 'Цвет кольца',
   'token.reset': 'Сбросить',
   'token.placeHint': 'Щёлкните, чтобы поставить · Esc — отмена',
-  'token.placeHintMany': 'Щёлкните, чтобы поставить всех · Shift-щелчок — по одному · Esc — отмена',
+  'token.placeHintMany': 'Щёлкните, чтобы поставить всех · Shift-щелчок — по одному · Shift+колесо — выбрать следующего · Esc — отмена',
   'token.height': 'Высота',
   'token.onTheFloor': 'На земле',
   'token.aura': 'Аура',

@@ -56,6 +56,8 @@ export const hotkey: Translation = {
   'hotkey.previewStatblock': '预览先攻数据卡',
   'hotkey.hover': '悬停',
   'hotkey.dragCopy': '拖出指示物的副本',
+  'hotkey.cyclePlacement': '选择下一个要放置的指示物',
+  'hotkey.wheel': '滚轮',
   'hotkey.drag': '拖动',
   'hotkey.openBoth': '在两个视图中打开地图（地图切换）',
   'hotkey.waypoint': '为指示物的测量路径添加路径点',

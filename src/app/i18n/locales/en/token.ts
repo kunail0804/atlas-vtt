@@ -27,7 +27,7 @@ export const token = {
   'token.movementWalk': 'Walk',
   'token.reset': 'Reset',
   'token.placeHint': 'Click to place · Esc to cancel',
-  'token.placeHintMany': 'Click to place all · Shift-click to place one at a time · Esc to cancel',
+  'token.placeHintMany': 'Click to place all · Shift-click to place one at a time · Shift+wheel to choose the next · Esc to cancel',
   'token.placing': 'Placing tokens',
   'token.placeOneByOne': 'One by one',
   'token.placePrevious': 'Previous token',

@@ -64,6 +64,8 @@ export const hotkey = {
   'hotkey.previewStatblock': 'Preview initiative statblock',
   'hotkey.hover': 'hover',
   'hotkey.dragCopy': 'Drag out a copy of tokens',
+  'hotkey.cyclePlacement': 'Choose the next token to place',
+  'hotkey.wheel': 'wheel',
   'hotkey.drag': 'drag',
   'hotkey.openBoth': 'Open map in both views (map switcher)',
   'hotkey.waypoint': 'Add a waypoint to a token\'s measured path',
