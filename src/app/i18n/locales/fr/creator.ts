@@ -8,6 +8,8 @@ export const creator: Translation = {
   'creator.countOf': '{count} sur {total}',
   'creator.create': 'Créer',
   'creator.createTag': 'Créer « {name} »',
+  'creator.notImages': { one: '{files} n\'est pas une image qu\'Atlas peut utiliser. Déposez une image PNG, JPEG, WebP, GIF, BMP ou SVG.', other: '{files} ne sont pas des images qu\'Atlas peut utiliser. Déposez une image PNG, JPEG, WebP, GIF, BMP ou SVG.' },
+  'creator.notImages.touch': { one: '{files} n\'est pas une image qu\'Atlas peut utiliser. Choisissez une image PNG, JPEG, WebP, GIF, BMP ou SVG.', other: '{files} ne sont pas des images qu\'Atlas peut utiliser. Choisissez une image PNG, JPEG, WebP, GIF, BMP ou SVG.' },
   'creator.creating': 'Création…',
   'creator.discard': 'Abandonner',
   'creator.creatingTag': 'Création de l\'étiquette…',
