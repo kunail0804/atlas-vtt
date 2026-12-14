@@ -43,6 +43,13 @@ export class Tables {
     return { code, secret, maxPlayers: MAX_PLAYERS };
   }
 
+  /** Tables with at least one socket open: the GM, a seated player or a newcomer. */
+  served(): number {
+    let count = 0;
+    for (const table of this.tables.values()) if (table.socketCount() > 0) count += 1;
+    return count;
+  }
+
   /** A socket opened on `/api/tables/<code>/socket`: its first frame must be the hello its side expects. */
   join(link: Link, code: string, side: Side): void {
     const timer = setTimeout(() => closeSocket(link.socket, CLOSE.protocol, 'no hello'), HELLO_TIMEOUT_MS);

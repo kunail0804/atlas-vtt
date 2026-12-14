@@ -1,4 +1,5 @@
 import { UserError, log, run } from './system.ts';
+import { readRelayStatus, type RelayStatus } from './relayStatus.ts';
 
 const PREFIX = 'atlas-campaign-';
 const DOWNLOAD = Deno.build.os === 'windows' ? 'https://docs.docker.com/desktop/setup/install/windows-install/' : 'https://docs.docker.com/engine/install/';
@@ -119,6 +120,20 @@ export async function waitForRelay(name: string): Promise<void> {
   const logs = await run('docker', ['logs', `${PREFIX}${name}`]);
   await log(`relay did not answer: ${logs.stdout.slice(-500)} ${logs.stderr.slice(-500)}`);
   throw new UserError('La campagne s\'est arrêtée au démarrage. Le détail est dans le journal Atlas.');
+}
+
+/** The running campaign's relay as it describes itself on this machine; null when it does not answer. */
+export async function relayStatus(): Promise<RelayStatus | null> {
+  try {
+    const response = await fetch('http://127.0.0.1:8787/api/status', { signal: AbortSignal.timeout(2_000) });
+    if (!response.ok) {
+      await response.body?.cancel();
+      return null;
+    }
+    return readRelayStatus(await response.json());
+  } catch {
+    return null;
+  }
 }
 
 /** Whether this machine keeps the campaign's tables (the Docker volume `atlas-<name>`). */

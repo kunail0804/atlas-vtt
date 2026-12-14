@@ -7,7 +7,10 @@ import { isRecord } from '../../src/app/online/protocol/shape.ts';
 import { createAccount } from './account.ts';
 import { createAssetStore } from './assetStore.ts';
 import { createDiagnostics } from './diagnostics.ts';
+import { EventLog, type StopReason } from './eventLog.ts';
 import { IdleStop } from './idle.ts';
+import type { RotatingLogOptions } from './rotatingLog.ts';
+import { relayStatus } from './status.ts';
 import { Link } from './link.ts';
 import { readJson, sendJson, sendText } from './respond.ts';
 import { servePlayerPage } from './staticFiles.ts';
@@ -28,11 +31,15 @@ export interface RelayOptions {
   /** Before anyone connected for the first time, stop after this long instead; null or absent: `idleStopMs`. */
   readonly firstIdleStopMs?: number | null;
   readonly onIdle: () => void;
+  /** Turned-over files each log keeps (`LOG_KEEP_FILES`); absent: `DEFAULT_KEPT_LOG_FILES`. */
+  readonly keptLogFiles?: number | undefined;
 }
 
 export interface RunningRelay {
   readonly gmPort: number;
   readonly publicPort: number;
+  /** Records in the relay's journal that it is stopping, and why; settles once the line is written. */
+  stopping(reason: StopReason, detail?: string): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -97,7 +104,10 @@ export async function startRelay(options: RelayOptions): Promise<RunningRelay> {
   servers.push(gmServer, publicServer);
   const gmOriginPort = await listen(gmServer, options.gmPort, options.host);
   const account = createAccount(options.dataDir, `http://127.0.0.1:${gmOriginPort}`, options.playerOrigin);
-  const diagnostics = createDiagnostics(options.dataDir);
+  const logs: RotatingLogOptions = options.keptLogFiles === undefined ? {} : { keep: options.keptLogFiles };
+  const diagnostics = createDiagnostics(options.dataDir, Date.now, logs);
+  const events = new EventLog(options.dataDir, logs);
+  const startedAt = Date.now();
   const assets = createAssetStore(options.dataDir);
 
   function handleGm(request: IncomingMessage, response: ServerResponse): void {
@@ -111,6 +121,18 @@ export async function startRelay(options: RelayOptions): Promise<RunningRelay> {
       // A web page may reach loopback by its address; only Obsidian, which is no web page, writes here.
       if (fromWebPage(request)) return sendJson(response, 403, { error: 'web-page' });
       return diagnostics.handle(request, response, pathname);
+    }
+    if (pathname === '/api/status') {
+      // For the operator on this machine (`atlas status`); a web page that reaches loopback reads nothing.
+      if (fromWebPage(request)) return sendJson(response, 403, { error: 'web-page' });
+      if (request.method !== 'GET') return sendJson(response, 405, { error: 'method-not-allowed' });
+      return void relayStatus({
+        startedAt,
+        dataDir: options.dataDir,
+        gmSockets: () => gmSockets.clients.size,
+        playerSockets: () => publicSockets.clients.size,
+        tablesServed: () => tables.served(),
+      }).then((status) => sendJson(response, 200, status), () => sendJson(response, 500, { error: 'failed' }));
     }
     if (request.method === 'POST' && pathname === '/api/tables') {
       if (!account.isHost(request)) return sendJson(response, 401, { error: 'signed-out' });
@@ -176,10 +198,12 @@ export async function startRelay(options: RelayOptions): Promise<RunningRelay> {
   publicServer.on('upgrade', (request: IncomingMessage, stream: Duplex, head: Buffer) => upgrade('public', request, stream, head));
   const publicPort = await listen(publicServer, options.publicPort, options.host);
   idle.update(openSockets());
+  await events.record({ event: 'start', gmPort: gmOriginPort, publicPort });
 
   return {
     gmPort: gmOriginPort,
     publicPort,
+    stopping: (reason, detail) => events.record({ event: 'stop', reason, ...(detail !== undefined && { detail }) }),
     async close() {
       idle.stop();
       for (const socket of [...gmSockets.clients, ...publicSockets.clients]) socket.terminate();
