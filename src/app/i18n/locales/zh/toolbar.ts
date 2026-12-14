@@ -58,6 +58,8 @@ export const toolbar: Translation = {
   'toolbar.measureClearAllTip': '移除这张地图上保留的测量',
   'toolbar.measureNothingKept': '这张地图上没有保留的测量',
   'toolbar.measureNothingKeptOnLevel': '这个楼层上没有保留的测量',
+  'toolbar.selectAllTokens': '选择所有指示物',
+  'toolbar.marqueeTakesTokens': '框选和套索只选择指示物。Shift+点击或“多选”可加入绘图和文字。',
   'toolbar.dragDistance': '移动指示物时显示距离',
   'toolbar.dragDistanceAlways': '始终',
   'toolbar.dragDistanceCombat': '战斗中',

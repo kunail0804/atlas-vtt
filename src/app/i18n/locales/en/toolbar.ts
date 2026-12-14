@@ -58,6 +58,8 @@ export const toolbar = {
   'toolbar.measureClearAllTip': 'Removes what is kept on this map',
   'toolbar.measureNothingKept': 'Nothing kept on this map',
   'toolbar.measureNothingKeptOnLevel': 'Nothing kept on this level',
+  'toolbar.selectAllTokens': 'Select all tokens',
+  'toolbar.marqueeTakesTokens': 'The box and the lasso select tokens. Shift-click, or Select more, adds drawings and texts.',
   'toolbar.dragDistance': 'Distance while moving tokens',
   'toolbar.dragDistanceAlways': 'Always',
   'toolbar.dragDistanceCombat': 'In combat',

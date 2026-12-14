@@ -63,12 +63,13 @@ export function MoveToolGroup({ activeTool, selectTool, menuOpen, toggleMenu }: 
           onChange={() => setSelectMore(!selectMore)}
         />
         <ToolSwitchRow id="selectSnap" label={t('toolbar.snap')} />
+        <p className="atlas-dropdown-hint">{t('toolbar.marqueeTakesTokens')}</p>
       </div>
 
       <div className="atlas-dropdown-section">
         <DropdownMenuItem
           icon={SquareDashedMousePointer}
-          label={t('hotkey.selectAll')}
+          label={t('toolbar.selectAllTokens')}
           shortcut={hotkeyLabel('selectAll')}
           onClick={() => selectAllTokens(store, renderer?.getTokenRenderer())}
         />

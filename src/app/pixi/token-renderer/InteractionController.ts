@@ -185,7 +185,12 @@ export class InteractionController implements ITokenInteractionController {
     this.prepareInteraction(token, e);
   }
 
-  /** Starts a group drag for the given token IDs (click within selection bounding box). */
+  /**
+   * Starts a drag of the selected tokens from a press that is not on one of them: inside the
+   * selection's frame, or on a drawing or text selected with them. The press picked nothing among
+   * the tokens, so Shift or Select more neither takes one out of the selection on release nor
+   * turns them: they move with what the press grabbed.
+   */
   public handleViewportGroupDragStart(tokenIds: string[], e: FederatedPointerEvent): void {
     if (!isPrimaryPress(e)) return;
 
@@ -202,7 +207,7 @@ export class InteractionController implements ITokenInteractionController {
     const firstToken = mapTokens(levelObjects(this.store.getState()))[tokenIds[0]!];
     if (!firstToken) return;
 
-    this.prepareInteraction(firstToken, e);
+    this.prepareInteraction(firstToken, e, true);
   }
 
   /** Called by TokenRenderer when viewport pointermove hovers over a token (or null to clear). */
@@ -247,7 +252,8 @@ export class InteractionController implements ITokenInteractionController {
     return this.turnDrag?.turning ?? false;
   }
 
-  private prepareInteraction(token: TokenEntity, e: FederatedPointerEvent): void {
+  /** `along`: the press is not on `token` but moves the selection it belongs to (`handleViewportGroupDragStart`). */
+  private prepareInteraction(token: TokenEntity, e: FederatedPointerEvent, along = false): void {
     // A second pointer (another finger) pressing during a drag is not a new gesture: taking it
     // would let go of the held tokens and leave the drag's history transaction open.
     if (this.dragState.isDragging && this.dragState.hasMoved) return;
@@ -256,7 +262,7 @@ export class InteractionController implements ITokenInteractionController {
     const { selectedIds, setSelection } = state;
     const isTokenSelected = selectedIds.includes(token.id);
     // Shift, or Select more: the press adds the token to the selection or takes it out
-    const more = picksMore(state, e);
+    const more = !along && picksMore(state, e);
 
     // Such a press toggles membership: a selected token leaves when the press is released in place,
     // since a drag moves the selection (with the switch) or turns it (with Shift).
@@ -275,7 +281,7 @@ export class InteractionController implements ITokenInteractionController {
     this.dragState.clickToken = token;
     this.dragState.hasMoved = false;
     this.dragState.copyOnDrag = e.altKey && !e.shiftKey;
-    this.dragState.turnsOnDrag = e.shiftKey;
+    this.dragState.turnsOnDrag = !along && e.shiftKey;
     this.dragState.selectsOnRelease = false;
     this.dragState.deselectsOnRelease = leaves;
     

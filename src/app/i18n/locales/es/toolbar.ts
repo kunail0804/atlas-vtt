@@ -58,6 +58,8 @@ export const toolbar: Translation = {
   'toolbar.measureClearAllTip': 'Quita lo que se conserva en este mapa',
   'toolbar.measureNothingKept': 'No hay nada conservado en este mapa',
   'toolbar.measureNothingKeptOnLevel': 'No hay nada conservado en esta planta',
+  'toolbar.selectAllTokens': 'Seleccionar todos los tokens',
+  'toolbar.marqueeTakesTokens': 'El rectángulo y el lazo seleccionan tokens. Mayús+clic, o Seleccionar más, añade dibujos y textos.',
   'toolbar.dragDistance': 'Distancia al mover tokens',
   'toolbar.dragDistanceAlways': 'Siempre',
   'toolbar.dragDistanceCombat': 'En combate',

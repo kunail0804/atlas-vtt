@@ -58,6 +58,8 @@ export const toolbar: Translation = {
   'toolbar.measureClearAllTip': 'Retire ce qui est conservé sur cette carte',
   'toolbar.measureNothingKept': 'Rien de conservé sur cette carte',
   'toolbar.measureNothingKeptOnLevel': 'Rien de conservé sur ce niveau',
+  'toolbar.selectAllTokens': 'Sélectionner tous les jetons',
+  'toolbar.marqueeTakesTokens': 'Le rectangle et le lasso sélectionnent les jetons. Maj+clic, ou Sélectionner plus, ajoute dessins et textes.',
   'toolbar.dragDistance': 'Distance pendant le déplacement des jetons',
   'toolbar.dragDistanceAlways': 'Toujours',
   'toolbar.dragDistanceCombat': 'En combat',
