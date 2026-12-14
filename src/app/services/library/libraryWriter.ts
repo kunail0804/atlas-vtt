@@ -5,6 +5,7 @@ import { parentPath } from '../../utils/pathUtils';
 import type { DesiredFile } from './libraryFiles';
 import { assetKey, idOfKey, type FileStamp, type LibraryState } from './libraryState';
 import { hashText } from '../../utils/hashing';
+import { t } from '../../i18n';
 
 const stampOf = (file: TFile, key: string, hash: string): FileStamp => ({ key, hash, mtime: file.stat.mtime, size: file.stat.size });
 
@@ -67,7 +68,10 @@ export class LibraryWriter {
       }
       if (!(await this.remove(path))) failures.push(path);
     }
-    if (failures.length > 0) throw new Error(`Atlas could not save ${failures.length} library file${failures.length === 1 ? '' : 's'} (${failures[0]})`);
+    if (failures.length > 0) {
+      // Each failure was logged in English above; what the GM is shown speaks Obsidian's language.
+      throw new Error(t('index.saveFailed', { count: failures.length, path: failures[0]! }));
+    }
   }
 
   private writtenElsewhere(key: string, path: string): boolean {

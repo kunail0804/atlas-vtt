@@ -124,6 +124,7 @@ import { widgets } from './widgets';
 export const fr: Translation = {
   'index.unreadable': 'Atlas VTT n\'a pas pu lire son index de ressources ({path}) et l\'a laissé intact. Redémarrez Obsidian pour réessayer.',
   'index.rebuilding': 'Atlas VTT n\'a pas pu lire son index de ressources et le reconstruit à partir des fichiers de vos collections. Le fichier illisible a été conservé sous {path}.',
+  'index.saveFailed': { one: 'Atlas n\'a pas pu enregistrer {count} fichier de la bibliothèque ({path}). Il réessaie au prochain enregistrement.', other: 'Atlas n\'a pas pu enregistrer {count} fichiers de la bibliothèque ({path}…). Il réessaie au prochain enregistrement.' },
   'index.folderMoved': 'Le dossier Atlas a été déplacé vers « {path} ». Atlas ne trouve sa bibliothèque que dans « {folder} », à la racine du coffre : remettez-y le dossier et vos cartes, scènes et jetons seront de retour.',
   ...account,
   ...align,
