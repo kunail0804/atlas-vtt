@@ -1,5 +1,5 @@
 import type { PlayerMessage } from '../../../src/app/online/protocol/game.ts';
-import { CLOSE, FINAL_CLOSE_CODES, KEEPALIVE_MS, KEEPALIVE_PING, PROTOCOL_VERSION, parseRelayFrame } from '../../../src/app/online/protocol/relay.ts';
+import { CLOSE, FINAL_CLOSE_CODES, KEEPALIVE_MS, KEEPALIVE_PING, KEEPALIVE_PONG, PROTOCOL_VERSION, parseRelayFrame } from '../../../src/app/online/protocol/relay.ts';
 
 /** What the player typed on the join screen. */
 export interface JoinRequest {
@@ -16,6 +16,8 @@ export type ConnectionEvent =
   | { readonly kind: 'welcome'; readonly id: string; readonly gmOnline: boolean }
   | { readonly kind: 'gm'; readonly online: boolean }
   | { readonly kind: 'game'; readonly body: unknown }
+  /** The round trip of a keep-alive to the relay and back, in ms. */
+  | { readonly kind: 'latency'; readonly ms: number }
   /** The relay's answer to a time exchange (`sendTime`): `t1` as sent, `t2` the table's clock. */
   | { readonly kind: 'time'; readonly t1: number; readonly t2: number }
   /** `final`: the relay closed for good (kicked, wrong code, table ended…); otherwise the page reconnects by itself. */
@@ -62,6 +64,8 @@ export class PlayerConnection {
   private keepAlive: number | undefined;
   private silence: number | undefined;
   private retry: number | undefined;
+  /** When the keep-alive awaiting its answer was sent; null while none is. */
+  private pingAt: number | null = null;
 
   constructor(table: string, request: JoinRequest, listener: (event: ConnectionEvent) => void) {
     this.table = table;
@@ -78,7 +82,9 @@ export class PlayerConnection {
     this.ackedReceived = 0;
     socket.addEventListener('open', () => {
       socket.send(JSON.stringify({ v: PROTOCOL_VERSION, t: 'hello', role: 'player', ...this.hello() }));
-      this.keepAlive = window.setInterval(() => socket.send(KEEPALIVE_PING), KEEPALIVE_MS);
+      // One keep-alive at once measures the link; the rest keep it open and measure it again.
+      this.ping(socket);
+      this.keepAlive = window.setInterval(() => this.ping(socket), KEEPALIVE_MS);
       this.heard();
     });
     socket.addEventListener('message', (event) => {
@@ -120,8 +126,18 @@ export class PlayerConnection {
     };
   }
 
+  private ping(socket: WebSocket): void {
+    if (socket.readyState !== WebSocket.OPEN) return;
+    this.pingAt = performance.now();
+    socket.send(KEEPALIVE_PING);
+  }
+
   private receive(text: string): void {
-    if (text === 'pong') return;
+    if (text === KEEPALIVE_PONG) {
+      if (this.pingAt !== null) this.listener({ kind: 'latency', ms: performance.now() - this.pingAt });
+      this.pingAt = null;
+      return;
+    }
     const frame = parseRelayFrame(text);
     if (frame === null) return;
     switch (frame.t) {
@@ -169,6 +185,7 @@ export class PlayerConnection {
     this.clearTimers();
     this.socket = null;
     this.clock = false;
+    this.pingAt = null;
     const final = FINAL_CLOSE_CODES.includes(code);
     // A seat that is gone for good must not be tried again with its key.
     if (SEAT_GONE.includes(code)) {
