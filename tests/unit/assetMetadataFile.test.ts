@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest';
 import type { DataAdapter } from 'obsidian';
-import { preserveUnreadableMetadata, readStoredMetadata } from '../../src/app/services/assetMetadataFile';
+import { readStoredMetadata } from '../../src/app/services/assetMetadataFile';
+import { preserveUnreadableFile } from '../../src/app/utils/unreadableFile';
 import { createInMemoryApp } from '../mocks/inMemoryVault';
 
 const INDEX = 'atlas-vtt/.atlas-data/assets-metadata.json';
@@ -38,7 +39,7 @@ it('calls a file unreadable only after every retry failed', async () => {
 
 it('keeps a copy of an unreadable index next to it', async () => {
   const { adapter, files } = adapterWith({ [INDEX]: '{"collections": {' });
-  const copy = await preserveUnreadableMetadata(adapter, INDEX, new Date('2026-09-24T15:40:00.000Z'));
+  const copy = await preserveUnreadableFile(adapter, INDEX, new Date('2026-09-24T15:40:00.000Z'));
 
   expect(copy).toBe('atlas-vtt/.atlas-data/assets-metadata.unreadable-2026-09-24T15-40-00-000Z.json');
   expect(files.get(copy)).toBe('{"collections": {');

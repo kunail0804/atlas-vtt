@@ -24,7 +24,7 @@ import { copyText } from './dock/dockDom.ts';
 import { onlineApi } from './dock/panelModel.ts';
 import type { OnlineCommandId } from './onlineCommands.ts';
 import { OnlineControl } from './OnlineControl.ts';
-import type { OnlineDataFile } from './onlineData.ts';
+import { OnlineRecoveryPendingError, type OnlineDataFile } from './onlineData.ts';
 import type { OnlineTable } from './OnlineTable.ts';
 import { Ownership } from './ownership.ts';
 import { readSavedTable, type SavedTable } from './savedTable.ts';
@@ -134,7 +134,10 @@ export class OnlineFeature extends Component {
     this.register(this.atlasAccount.onSignedOut(() => this.salt.clear()));
     // The table uploads nothing more once the account's token is gone.
     this.register(this.atlasAccount.beforeSignOut(() => Promise.resolve(this.online.table?.suspendAssets())));
-    void this.start().catch((error: unknown) => console.error('[Atlas] Online play could not start:', error));
+    void this.start().catch((error: unknown) => {
+      // Waiting for the GM's choice about unreadable data is no failure: the GM was told.
+      if (!(error instanceof OnlineRecoveryPendingError)) console.error('[Atlas] Online play could not start:', error);
+    });
   }
 
   private async start(): Promise<void> {
