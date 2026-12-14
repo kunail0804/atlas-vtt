@@ -53,7 +53,7 @@ describe('renaming a collection', () => {
     const errors = vi.spyOn(console, 'error');
 
     await assets.renameCollection('Lot2', 'Lot3');
-    await assets.updateCollectionSettings('Lot3', { conditions: [{ id: 'c1', name: 'Mired' }] });
+    await assets.updateCollectionSettings('Lot3', { conditions: [{ id: 'c1', name: 'Mired', color: '#556b2f' }] });
     await assets.renameCollection('Lot3', 'Lot4');
     assets.cancelScheduledChecks();
 
@@ -68,7 +68,7 @@ describe('renaming a collection', () => {
     vi.spyOn(vault.app.vault, 'process').mockRejectedValue(new Error('disk full'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    await expect(assets.updateCollectionSettings('Lot2', { conditions: [{ id: 'c1', name: 'Mired' }] }))
+    await expect(assets.updateCollectionSettings('Lot2', { conditions: [{ id: 'c1', name: 'Mired', color: '#556b2f' }] }))
       .rejects.toThrow(t('index.saveFailed', { count: 1, path: `${COLLECTIONS}/Lot2/collection.json` }));
     assets.cancelScheduledChecks();
   });
