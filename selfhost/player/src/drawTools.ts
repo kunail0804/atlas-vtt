@@ -57,6 +57,8 @@ export class DrawTools {
   private tool: PlayerTool = 'move';
   private stroke: Point[] | null = null;
   private sweep: Point[] | null = null;
+  /** The scene the stroke or sweep under way began on: what it draws belongs there, wherever the page is when it ends. */
+  private strokeScene: string | null = null;
   /** The number of the player's last request; the GM takes only what comes after what it dealt with. */
   private n = 0;
 
@@ -94,8 +96,9 @@ export class DrawTools {
     for (let start = 0; start < ids.length; start += MAX_DRAW_IDS) this.request({ t: 'draw-remove', ids: ids.slice(start, start + MAX_DRAW_IDS) });
   }
 
-  /** A new scene: nothing of the old one is kept or sent. */
+  /** A new scene: nothing of the old one is kept or sent, and a player drawing then is told their drawing was not taken. */
   clear(): void {
+    if (this.stroke !== null || this.sweep !== null) this.ports.notify(TEXT.draw.refused.scene);
     this.stroke = null;
     this.sweep = null;
     this.preview.clear();
@@ -122,13 +125,16 @@ export class DrawTools {
     if (button !== 0 || this.ports.scene() === null || (!this.tool.startsWith('draw') && this.tool !== 'text')) return;
     const cell = this.drawingCell();
     if (cell === null) return;
+    // The scene is the one pressed on: a text written while the GM shows another still asks for this one, and the GM refuses it as such.
+    const scene = this.ports.scene();
+    this.strokeScene = scene;
     const at = this.world(global);
     const { draw, text } = this.ports.settings.get();
     if (this.tool === 'draw-pen') {
       this.stroke = [at];
       this.drawPreview(cell);
     } else if (this.tool === 'draw-icon') {
-      this.request({ t: 'draw-stamp', x: rounded(at.x), y: rounded(at.y), icon: draw.icon, look: { colour: draw.color, size: draw.size } });
+      this.request({ t: 'draw-stamp', x: rounded(at.x), y: rounded(at.y), icon: draw.icon, look: { colour: draw.color, size: draw.size } }, scene);
     } else if (this.tool === 'draw-eraser') {
       this.sweep = [at];
     } else if (this.tool === 'text') {
@@ -138,7 +144,7 @@ export class DrawTools {
         this.request({
           t: 'draw-text', x: rounded(at.x), y: rounded(at.y), text: words,
           look: { colour: text.color, size: text.size, font: DEFAULT_DRAW_TOOL.font, look: 'plate', ...(text.bold && { bold: true as const }) },
-        });
+        }, scene);
       });
     }
   }
@@ -160,19 +166,18 @@ export class DrawTools {
     const sweep = this.sweep;
     this.sweep = null;
     if (sweep !== null && sweep.length > 0) {
-      this.request({ t: 'draw-erase', pts: flat(spread(sweep, MAX_SWEEP_POINTS)), size: this.ports.settings.get().draw.eraserSize });
+      this.request({ t: 'draw-erase', pts: flat(spread(sweep, MAX_SWEEP_POINTS)), size: this.ports.settings.get().draw.eraserSize }, this.strokeScene);
     }
     const stroke = this.stroke;
     this.stroke = null;
     this.preview.clear();
     if (stroke === null || stroke.length === 0) return;
     const { color, size } = this.ports.settings.get().draw;
-    this.sendPen(spread(stroke, MAX_PLAYER_STROKE_POINTS), { colour: color, size });
+    this.sendPen(spread(stroke, MAX_PLAYER_STROKE_POINTS), { colour: color, size }, this.strokeScene);
   }
 
   /** A pen's stroke: its points beyond what one message holds go ahead of the request that makes it. */
-  private sendPen(points: readonly Point[], look: { colour: string; size: DrawSize }): void {
-    const scene = this.ports.scene();
+  private sendPen(points: readonly Point[], look: { colour: string; size: DrawSize }, scene: string | null): void {
     if (scene === null) return;
     const n = this.next();
     let sent = 0;
@@ -183,8 +188,8 @@ export class DrawTools {
     this.ports.send({ t: 'draw-add', scene, n, mode: 'pen', pts: flat(points.slice(sent)), ...(sent > 0 && { from: sent }), look });
   }
 
-  private request(body: DrawRequestBody): void {
-    const scene = this.ports.scene();
+  /** A request of the Draw tool for `scene` (the one shown, unless the request began on another). */
+  private request(body: DrawRequestBody, scene: string | null = this.ports.scene()): void {
     if (scene === null) return;
     this.ports.send({ ...body, scene, n: this.next() } as PlayerDrawMessage);
   }
