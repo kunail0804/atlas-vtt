@@ -50,8 +50,6 @@ interface DragState {
   isDragging: boolean;
   dragIds: string[];
   dragStartPointer: { x: number; y: number };
-  /** Where the pointer was last seen, in world pixels: a drag whose pointer is lost drops there. */
-  lastPointer?: { x: number; y: number };
   initialPositions: Record<string, { x: number; y: number }>;
   animationFrameId?: number;
   pendingUpdate: boolean;
@@ -63,6 +61,8 @@ interface DragState {
   deselectsOnRelease?: boolean;
   /** Alt/Option was held at pointer down: the drag moves copies and leaves the originals. */
   copyOnDrag?: boolean;
+  /** What an Alt-drag copied (tokens, drawings, texts) and the selection before: a drag put back takes the copies away. */
+  copies?: { ids: string[]; selection: string[] };
   /** Shift was held at pointer down: the drag turns the tokens to look at the pointer instead of moving them (`TokenTurnDrag`). */
   turnsOnDrag?: boolean;
   /** The token the pointer grabbed; the drag ruler measures its path. */
@@ -295,8 +295,8 @@ export class InteractionController implements ITokenInteractionController {
     // Initialize drag state
     const worldPos = this.viewport.toWorld(e.global);
     this.dragState.dragStartPointer = { x: worldPos.x, y: worldPos.y };
-    this.dragState.lastPointer = this.dragState.dragStartPointer;
     this.dragState.initialPositions = {};
+    delete this.dragState.copies;
     
     for (const id of this.dragState.dragIds) {
       const sprite = this.getTokenSprite?.(id);
@@ -320,28 +320,32 @@ export class InteractionController implements ITokenInteractionController {
 
   /**
    * No release follows a pointer the browser cancels or a press that outlasts the window's focus,
-   * and PIXI reports neither. A press that outlasts the focus ends where the token is, as a drop.
-   * A finger that is taken away (a second finger starts a pinch, a system gesture takes the touch)
-   * was never let go: its tokens go back where they were taken from.
+   * and PIXI reports neither. Neither was let go, so the press ends as Escape ends it: its tokens
+   * go back where they were taken from and no undo step is left.
    */
   private watchLostPointer(): void {
     const canvas = this.viewport.options?.events?.domElement;
     if (!canvas) return;
     const win = canvas.ownerDocument.defaultView;
-    canvas.addEventListener('pointercancel', this.onPointerCancel);
-    win?.addEventListener('blur', this.dropWhereItIs);
+    canvas.addEventListener('pointercancel', this.onPointerLost);
+    win?.addEventListener('blur', this.onPointerLost);
     this.lostPointerTargets = { canvas, win };
   }
 
-  private readonly dropWhereItIs = (): void => {
-    this.endDrag(this.dragState.lastPointer ?? this.dragState.dragStartPointer);
+  private readonly onPointerLost = (): void => {
+    this.putBack();
   };
 
-  private readonly onPointerCancel = (event: PointerEvent): void => {
-    // Copies made by an Alt-drag are in the scene already: a drop keeps the drag one step
-    if (event.pointerType === 'touch' && !this.dragState.copyOnDrag) this.putBack();
-    else this.dropWhereItIs();
-  };
+  /**
+   * Escape during a press or drag of tokens: the tokens go back where they were taken from, an
+   * Alt-drag's copies go, and no undo step is left; the release that follows does nothing.
+   * Returns whether there was a press to end, so Escape does nothing else.
+   */
+  public cancelDrag(): boolean {
+    if (!this.dragState.isDragging) return false;
+    this.putBack();
+    return true;
+  }
 
   /** Ends the press or drag as if it had never begun: the tokens stand where they were taken from, and no undo step is left. */
   private putBack(): void {
@@ -367,7 +371,12 @@ export class InteractionController implements ITokenInteractionController {
         this.updateUIPosition?.(id, x, y);
       }
       this.store.getState().setIsDragging(false);
-      if (back.length > 0) this.store.getState().setTokenPositions(back);
+      const { copies } = this.dragState;
+      delete this.dragState.copies;
+      if (copies) {
+        this.store.getState().removeMapObjects(copies.ids);
+        this.store.getState().setSelection(copies.selection);
+      } else if (back.length > 0) this.store.getState().setTokenPositions(back);
       abandonHistoryTransaction(this.store);
       this.onSelectionUpdate?.();
       this.updateHandlePositions?.();
@@ -389,7 +398,6 @@ export class InteractionController implements ITokenInteractionController {
     if (!this.dragState.isDragging) return;
     
     const worldPos = this.viewport.toWorld(e.global);
-    this.dragState.lastPointer = { x: worldPos.x, y: worldPos.y };
     const dx = worldPos.x - this.dragState.dragStartPointer.x;
     const dy = worldPos.y - this.dragState.dragStartPointer.y;
     
@@ -491,8 +499,10 @@ export class InteractionController implements ITokenInteractionController {
 
   /** Swaps the drag over to fresh copies of the dragged tokens, which then become the selection. */
   private dragCopiesInstead(): void {
+    const selection = this.store.getState().selectedIds;
     const copies = copyDragSelection(this.store, this.dragState.dragIds, this.dragState.initialPositions, !this.dragState.selectsOnRelease);
     if (!copies) return;
+    this.dragState.copies = { ids: copies.inserted, selection: [...selection] };
     this.dragState.dragIds = copies.ids;
     this.dragState.initialPositions = copies.initialPositions;
   }
@@ -536,8 +546,8 @@ export class InteractionController implements ITokenInteractionController {
     this.viewport.off('pointermove', this.onPointerMove, this);
     this.viewport.off('pointerup', this.onPointerUp, this);
     this.viewport.off('pointerupoutside', this.onPointerUp, this);
-    this.lostPointerTargets?.canvas.removeEventListener('pointercancel', this.onPointerCancel);
-    this.lostPointerTargets?.win?.removeEventListener('blur', this.dropWhereItIs);
+    this.lostPointerTargets?.canvas.removeEventListener('pointercancel', this.onPointerLost);
+    this.lostPointerTargets?.win?.removeEventListener('blur', this.onPointerLost);
     this.lostPointerTargets = null;
   }
 

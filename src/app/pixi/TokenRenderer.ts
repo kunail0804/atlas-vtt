@@ -1738,6 +1738,11 @@ export class TokenRenderer {
     this.heldPlayout = playout;
   }
 
+  /** Escape during a press or drag of tokens: puts them back with no undo step; whether there was one (`InteractionController.cancelDrag`). */
+  public cancelTokenDrag(): boolean {
+    return this.interactionController.cancelDrag();
+  }
+
   /** Who holds a token: this view's pointer while it drags tokens, else whoever the store notes it held by. */
   private heldBy(tokenId: string): TokenHolder {
     if (!this.store.getState().heldTokens[tokenId]) return null;
