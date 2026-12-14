@@ -10,7 +10,6 @@ export const exportDialog = {
   "exportDialog.exportVersion": "Esporta v{version}",
   "exportDialog.forkIntro": "Hai installato questa collezione{from}. La pubblicazione trasforma la tua copia, con le tue modifiche, in una collezione di tua proprietà a partire dalla v1. Non riceverà più aggiornamenti dall’originale.",
   "exportDialog.fromAuthor": " di {author}",
-  "exportDialog.includeHint": "Includi almeno un elemento da esportare",
   "exportDialog.includeOne": "Includi almeno un elemento.",
   "exportDialog.missing": {
     "one": "Manca {count} file referenziato, che non verrà incluso:",

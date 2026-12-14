@@ -10,7 +10,6 @@ export const exportDialog: Translation = {
   'exportDialog.exportVersion': 'v{version} exportieren',
   'exportDialog.forkIntro': 'Du hast diese Sammlung{from} installiert. Beim Veröffentlichen wird deine Kopie mit deinen Änderungen zu einer eigenen Sammlung, die bei v1 beginnt. Sie erhält keine Updates mehr vom Original.',
   'exportDialog.fromAuthor': ' von {author}',
-  'exportDialog.includeHint': 'Wähle mindestens ein Element zum Exportieren aus',
   'exportDialog.includeOne': 'Wähle mindestens ein Element aus.',
   'exportDialog.missing': { one: '{count} referenzierte Datei fehlt und wird nicht aufgenommen:', other: '{count} referenzierte Dateien fehlen und werden nicht aufgenommen:' },
   'exportDialog.name': 'Name',

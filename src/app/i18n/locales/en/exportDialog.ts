@@ -10,7 +10,6 @@ export const exportDialog = {
   'exportDialog.exportVersion': 'Export v{version}',
   'exportDialog.forkIntro': 'You installed this collection{from}. Publishing turns your copy, with your changes, into a collection of your own that starts at v1. It no longer receives updates from the original.',
   'exportDialog.fromAuthor': ' from {author}',
-  'exportDialog.includeHint': 'Include at least one item to export',
   'exportDialog.includeOne': 'Include at least one item.',
   'exportDialog.missing': { one: '{count} referenced file is missing and will not be included:', other: '{count} referenced files are missing and will not be included:' },
   'exportDialog.name': 'Name',
