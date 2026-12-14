@@ -4,6 +4,7 @@ import type { App } from 'obsidian';
 import { t } from '../../../../i18n';
 import { LabelTooltip } from '../../../../packages/components/primitives/tooltip';
 import { listOutputDevices } from '../../../../sound/engine/outputDevice';
+import { distinctOutputLabels } from '../../../../sound/engine/outputLabels';
 import { ROOM_IDS, type Mood } from '../../../../sound/soundTypes';
 import type { SoundDirector } from '../../../../soundDirector/SoundDirector';
 import { MoodStore } from '../../../../soundLibrary/MoodStore';
@@ -66,11 +67,18 @@ function OutputButton({ director }: { director: SoundDirector }): React.JSX.Elem
   const menu = useContextMenu();
   const open = async (anchor: HTMLElement): Promise<void> => {
     const devices = await listOutputDevices();
+    const labels = devices.map((device, index) => device.label || t('audio.outputNumbered', { n: index + 1 }));
+    // Rows show what tells the outputs apart; the full name is the row's tooltip, and the button's once chosen
+    const shown = distinctOutputLabels(labels);
     openBelow(menu, anchor, [
       { type: 'item', label: t('audio.outputDefault'), checked: output === null, onClick: () => director.setOutput(null) },
       ...devices.map((device, index) => {
-        const label = device.label || t('audio.outputNumbered', { n: index + 1 });
-        return { type: 'item' as const, label, checked: output?.id === device.id, onClick: () => director.setOutput({ id: device.id, label }) };
+        const label = labels[index]!;
+        const row = shown[index]!;
+        return {
+          type: 'item' as const, label: row, ...(row === label ? {} : { description: label }),
+          checked: output?.id === device.id, onClick: () => director.setOutput({ id: device.id, label }),
+        };
       }),
     ], t('audio.outputNamed', { device: output?.label ?? t('audio.outputDefault') }));
   };
