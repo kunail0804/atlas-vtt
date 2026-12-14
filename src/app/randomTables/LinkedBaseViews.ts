@@ -1,5 +1,6 @@
 import type { App } from 'obsidian';
 import { isLootBaseLoaded, LootBaseReader, type LootBase } from '../loot/LootBaseReader';
+import { onLootBasesReturned } from '../loot/lootQueryView';
 import type { LootItem } from '../loot/lootItem';
 
 /** How long a roll waits for Obsidian to run a Base's views the first time. */
@@ -19,6 +20,8 @@ interface Followed {
  */
 export class LinkedBaseViews {
   private readonly bases = new Map<string, Followed>();
+  /** Stops reading the bases again when Bases comes back on; set while a base is followed. */
+  private stopFollowingBases: (() => void) | null = null;
 
   constructor(private readonly app: App) {}
 
@@ -52,6 +55,8 @@ export class LinkedBaseViews {
   stop(): void {
     for (const followed of this.bases.values()) followed.reader.stop();
     this.bases.clear();
+    this.stopFollowingBases?.();
+    this.stopFollowingBases = null;
   }
 
   private follow(path: string): Followed {
@@ -68,6 +73,7 @@ export class LinkedBaseViews {
       ready,
     };
     this.bases.set(path, followed);
+    this.stopFollowingBases ??= onLootBasesReturned(() => { for (const known of this.bases.keys()) this.reload(known); });
     this.reload(path);
     return followed;
   }

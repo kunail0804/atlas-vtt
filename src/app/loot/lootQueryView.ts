@@ -42,6 +42,8 @@ export const LOOT_VIEW_GRACE_MS = 3000;
 /** Running queries by the id on their host element. */
 const routes = new Map<string, QueryRoute>();
 let basesAvailable = false;
+/** How many times the view was registered this session: a new one means Bases forgot the last. */
+let registrations = 0;
 
 /**
  * What `read` gives as text. It reads a note's value, so nothing about it is taken for granted:
@@ -71,28 +73,58 @@ function routeOf(containerEl: HTMLElement): QueryRoute | undefined {
 }
 
 let owner: Plugin | null = null;
+/** Told when Atlas's view was registered again after Bases came back on, so open bases are read again. */
+const returnListeners = new Set<() => void>();
 
 /**
  * Registers Atlas's Bases view with the plugin. Bases may not be on yet when
  * Obsidian starts, so a failed attempt is retried whenever loot needs Bases
- * (`lootBasesAvailable`).
+ * (`lootBasesAvailable`). Turning Bases off forgets every view a plugin
+ * registered and turning it on brings back only its own; Obsidian announces
+ * both with `post-processor-change` (Bases' code block comes and goes), where
+ * Atlas registers its view again and tells the open readers.
  */
 export function registerLootQueryView(plugin: Plugin): void {
   owner = plugin;
   basesAvailable = false;
   tryRegister();
+  plugin.registerEvent(plugin.app.workspace.on('post-processor-change', () => {
+    const before = registrations;
+    if (tryRegister() && registrations !== before) for (const listener of [...returnListeners]) listener();
+  }));
+  plugin.register(() => returnListeners.clear());
+}
+
+/** Calls `listener` each time Atlas's view is registered again after Bases was turned off and on; returns the unsubscribe. */
+export function onLootBasesReturned(listener: () => void): () => void {
+  returnListeners.add(listener);
+  return () => { returnListeners.delete(listener); };
 }
 
 /**
  * Whether Atlas's Bases view is registered: Obsidian 1.10 or later with the
- * Bases core plugin on. Registers it now if Bases has come on since.
+ * Bases core plugin on. Registers it now if Bases has come on since, or has
+ * been turned off and on.
  */
 export function lootBasesAvailable(): boolean {
   return tryRegister();
 }
 
+/**
+ * Whether Bases still holds Atlas's view. Read from Obsidian's internals; where a version
+ * offers no way to ask, the registration is taken to stand, as before.
+ */
+function stillRegistered(plugin: Plugin): boolean {
+  const bases = plugin.app.internalPlugins?.getEnabledPluginById?.('bases');
+  if (bases === undefined) return true;
+  if (bases === null) return false;
+  return typeof bases.getRegistration !== 'function' || bases.getRegistration(LOOT_QUERY_VIEW) !== null;
+}
+
 function tryRegister(): boolean {
-  if (basesAvailable || !owner) return basesAvailable;
+  if (!owner) return basesAvailable;
+  if (basesAvailable && stillRegistered(owner)) return true;
+  basesAvailable = false;
   // Declared behind the version check: `BasesView` is undefined before Obsidian 1.10.
   if (requireApiVersion('1.10.0')) {
     /**
@@ -156,6 +188,7 @@ function tryRegister(): boolean {
       icon: 'coins',
       factory: (controller, containerEl) => new LootQueryView(controller, containerEl),
     });
+    if (basesAvailable) registrations++;
   }
   return basesAvailable;
 }

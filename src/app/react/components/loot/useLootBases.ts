@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { App, TAbstractFile } from 'obsidian';
 import { AssetService } from '../../../services/AssetService';
 import { isLootBaseLoaded, LootBaseReader, needsBases, type LootBase } from '../../../loot/LootBaseReader';
+import { onLootBasesReturned } from '../../../loot/lootQueryView';
 
 export interface LootLibrary {
   /** The bases in the order given, each as soon as it has been read. */
@@ -82,9 +83,12 @@ export function useLootBases(app: App, paths: readonly string[]): LootLibrary {
       app.vault.on('delete', (file) => onChange(file)),
       app.vault.on('rename', (file, oldPath) => onChange(file, oldPath)),
     ];
+    // Bases turned off and on forgets Atlas's view: once it is back, every base is read again.
+    const stopFollowingBases = onLootBasesReturned(() => { for (const path of readers.keys()) load(path); });
     return () => {
       for (const reader of readers.values()) reader.stop();
       for (const ref of refs) app.vault.offref(ref);
+      stopFollowingBases();
     };
   }, [app, pathKey]);
 
