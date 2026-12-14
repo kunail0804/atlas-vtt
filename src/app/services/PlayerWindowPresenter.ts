@@ -22,6 +22,7 @@ import { MapController } from '../MapController';
 import { runInBackground } from '../utils/backgroundTask';
 import { isDesktopApp } from '../platform/desktopOnly';
 import { playerOverlaySources } from './playerOverlaySources';
+import { giveWindowToLeaf } from '../plugin/gmWindowFocus';
 
 /** Unsubscribes the tab watcher of the view whose tab is currently presented. */
 let stopWatchingPresentedTab: (() => void) | null = null;
@@ -127,8 +128,11 @@ export async function openPlayerWindow(app: App): Promise<void> {
   if (!presented.get()) await presentActiveTab(app);
   const scene = presented.get();
   if (!scene) return;
+  // The popout takes Obsidian's focus as it opens; the GM keeps the hand without clicking into it
+  const gmLeaf = app.workspace.getMostRecentLeaf(app.workspace.rootSplit);
   const player = await PlayerWindowService.openLeaf(app, scene);
   if (player) await restorePlayerWindow(app, player);
+  if (gmLeaf) giveWindowToLeaf(app.workspace, gmLeaf, gmLeaf.view.containerEl.win);
 }
 
 /** Player views being attached now; Obsidian's own restore of the same leaf waits for none. */

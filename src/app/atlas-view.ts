@@ -17,6 +17,7 @@ import type { ViewCamera } from './pixi/viewCamera';
 import { showNotice } from './ui/notice';
 import { observeResize } from './utils/observeResize';
 import { inMainWindow } from './plugin/atlasMainWindow';
+import { claimWindowOnPress } from './plugin/gmWindowFocus';
 import { deviceProfile } from './platform/deviceProfile';
 import { emptyViewRoot } from './platform/viewRoot';
 
@@ -91,7 +92,7 @@ export class AtlasView extends FileView {
   private lastContainerWidth: number = 0;
   private lastContainerHeight: number = 0;
   private isViewClosing = false;
-  private boundClaimLeafFocus: (() => void) | null = null;
+  private boundClaimLeafFocus: ((event: PointerEvent) => void) | null = null;
   private boundHeaderLeafActivation: ((event: MouseEvent) => void) | null = null;
 
   constructor(leaf: WorkspaceLeaf, plugin?: AtlasVTTPlugin, isPlayerView: boolean = false) {
@@ -254,7 +255,7 @@ export class AtlasView extends FileView {
     this.stopFollowingPresentedScene = followPresentedScene(this.app, this);
 
     this.detachLeafFocusHandlers();
-    this.boundClaimLeafFocus = () => this.claimLeafFocus();
+    this.boundClaimLeafFocus = (event: PointerEvent) => this.claimLeafFocus(event.type === 'pointerdown');
     containerEl.addEventListener('pointerdown', this.boundClaimLeafFocus, true);
     containerEl.addEventListener('pointerenter', this.boundClaimLeafFocus, true);
     this.attachTabHeaderActivationHandler();
@@ -688,12 +689,14 @@ export class AtlasView extends FileView {
     }
   }
 
-  private claimLeafFocus(): void {
+  /** `pressed`: a press, not the pointer coming in, which also makes this window Obsidian's active one. */
+  private claimLeafFocus(pressed: boolean): void {
     if (this.isViewClosing) {
       return;
     }
 
     claimWorkspaceLeafFocus(this.app.workspace, this.leaf, this.containerEl);
+    if (pressed) claimWindowOnPress(this.app.workspace, this.leaf, this.containerEl);
   }
 
   private detachLeafFocusHandlers(): void {
