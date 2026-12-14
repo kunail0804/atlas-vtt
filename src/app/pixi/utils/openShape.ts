@@ -71,6 +71,18 @@ export class OpenShape {
   }
 }
 
+/**
+ * Backspace on the map while a shape is under way: its last point goes back, and the key does
+ * nothing else, also where the shape has no point to give back (it never deletes what is selected
+ * then). The same for every shape on `shape`, whether or not its tool also listens for the key.
+ * Whether a shape took the key.
+ */
+export function takeBackPoint(shape: OpenShape): boolean {
+  if (!shape.state) return false;
+  shape.back();
+  return true;
+}
+
 const shapes = new WeakMap<object, OpenShape>();
 
 /** The open shape of the view whose store is `store`: its tools and its UI meet there. */
