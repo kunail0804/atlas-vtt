@@ -1,3 +1,4 @@
+import { parsePlayerLinkState, type PlayerLinkState } from './linkState.ts';
 import { parseScenePrepare, type ScenePrepare } from './scenePrepare.ts';
 import { isCount, parseAsset, parseAssetProgress, parseVideoAsset, type AssetProgress, type AssetRef } from './asset.ts';
 import { isBookType, isPlayerBookType, parseBookCover, parseBookParts, parseBookMessage, parseBookTokenMessage, parsePlayerBookMessage, type BookMessage, type BookTokenMessage, type PlayerBookCover, type PlayerBookMessage, type PlayerBookParts } from './book.ts';
@@ -152,7 +153,7 @@ export interface PlayerResync {
   readonly of: DeltaOf;
 }
 
-export type PlayerMessage = PlayerResync | PlayerMove | PlayerDrag | PlayerDragCancel | PlayerRoll | PlayerLaser | PlayerMeasure | PlayerMeasureKeep | PlayerMeasureDrop | PlayerCursor | PlayerLogMessage | PlayerBookMessage | PlayerBookParts | PlayerBookCover | BookTokenMessage | BookRestMessage | PlayerPinFound | PlayerSignFound | PlayerSoundState | PlayerDrawMessage | PlayerCompendiumMessage;
+export type PlayerMessage = PlayerResync | PlayerMove | PlayerDrag | PlayerDragCancel | PlayerRoll | PlayerLaser | PlayerMeasure | PlayerMeasureKeep | PlayerMeasureDrop | PlayerCursor | PlayerLogMessage | PlayerBookMessage | PlayerBookParts | PlayerBookCover | BookTokenMessage | BookRestMessage | PlayerPinFound | PlayerSignFound | PlayerSoundState | PlayerLinkState | PlayerDrawMessage | PlayerCompendiumMessage;
 
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
@@ -289,6 +290,7 @@ export function parsePlayerMessage(value: unknown): PlayerMessage | null {
   if (value.t === 'book-parts') return parseBookParts(value);
   if (value.t === 'book-cover') return parseBookCover(value);
   if (value.t === 'sound-state') return parsePlayerSoundState(value);
+  if (value.t === 'link-state') return parsePlayerLinkState(value);
   if (isPlayerCompendiumType(value.t)) return parsePlayerCompendiumMessage(value);
   if (value.t === 'resync') return isSceneId(value.scene) && isDeltaOf(value.of) ? { t: 'resync', scene: value.scene, of: value.of } : null;
   return null;

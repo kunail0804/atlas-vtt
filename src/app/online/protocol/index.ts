@@ -20,6 +20,7 @@ export * from './game.ts';
 export * from './image.ts';
 export * from './initiative.ts';
 export * from './level.ts';
+export * from './linkState.ts';
 export * from './lighting.ts';
 export * from './liquids.ts';
 export * from './live.ts';

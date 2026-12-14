@@ -1,3 +1,4 @@
+import { SLOW_LINK_MS, type PlayerLinkState } from '../../protocol/index.ts';
 import { playerTone } from '../../protocol/index.ts';
 import type { WorkspaceLeaf } from 'obsidian';
 import type { AccountView } from '../account/accountView.ts';
@@ -22,6 +23,8 @@ export interface OnlinePlayer {
   readonly id: string;
   readonly name: string;
   readonly online: boolean;
+  /** How their page's link stands, as it last told; absent while it told nothing (an older page, or away). */
+  readonly link?: PlayerLinkState;
 }
 
 export interface PlayerTokenClaim {
@@ -56,6 +59,8 @@ export interface OnlineSnapshot {
   readonly cardOrder: readonly string[];
   /** Players are shown an image over the map ("Display on player view"); absent while they are shown none. */
   readonly imageShown?: boolean;
+  /** The GM's own link to the relay while a table runs: the keep-alive's round trip and how often it came back. */
+  readonly gmLink?: { readonly latencyMs: number | null; readonly reconnects: number };
   /** How the last table ended, when the server ended it; absent once another was started. */
   readonly lost?: LostTable;
   /** When the relay closes the running table because its account may no longer host; absent while it does not. */
@@ -129,6 +134,8 @@ export type ControlSource = Pick<OnlineControl, 'onChange' | 'status' | 'link' |
     cardOrder(): readonly string[];
     readonly image: { readonly isShown: boolean };
     readonly closesAt: number | null;
+    readonly links: { of(player: string): PlayerLinkState | null };
+    connectionStats(): { readonly latencyMs: number | null; readonly reconnects: number };
   } | null;
 };
 
@@ -155,7 +162,11 @@ export function onlineApi(control: ControlSource, hideImage: () => void): Online
       sharedLeaf: control.table?.sharedTab ?? null,
       sharedName: control.table?.sharedStore === null ? null : control.table?.presentedName ?? null,
       sharedTokens: control.table?.sharedStore?.getState().objects.tokens ?? {},
-      players: control.players(),
+      players: control.players().map((player) => {
+        const link = player.online ? control.table?.links.of(player.id) ?? null : null;
+        return link === null ? player : { ...player, link };
+      }),
+      ...gmLinkOf(control.table?.connectionStats() ?? null),
       playerTokens: control.playerTokens().map(({ tokenId, label, owner }) => ({ tokenId, label, ownerId: owner?.id ?? null })),
       seats: control.seats(),
       gate: control.table?.gate.view() ?? null,
@@ -254,13 +265,23 @@ export function tooltipOf(snapshot: OnlineSnapshot): string {
 
 export type Tone = 'amber' | 'green' | 'red' | 'muted';
 
+/** The GM's link as the panel shows it, from the table connection's own figures; nothing while no table runs. */
+function gmLinkOf(stats: { readonly latencyMs: number | null; readonly reconnects: number } | null): { gmLink?: { latencyMs: number | null; reconnects: number } } {
+  return stats === null ? {} : { gmLink: { latencyMs: stats.latencyMs, reconnects: stats.reconnects } };
+}
+
 /** The table's status in words, and its colour. */
 export function statusOf(snapshot: OnlineSnapshot): { readonly text: string; readonly tone: Tone } {
   switch (snapshot.status) {
     case 'starting': return { text: t('online.status.starting'), tone: 'amber' };
     case 'connecting': return { text: t('online.status.connecting'), tone: 'amber' };
     case 'reconnecting': return { text: t('online.status.reconnecting'), tone: 'amber' };
-    case 'online': return onlineCount(snapshot) === 0 ? { text: t('online.status.waiting'), tone: 'green' } : { text: t('online.status.online', { players: playersText(onlineCount(snapshot)) }), tone: 'green' };
+    case 'online': {
+      const latency = snapshot.gmLink?.latencyMs ?? null;
+      // The GM's own link is slow: everything players see comes late, said where the dot alone would say all is well.
+      if (latency !== null && latency > SLOW_LINK_MS) return { text: t('online.status.slow', { ms: latency }), tone: 'amber' };
+      return onlineCount(snapshot) === 0 ? { text: t('online.status.waiting'), tone: 'green' } : { text: t('online.status.online', { players: playersText(onlineCount(snapshot)) }), tone: 'green' };
+    }
     case 'refused': return { text: t('online.status.refused'), tone: 'red' };
     default: return { text: t('online.status.notStarted'), tone: 'muted' };
   }

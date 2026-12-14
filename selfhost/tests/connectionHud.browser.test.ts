@@ -49,6 +49,10 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('the connection HUD
     await until(() => gm.joined.length === 1, 'player seated', 10_000);
     await page.waitForFunction(() => /Connecté · \d+ ms/.test(document.querySelector('.connection-hud')?.textContent ?? ''), null, { timeout: 10_000 });
     expect((await hud()).state).toBe('connected');
+    // The GM hears how the link stands, beside the player in its panel.
+    const linkStates = (): Record<string, unknown>[] => gm.messages.map((m) => m.body as Record<string, unknown>).filter((body) => body.t === 'link-state');
+    await until(() => linkStates().length === 1, 'link state told', 5_000);
+    expect(linkStates()[0]).toMatchObject({ reconnects: 0, rateLimited: false });
 
     // The relay closes the link for too many frames: said, and the page comes back by itself.
     await sockets.at(-1)!.close({ code: CLOSE.rateLimited, reason: 'too many frames' });
@@ -59,5 +63,6 @@ describe.skipIf(!existsSync(CHROMIUM) || !existsSync(BUILT))('the connection HUD
     const back = await hud();
     expect(back.text).toContain('Trop de messages envoyés d\'un coup.');
     expect(await page.evaluate(() => document.querySelector<HTMLElement>('.connection-hud')?.dataset.rateLimited)).toBe('true');
+    await until(() => linkStates().some((state) => state.rateLimited === true && state.reconnects === 1), 'rate limit told to the GM', 5_000);
   }, 60_000);
 });

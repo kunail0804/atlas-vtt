@@ -1,3 +1,4 @@
+import { PlayerLinks } from './playerLinks.ts';
 import type { ConnectionStats } from '../protocol/index.ts';
 import type { App, WorkspaceLeaf } from 'obsidian';
 import { t } from '../../i18n';
@@ -83,6 +84,8 @@ export class OnlineTable {
   private readonly openScenes: OpenScenes | null;
   /** The table's sound for its players; null where nothing can be stored for them. */
   private readonly sound: TableSoundShare | null;
+  /** How each player's link to the relay stands, as their page tells it. */
+  readonly links: PlayerLinks;
   /** The join link players open. */
   readonly link: string;
   private readonly stopOwnership: () => void;
@@ -94,6 +97,7 @@ export class OnlineTable {
     // Self-hosted fork: players join on the campaign's public address the relay named; the GM's socket stays on `origin` (loopback).
     this.link = `${table.playerOrigin}/#${table.code}`;
     this.cards = new ArmedCards(companionTimers());
+    this.links = new PlayerLinks(() => events.changed());
     this.gate = new TableGate(gate, {
       send: (frame) => this.connection.sendGate(frame),
       answer: (id, admit) => this.connection.answer(id, admit),
@@ -233,11 +237,12 @@ export class OnlineTable {
         this.books.notes.playerLeft(player);
         this.compendium.share.playerLeft(player);
         this.sound?.playerLeft(player);
+        this.links.playerLeft(player);
         ownership.left(player);
         this.log.left(player);
       },
       // The log, the found pins, the compendium pages and the books are the table's, so they hear players while no scene is shared too.
-      message: (from, body) => void (this.bound()?.share.heard(from, body), this.covers.receive(from, body) || this.log.receive(from, body) || this.sound?.receive(from, body) || this.found.receive(from, body) || this.compendium.share.receive(from, body) || this.books.share.receive(from, body) || this.bound()?.share.receive(from, body)),
+      message: (from, body) => void (this.bound()?.share.heard(from, body), this.covers.receive(from, body) || this.links.receive(from, body) || this.log.receive(from, body) || this.sound?.receive(from, body) || this.found.receive(from, body) || this.compendium.share.receive(from, body) || this.books.share.receive(from, body) || this.bound()?.share.receive(from, body)),
       access: (closesAt) => this.setClosing(closesAt),
       time: (t1, t2) => this.sound?.heardTime(t1, t2),
     }, this.gate);

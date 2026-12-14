@@ -45,4 +45,19 @@ describe('the page\'s link to the table', () => {
     link.hear({ kind: 'welcome', id: 'p', gmOnline: true });
     expect(link.view().reconnects).toBe(0);
   });
+
+  it('tells the GM its link once each time it reads otherwise, and nothing while it is down', () => {
+    clock.now = 0;
+    const link = health();
+    expect(link.toTell()).toBeNull();
+    link.hear({ kind: 'welcome', id: 'p', gmOnline: true });
+    link.hear({ kind: 'latency', ms: 30 });
+    expect(link.toTell()).toEqual({ t: 'link-state', latencyMs: 30, reconnects: 0, rateLimited: false });
+    expect(link.toTell()).toBeNull();
+    link.hear({ kind: 'closed', code: CLOSE.rateLimited, final: false });
+    expect(link.toTell()).toBeNull();
+    link.hear({ kind: 'welcome', id: 'p', gmOnline: true });
+    link.hear({ kind: 'latency', ms: 30 });
+    expect(link.toTell()).toEqual({ t: 'link-state', latencyMs: 30, reconnects: 1, rateLimited: true });
+  });
 });
