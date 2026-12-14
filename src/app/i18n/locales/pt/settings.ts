@@ -6,6 +6,7 @@ export const settings: Translation = {
   'settings.hotkeys.clear': 'Limpar atalho',
   'settings.hotkeys.defaultSuffix': '{group} · Padrão: {key}',
   'settings.hotkeys.displaced': 'Sem atalho: o padrão, {key}, está atribuído a {action}.',
+  'settings.hotkeys.taken': 'Já atribuído a {action}. Limpe esse atalho primeiro.',
   'settings.hotkeys.heading': 'Atalhos do mapa',
   'settings.hotkeys.intro': 'Teclas únicas e combinações',
   'settings.hotkeys.introDesc': 'Estes atalhos só funcionam no mapa ativo, fora de campos de texto e diálogos. Selecione um campo de atalho e pressione uma tecla ou combinação. Esc cancela a gravação. Limpe um atalho antes de atribuir a tecla dele a outra ação. As teclas de um widget segurado só funcionam enquanto você segura a tecla numérica dele, então podem compartilhar uma tecla com outro atalho.',

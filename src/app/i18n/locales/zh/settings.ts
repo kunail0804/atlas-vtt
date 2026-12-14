@@ -6,6 +6,7 @@ export const settings: Translation = {
   'settings.hotkeys.clear': '清除快捷键',
   'settings.hotkeys.defaultSuffix': '{group} · 默认：{key}',
   'settings.hotkeys.displaced': '未指定：它的默认键 {key} 已分配给{action}。',
+  'settings.hotkeys.taken': '已分配给{action}。请先清除该快捷键。',
   'settings.hotkeys.heading': '地图快捷键',
   'settings.hotkeys.intro': '单键与组合键',
   'settings.hotkeys.introDesc': '这些快捷键只在当前地图中生效，输入文字或打开对话框时不会触发。选中快捷键栏后按下按键或组合键。Esc 取消录制。把某个键分给另一个操作之前，先清除原绑定。按住小组件数字键时生效的键可以与其他快捷键共用同一个键。',

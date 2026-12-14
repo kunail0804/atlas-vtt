@@ -6,6 +6,7 @@ export const settings: Translation = {
   'settings.hotkeys.clear': 'Effacer le raccourci',
   'settings.hotkeys.defaultSuffix': '{group} · Par défaut : {key}',
   'settings.hotkeys.displaced': 'Non attribué : sa touche par défaut, {key}, est attribuée à {action}.',
+  'settings.hotkeys.taken': 'Déjà attribué à {action}. Effacez d\'abord ce raccourci.',
   'settings.hotkeys.heading': 'Raccourcis de la carte',
   'settings.hotkeys.intro': 'Touches simples et combinaisons',
   'settings.hotkeys.introDesc': 'Ces raccourcis ne fonctionnent que sur la carte active, hors des champs de texte et des boîtes de dialogue. Sélectionnez un champ de raccourci et appuyez sur une touche ou une combinaison. Esc annule l\'enregistrement. Effacez un raccourci avant d\'attribuer sa touche à une autre action. Les touches d\'un widget maintenu ne fonctionnent que pendant que vous maintenez la touche de son numéro ; elles peuvent donc partager une touche avec un autre raccourci.',
