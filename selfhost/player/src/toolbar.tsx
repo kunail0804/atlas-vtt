@@ -159,22 +159,33 @@ function PlayerToolbar({ host, state }: { host: ToolbarHost; state: () => Toolba
   const toggle = (which: Exclude<Menu, null>): void => setMenu((open) => (open === which ? null : which));
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      if (typing(event)) return;
-      // Escape closes the open menu, else goes back to moving, as the player page always did.
-      if (event.key === 'Escape') {
-        if (menu !== null) setMenu(null);
-        else if (tool !== 'move') select('move');
+    // Escape closes the open menu, else goes back to moving, as the player page always did. One press does
+    // one thing: heard first (capture, before the menu's own listener on the document), with the menu as it
+    // stands at the press, and a press that closed a menu goes no further.
+    const onEscape = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || typing(event)) return;
+      if (menu === null) {
+        if (tool !== 'move') select('move');
         return;
       }
+      event.preventDefault();
+      event.stopPropagation();
+      setMenu(null);
+    };
+    const onKey = (event: KeyboardEvent): void => {
+      if (typing(event)) return;
       const next = keyed(event.key.toLowerCase(), tool);
       if (next === null) return;
       event.preventDefault();
       if (next === 'dice') toggle('dice');
       else select(next);
     };
+    window.addEventListener('keydown', onEscape, true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onEscape, true);
+      window.removeEventListener('keydown', onKey);
+    };
   });
 
   // A press outside the toolbar's menus and the dice tray closes them, as on the GM's bar.
