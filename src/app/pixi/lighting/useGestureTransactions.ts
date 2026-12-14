@@ -10,25 +10,38 @@ interface GestureTransactions {
   endPick: () => void;
 }
 
+interface GestureOptions {
+  /** Writes what the controls hold back (a debounced write) before a gesture's step closes, so it lands in that step. */
+  beforeEnd?: () => void;
+}
+
 /**
- * The undo steps of a popover whose controls write to the store at once: a slider drag writes
+ * The undo steps of a popover or panel whose controls write to the store: a slider drag writes
  * on every move, and the transaction makes the whole drag one step. It ends on the window's
- * pointerup, which comes even when the value did not change.
+ * pointerup, which comes even when the value did not change. Without a store it does nothing.
  */
-export function useGestureTransactions(store: ViewAtlasStore): GestureTransactions {
+export function useGestureTransactions(store: ViewAtlasStore | null | undefined, { beforeEnd }: GestureOptions = {}): GestureTransactions {
   const onSliderPointerDown = useCallback((event: PointerEvent): void => {
+    if (!store) return;
     beginHistoryTransaction(store);
     const win = event.currentTarget.ownerDocument.defaultView ?? window;
     const end = (): void => {
       win.removeEventListener('pointerup', end);
       win.removeEventListener('pointercancel', end);
+      beforeEnd?.();
       endHistoryTransaction(store);
     };
     win.addEventListener('pointerup', end);
     win.addEventListener('pointercancel', end);
+  }, [store, beforeEnd]);
+  const beginPick = useCallback((): void => {
+    if (store) beginHistoryTransaction(store);
   }, [store]);
-  const beginPick = useCallback((): void => beginHistoryTransaction(store), [store]);
-  const endPick = useCallback((): void => endHistoryTransaction(store), [store]);
+  const endPick = useCallback((): void => {
+    if (!store) return;
+    beforeEnd?.();
+    endHistoryTransaction(store);
+  }, [store, beforeEnd]);
   return { onSliderPointerDown, beginPick, endPick };
 }
 

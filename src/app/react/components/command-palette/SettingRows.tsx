@@ -84,6 +84,8 @@ interface SettingSliderRowProps {
   onChange: (value: number) => void;
   /** The drag ended or a key moved the value: where it came to rest. */
   onCommit?: (value: number) => void;
+  /** A press on the slider: where a drag begins (`useGestureTransactions`). */
+  onPointerDown?: (event: React.PointerEvent) => void;
 }
 
 /** Label above a full-width slider with a monospace readout. */
@@ -98,6 +100,7 @@ export function SettingSliderRow({
   disabled = false,
   onChange,
   onCommit,
+  onPointerDown,
 }: SettingSliderRowProps): React.ReactElement {
   const labelId = React.useId();
   return (
@@ -115,6 +118,7 @@ export function SettingSliderRow({
           disabled={disabled}
           onValueChange={(next: number[]) => onChange(next[0] ?? value)}
           {...(onCommit && { onValueCommit: (next: number[]) => onCommit(next[0] ?? value) })}
+          {...(onPointerDown && { onPointerDown })}
           className="atlas-setting-slider"
           aria-labelledby={labelId}
         />

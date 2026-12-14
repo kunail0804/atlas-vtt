@@ -10,7 +10,8 @@ import { SceneUnitNameRow } from './SceneUnitNameRow';
 import type { AtlasView } from '../../../atlas-view';
 import type { GridType } from '../../../grid/GridSystem';
 import { DEFAULT_CELL_NUMBER_OPACITY, isCellNumberFormat, type CellNumberFormat } from '../../../grid/cellNumbering';
-import { debounce } from '../../../../utils/debounce';
+import { debounce, type DebouncedFunction } from '../../../../utils/debounce';
+import { useGestureTransactions } from '../../../pixi/lighting/useGestureTransactions';
 import { useDetectGridOnNewScenes } from '../../hooks/useDetectGridOnNewScenes';
 import { t } from '../../../i18n';
 import { SettingsService } from '../../../services/SettingsService';
@@ -64,8 +65,8 @@ interface GridSettingsPanelProps {
   setLocalGridVisible: (visible: boolean) => void;
   localSnapToGrid: boolean;
   setLocalSnapToGrid: (snap: boolean) => void;
-  debouncedOpacityUpdate: (opacity: number) => void;
-  debouncedLineWidthUpdate: (lineWidth: number) => void;
+  debouncedOpacityUpdate: DebouncedFunction<[number]>;
+  debouncedLineWidthUpdate: DebouncedFunction<[number]>;
 }
 
 export function GridSettingsPanel({
@@ -103,11 +104,17 @@ export function GridSettingsPanel({
     view.atlasStore.getState().setGrid({ ...grid, ...patch });
   }, [view?.atlasStore]);
 
-  // Dragging the slider settles into one grid change (and one undo step)
   const debouncedNumberOpacityUpdate = React.useMemo(
     () => debounce((opacity: number) => patchGrid({ cellNumberOpacity: opacity }), 100),
     [patchGrid],
   );
+  // A slider's drag is one undo step, the write its debounce still holds included; a key's move on a slider is one step too.
+  const flushSliders = React.useCallback((): void => {
+    debouncedOpacityUpdate.flush();
+    debouncedLineWidthUpdate.flush();
+    debouncedNumberOpacityUpdate.flush();
+  }, [debouncedOpacityUpdate, debouncedLineWidthUpdate, debouncedNumberOpacityUpdate]);
+  const { onSliderPointerDown } = useGestureTransactions(view?.atlasStore, { beforeEnd: flushSliders });
 
   return (
     <div className="atlas-command-palette-panel">
@@ -189,6 +196,8 @@ export function GridSettingsPanel({
             setHexNumberOpacity(opacity);
             debouncedNumberOpacityUpdate(opacity);
           }}
+          onCommit={flushSliders}
+          onPointerDown={onSliderPointerDown}
         />
       )}
 
@@ -213,6 +222,8 @@ export function GridSettingsPanel({
           setLocalOpacity(opacity);
           debouncedOpacityUpdate(opacity);
         }}
+        onCommit={flushSliders}
+        onPointerDown={onSliderPointerDown}
       />
 
       <SettingSliderRow
@@ -226,6 +237,8 @@ export function GridSettingsPanel({
           setLocalLineWidth(lineWidth);
           debouncedLineWidthUpdate(lineWidth);
         }}
+        onCommit={flushSliders}
+        onPointerDown={onSliderPointerDown}
       />
       </div>
 
