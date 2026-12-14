@@ -136,8 +136,7 @@ describe('world backups', () => {
     expect(worldOf(files)).toEqual(worldOf(new Map(Object.entries(ORIGINAL))));
     // The corrupted state was saved before anything was replaced, so the restore can itself be undone.
     const kept = (await backups.list()).find((summary) => summary.name === result.keptAs);
-    expect(kept?.reason).toBe('before-restore');
-    expect(kept?.fileCount).toBe(Object.keys(ORIGINAL).length);
+    expect(kept).toMatchObject({ reason: 'before-restore', fileCount: Object.keys(ORIGINAL).length });
     // Nothing outside the world data was touched.
     expect(files.get('atlas-vtt/.atlas-data/assets-metadata.json')).toBe('{}');
   });
@@ -163,6 +162,34 @@ describe('world backups', () => {
     await expect(backups.restore('outside.json')).rejects.toBeInstanceOf(UnreadableBackupError);
     expect(worldOf(files)).toEqual(before);
     expect(await backups.list()).toEqual([]);
+  });
+
+  it('lists a backup cut short or with a damaged file as unreadable, dated by its name, and restoring it changes nothing', async () => {
+    const { files, backups, tick } = setup();
+    const good = await backups.create('manual');
+    tick();
+    const text = files.get(`${BACKUPS_FOLDER}/${good!.name}`)!;
+    const cut = backupName(Date.UTC(2026, 10, 13, 9, 30, 0), 'manual');
+    const badBase64 = backupName(Date.UTC(2026, 10, 13, 10, 0, 0), 'scheduled');
+    files.set(`${BACKUPS_FOLDER}/${cut}`, text.slice(0, Math.floor(text.length / 2)));
+    files.set(`${BACKUPS_FOLDER}/${badBase64}`, JSON.stringify({ ...JSON.parse(text), files: { [`${CAMPAIGN}/books.json`]: '%%% not base64 %%%' } }));
+    files.set(`${BACKUPS_FOLDER}/world-by-hand.json`, '{');
+    files.set(`${BACKUPS_FOLDER}/notes.json`, '{');
+
+    const list = await backups.list();
+    expect(list).toEqual([
+      { name: badBase64, unreadable: true, createdAt: Date.UTC(2026, 10, 13, 10, 0, 0), reason: 'scheduled' },
+      { name: cut, unreadable: true, createdAt: Date.UTC(2026, 10, 13, 9, 30, 0), reason: 'manual' },
+      good,
+      { name: 'world-by-hand.json', unreadable: true, createdAt: null, reason: null },
+    ]);
+
+    const before = worldOf(files);
+    const backupsBefore = [...files.keys()].filter((path) => path.startsWith(`${BACKUPS_FOLDER}/`)).sort();
+    await expect(backups.preview(cut)).rejects.toBeInstanceOf(UnreadableBackupError);
+    await expect(backups.restore(badBase64)).rejects.toBeInstanceOf(UnreadableBackupError);
+    expect(worldOf(files)).toEqual(before);
+    expect([...files.keys()].filter((path) => path.startsWith(`${BACKUPS_FOLDER}/`)).sort()).toEqual(backupsBefore);
   });
 
   it('skips a scheduled backup when nothing changed, and keeps only the newest scheduled ones', async () => {

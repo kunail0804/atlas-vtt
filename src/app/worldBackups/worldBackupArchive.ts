@@ -104,6 +104,8 @@ const NAME_PATTERN = /^world-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)-(manua
 /** What a backup's name says of it, read without opening the file; null for a name Atlas did not give. */
 export interface BackupNameParts {
   readonly stamp: string;
+  /** When the backup was made, as its stamp says (`backupName` wrote it from that time). */
+  readonly createdAt: number;
   readonly reason: BackupReason;
   readonly n: number;
 }
@@ -112,7 +114,8 @@ export function readBackupName(name: string): BackupNameParts | null {
   const match = NAME_PATTERN.exec(name);
   if (match === null) return null;
   const [, stamp = '', reason = '', n] = match;
-  return { stamp, reason: reason as BackupReason, n: n === undefined ? 1 : Number.parseInt(n, 10) };
+  const createdAt = Date.parse(stamp.replace(/T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z$/, 'T$1:$2:$3.$4Z'));
+  return { stamp, createdAt, reason: reason as BackupReason, n: n === undefined ? 1 : Number.parseInt(n, 10) };
 }
 
 /**

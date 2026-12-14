@@ -16,6 +16,21 @@ export interface BackupSummary {
   readonly fileCount: number;
 }
 
+/**
+ * A file of the backup folder that cannot be read (a copy cut short, a damaged disk or sync): listed
+ * so the GM sees it, with what its name says when Atlas named it. Restoring it changes nothing.
+ */
+export interface UnreadableBackupSummary {
+  readonly name: string;
+  readonly unreadable: true;
+  readonly createdAt: number | null;
+  readonly reason: BackupReason | null;
+}
+
+export type ListedBackup = BackupSummary | UnreadableBackupSummary;
+
+export const isUnreadable = (listed: ListedBackup): listed is UnreadableBackupSummary => 'unreadable' in listed;
+
 /** What restoring a backup would do now, and whether the backup comes from another vault (or does not say). */
 export interface RestorePreview {
   readonly plan: RestorePlan;
@@ -71,17 +86,16 @@ export class WorldBackups {
   }
 
   /** The saved backups, newest first; a file that is no backup is left out. */
-  async list(): Promise<BackupSummary[]> {
-    return this.listIn(this.deps.folder());
-  }
-
-  private async listIn(folder: BackupFolder): Promise<BackupSummary[]> {
-    const summaries: BackupSummary[] = [];
+  /** The backups of the folder, newest first; those that cannot be read are listed too, after the dated ones where their name gives no date. */
+  async list(): Promise<ListedBackup[]> {
+    const folder = this.deps.folder();
+    const listed: ListedBackup[] = [];
     for (const name of await folder.names()) {
       const backup = await this.read(folder, name).catch(() => null);
-      if (backup !== null) summaries.push(summaryOf(name, backup));
+      listed.push(backup === null ? unreadableSummary(name) : summaryOf(name, backup));
     }
-    return summaries.sort((a, b) => b.createdAt - a.createdAt || b.name.localeCompare(a.name));
+    const time = (entry: ListedBackup): number => entry.createdAt ?? -Infinity;
+    return listed.sort((a, b) => time(b) - time(a) || b.name.localeCompare(a.name));
   }
 
   /** What restoring the backup `name` would change now. */
@@ -172,6 +186,11 @@ function freeName(names: readonly string[], backup: WorldBackup): string {
 async function pruneScheduled(folder: BackupFolder, names: readonly string[]): Promise<void> {
   const scheduled = newestFirst(names).filter((name) => readBackupName(name)?.reason === 'scheduled');
   for (const old of scheduled.slice(KEPT_SCHEDULED_BACKUPS)) await folder.remove(old);
+}
+
+function unreadableSummary(name: string): UnreadableBackupSummary {
+  const parts = readBackupName(name);
+  return { name, unreadable: true, createdAt: parts?.createdAt ?? null, reason: parts?.reason ?? null };
 }
 
 const summaryOf = (name: string, backup: WorldBackup): BackupSummary => ({

@@ -49,5 +49,6 @@ export const worldBackup = {
   'worldBackup.unchanged': 'This backup holds exactly the current world data: there is nothing to restore.',
   'worldBackup.restored': 'Backup restored. The data it replaced was saved as a backup of its own.',
   'worldBackup.unreadable': 'This backup cannot be read, so nothing was restored.',
+  'worldBackup.unreadableRow': 'Cannot be read',
   'worldBackup.restoreFailed': 'The backup could not be restored. See the console for details; the data from before the restore was saved as a backup if the restore had started.',
 } as const satisfies Record<string, Message>;
