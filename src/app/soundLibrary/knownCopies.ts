@@ -79,6 +79,13 @@ export class KnownCopies {
     return ordered.find((path) => this.listed(kind, path)?.size === this.copies.get(keyOf(kind, path))?.size) ?? null;
   }
 
+  /** The source the copy at `path` is listed for: a file beside it, made into it, whose copy (`copyOf`) it is. */
+  sourceListedAs(kind: SoundKind, path: string): string | null {
+    const noted = this.copies.get(keyOf(kind, path));
+    const source = noted ? sourceOf(path, noted.from) : null;
+    return source !== null && source !== path && this.listed(kind, source) && this.copyOf(kind, source) === path ? source : null;
+  }
+
   /** How many frames the copy at `path` plays, as its header said when it was read at this size; null where that is not known. */
   framesOf(kind: SoundKind, path: string, size: number): number | null {
     const noted = this.copies.get(keyOf(kind, path));
