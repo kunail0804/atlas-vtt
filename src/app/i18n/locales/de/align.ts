@@ -7,6 +7,7 @@ export const align: Translation = {
   'align.cornerFirst': 'Klicke auf eine Ecke eines Feldes.',
   'align.cornerNext': 'Jetzt auf die nächste Ecke rechts davon.',
   'align.find': 'Automatisch erkennen',
+  'align.arrowsNudge': 'Pfeiltasten verschieben das Raster um ein Bildschirmpixel, Umschalt+Pfeile um ein Zehntel Kartenpixel.',
   'align.flat': 'Flach',
   'align.flatHexes': 'Hexfelder mit flacher Oberseite',
   'align.freehandHint': 'Zoome, bis ein Vorschaufeld ein Feld der Karte abdeckt, und klicke dann.',

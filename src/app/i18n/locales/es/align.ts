@@ -7,6 +7,7 @@ export const align: Translation = {
   'align.cornerFirst': 'Haz clic en una esquina de una casilla.',
   'align.cornerNext': 'Ahora en la siguiente esquina a la derecha.',
   'align.find': 'Detectar',
+  'align.arrowsNudge': 'Las flechas mueven la cuadrícula un píxel de pantalla; Mayús+flechas, una décima de píxel del mapa.',
   'align.flat': 'Plano',
   'align.flatHexes': 'hexágonos con lado plano arriba',
   'align.freehandHint': 'Haz zoom hasta que una casilla de la vista previa cubra una casilla del mapa y luego haz clic.',

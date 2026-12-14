@@ -7,6 +7,7 @@ export const align = {
   'align.cornerFirst': 'Click a corner of a cell.',
   'align.cornerNext': 'Now the next corner to the right.',
   'align.find': 'Auto detect',
+  'align.arrowsNudge': 'Arrow keys move the grid by a screen pixel, Shift+arrows by a tenth of a map pixel.',
   'align.flat': 'Flat',
   'align.flatHexes': 'flat-top hexes',
   'align.freehandHint': 'Zoom until a preview cell covers one cell of the map, then click.',

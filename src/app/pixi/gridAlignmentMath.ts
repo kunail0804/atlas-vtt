@@ -10,6 +10,7 @@ import { isHexGridType } from '../grid/hexGeometry';
 import { hexAlignmentCandidates, hexSizeFromEdge } from './hexAlignmentMath';
 import { NO_STRETCH, sameStretch, type MapStretch } from '../grid/mapStretch';
 import type { GridState } from '../types/gridTypes';
+import { normaliseGridOffset } from '../grid/gridOffset';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -191,4 +192,14 @@ export function isPointOnMap(point: AlignmentPoint, mapBounds: MapBounds): boole
     point.y >= mapBounds.y - marginY &&
     point.y <= mapBounds.y + mapBounds.height + marginY
   );
+}
+
+/**
+ * `result` with its grid moved `dx`, `dy` world pixels of the world it is measured in (stretched as
+ * its `mapStretch` draws the map), its offsets kept within one cell (`normaliseGridOffset`) of the
+ * grid type it names, else `fallbackType`. Size, type and stretch stay.
+ */
+export function nudgedAlignment(result: AlignmentResult, dx: number, dy: number, fallbackType: GridType): AlignmentResult {
+  const type = result.gridType ?? fallbackType;
+  return { ...result, ...normaliseGridOffset(type, result.cellSize, result.offsetX + dx, result.offsetY + dy) };
 }

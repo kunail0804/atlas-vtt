@@ -18,6 +18,7 @@ export const align: Translation = {
   'align.cornerFirst': '点击一个格子的角。',
   'align.cornerNext': '再点击右边的下一个角。',
   'align.find': '自动检测',
+  'align.arrowsNudge': '方向键将网格移动一个屏幕像素，Shift+方向键移动十分之一地图像素。',
   'align.freehandHint': '缩放到预览格与地图上的一格一样大，然后点击。',
   'align.hexCornerFirst': '点击一个六角格的角。',
   'align.hexCornerNext': '再点击同一个六角格上相邻的角。',

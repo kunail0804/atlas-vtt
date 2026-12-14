@@ -6,6 +6,7 @@ export const align: Translation = {
   'align.cornerFirst': 'Щёлкните угол клетки.',
   'align.cornerNext': 'Теперь следующий угол справа.',
   'align.find': 'Автоопределение',
+  'align.arrowsNudge': 'Стрелки сдвигают сетку на пиксель экрана, Shift+стрелки — на десятую пикселя карты.',
   'align.flat': 'Плоские',
   'align.flatHexes': 'гексы с плоской вершиной',
   'align.freehandHint': 'Приближайте, пока клетка образца не совпадёт с клеткой карты, затем щёлкните.',
