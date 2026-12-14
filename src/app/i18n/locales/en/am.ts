@@ -34,6 +34,7 @@ export const am = {
   'am.menu.editToken': 'Edit token…',
   'am.menu.editEncounter': 'Edit encounter…',
   'am.menu.linkStatblock': 'Link statblock…',
+  'am.menu.linkOtherStatblock': 'Link another statblock…',
   'am.menu.moveToCollection': 'Move to collection…',
   'am.menu.moveToFolder': 'Move to folder…',
   'am.menu.nTokens': { one: '{count} token', other: '{count} tokens' },
