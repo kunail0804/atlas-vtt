@@ -206,7 +206,7 @@ export default function AssetManager({ isOpen: isOpenProp, onClose, initialTab, 
               onClose();
             }}
             onCreateEncounter={() => crud.setIsEncounterBuilderOpen(true)}
-            onCreateCollection={crud.handleCreateCollection}
+            onCreateCollection={() => crud.handleCreateCollection()}
             onCreateFolder={crud.handleCreateFolder}
             createMenu={createMenu}
             sidebarToggleLabel={sidebar.toggleLabel}

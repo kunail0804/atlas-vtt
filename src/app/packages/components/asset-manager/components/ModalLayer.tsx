@@ -307,6 +307,7 @@ export function ModalLayer({
         {crud.isCreateCollectionModalOpen && (
           <CreateCollectionModal
             existingNames={data.collections.map((collection) => collection.name)}
+            initialName={crud.createCollectionName}
             onClose={() => crud.setIsCreateCollectionModalOpen(false)}
             onCreated={(collectionId) => { void crud.showCreatedCollection(collectionId); }}
           />

@@ -26,6 +26,8 @@ import { t } from '../../../i18n';
 interface CreateCollectionModalProps {
   /** Names already in use, compared without case. */
   existingNames: readonly string[];
+  /** The name the dialog opens with, such as the one typed in the manager's search; empty by default. */
+  initialName?: string;
   onClose: () => void;
   /** Called with the new collection's id once it exists. */
   onCreated: (collectionId: string) => void;
@@ -41,7 +43,7 @@ function blankRules(): CustomSystemRules {
  * Creates a collection with a name and a game system: none, a saved preset, or
  * one set up in a second step that is saved as a preset for other collections.
  */
-export function CreateCollectionModal({ existingNames, onClose, onCreated }: CreateCollectionModalProps): React.ReactElement {
+export function CreateCollectionModal({ existingNames, initialName = '', onClose, onCreated }: CreateCollectionModalProps): React.ReactElement {
   const { app } = useAtlasUI();
   const { service, presets } = useSystemPresets(app);
   const windowVariants = useDialogWindowVariants();
@@ -49,7 +51,7 @@ export function CreateCollectionModal({ existingNames, onClose, onCreated }: Cre
   const nameRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<Step>('details');
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName);
   const [choice, setChoice] = useState<SystemChoice>({ kind: 'none' });
   const [presetName, setPresetName] = useState('');
   const [rules, setRules] = useState<CustomSystemRules>(blankRules);
