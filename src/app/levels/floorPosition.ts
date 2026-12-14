@@ -27,24 +27,29 @@ function latticeSteps({ size, type }: Pick<GridState, 'size' | 'type'>): [Point,
 
 /** `delta` moved to the nearest shift that lays the grid on itself. */
 export function snapToCells(delta: Point, grid: Pick<GridState, 'size' | 'type'>): Point {
+  return nearestShifts(delta, grid)[0]!;
+}
+
+/**
+ * The shifts that lay the grid on itself nearest to `delta`, all those as near as the nearest (a
+ * row straight down a hex grid lies half a hex from two of them), the one `snapToCells` takes first.
+ */
+function nearestShifts(delta: Point, grid: Pick<GridState, 'size' | 'type'>): Point[] {
   const [a, b] = latticeSteps(grid);
   const det = a.x * b.y - a.y * b.x;
   const i = (delta.x * b.y - delta.y * b.x) / det;
   const j = (a.x * delta.y - a.y * delta.x) / det;
-  let best: Point = { x: 0, y: 0 };
-  let bestDistance = Infinity;
   // The nearest lattice point is one of the four around the delta's place in the lattice's own coordinates.
+  const around: { point: Point; distance: number }[] = [];
   for (const m of [Math.floor(i), Math.ceil(i)]) {
     for (const n of [Math.floor(j), Math.ceil(j)]) {
       const point = { x: m * a.x + n * b.x, y: m * a.y + n * b.y };
-      const distance = Math.hypot(point.x - delta.x, point.y - delta.y);
-      if (distance < bestDistance) {
-        best = point;
-        bestDistance = distance;
-      }
+      if (around.some((seen) => seen.point.x === point.x && seen.point.y === point.y)) continue;
+      around.push({ point, distance: Math.hypot(point.x - delta.x, point.y - delta.y) });
     }
   }
-  return best;
+  const least = Math.min(...around.map(({ distance }) => distance));
+  return around.filter(({ distance }) => distance <= least + EPSILON).map(({ point }) => point);
 }
 
 /** A thousandth of a pixel: what rounding leaves below 0 is 0. */
@@ -75,6 +80,23 @@ export function movedFloorAlignment(scene: AlignedScene, from: LevelAlignment, d
   const offset = { x: Math.max(0, round(placed.x)), y: Math.max(0, round(placed.y)) };
   const stopped = Math.abs(offset.x - wanted.x) > EPSILON || Math.abs(offset.y - wanted.y) > EPSILON;
   return { alignment: { ...from, offset }, stopped };
+}
+
+/**
+ * Level `levelId`'s alignment moved by an arrow key's `delta` world pixels from `from`: by the
+ * nearest shift that lays the grid on itself and keeps the image in the world, or not at all
+ * (`stopped`) where every such shift would take it past the world's edge. A row down a hex grid
+ * lies half a hex from two shifts; where the one taken elsewhere would leave the world (a floor
+ * against the left edge), the other is taken, so a key moves a floor one row or not at all.
+ */
+export function nudgedFloorAlignment(scene: AlignedScene, from: LevelAlignment, delta: Point): MovedFloor {
+  const grid = scene.grid;
+  if (!grid || !(grid.size > 0)) return movedFloorAlignment(scene, from, delta, true);
+  for (const shift of nearestShifts(delta, grid)) {
+    const wanted = { x: round(from.offset.x + shift.x), y: round(from.offset.y + shift.y) };
+    if (wanted.x >= -EPSILON && wanted.y >= -EPSILON) return { alignment: { ...from, offset: { x: Math.max(0, wanted.x), y: Math.max(0, wanted.y) } }, stopped: false };
+  }
+  return { alignment: from, stopped: true };
 }
 
 /** How many lattice steps either way the place at the world's edge is looked for, around a place known to lie in the world. */

@@ -1,6 +1,6 @@
 import type { Point } from '../../../grid/hexGeometry';
 import { canRunMapHotkeys } from '../../../keyboard/mapHotkeys';
-import { floorAlignment, movedFloorAlignment } from '../../../levels/floorPosition';
+import { floorAlignment, movedFloorAlignment, nudgedFloorAlignment } from '../../../levels/floorPosition';
 import { alignmentPlacement } from '../../../levels/levelAlignment';
 import { viewedLevelId } from '../../../levels/sceneLevels';
 import type { ViewAtlasStore } from '../../../storeFactory';
@@ -245,7 +245,7 @@ export class FloorPositioning {
     const move = this.nudging;
     const step = cellStep(state.grid);
     const delta = { x: arrow.x * step.x * cells, y: arrow.y * step.y * cells };
-    const moved = movedFloorAlignment(state, move.alignment, delta, false);
+    const moved = nudgedFloorAlignment(state, move.alignment, delta);
     this.show(move, moved.alignment);
     this.deps.onStopped(moved.stopped);
   }
