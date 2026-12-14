@@ -17,11 +17,12 @@ function renderManager(onDeleteCollection = vi.fn(async () => undefined)): Retur
   render(
     <TagManager
       isOpen onClose={() => undefined} tags={{ tokens: [], maps: [], scenes: [], encounters: [], characters: [], notes: [], statblocks: [] } as never}
-      initialTab="collections" collections={COLLECTIONS} defaultCollectionId="Default"
+      initialTab="maps" collections={COLLECTIONS} defaultCollectionId="Default"
       onCreateTag={() => undefined} onCreateCollection={() => undefined} onUpdateTag={() => undefined} onUpdateCollection={() => undefined}
       onDeleteTag={async () => undefined} onDeleteCollection={onDeleteCollection}
     />,
   );
+  fireEvent.click(screen.getByText(t('am.manage.collections')));
   return onDeleteCollection;
 }
 
