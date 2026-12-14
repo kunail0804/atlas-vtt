@@ -26,6 +26,7 @@ import type { AdvantageSide } from '../types/diceSetTypes';
 import { t } from '../i18n';
 import { BONUS_ID_ATTRIBUTE } from '../statblocks/rollBonuses/armedBonuses';
 import { splitDiceSegments, toRollFormula } from './statblockDiceText';
+import { isRollColumn } from './rollColumns';
 
 const LINK_CLASS = 'atlas-dice-link';
 
@@ -79,13 +80,6 @@ function isSkipped(node: Node, skip: string | undefined): boolean {
   return SKIPPED_TAGS.has(parent.tagName);
 }
 
-/**
- * Column names that make a table's bare bonuses rolls: "Attack Bonus", "To Hit", "Save",
- * "Check", "Initiative", "Mod". Any other column's "+2" is a value to read, such as a class
- * table's Proficiency Bonus or Rage Damage.
- */
-const ROLL_COLUMN = /\b(?:attack|atk|to hit|saves?|saving|checks?|initiative|init|mod|modifier|roll|skill)\b/i;
-
 /** A matched roll with no die in it: `+2`, `ATK: +4`. */
 const isBareBonus = (matched: string): boolean => !/d\d/i.test(matched);
 
@@ -102,13 +96,14 @@ function columnNameOf(cell: HTMLTableCellElement): string {
 
 /**
  * Whether a bare bonus in this text rolls. In running text it does ("+5 to hit"). In a
- * table it does only in a column named for a roll (`ROLL_COLUMN`), and never in a header.
+ * table it does only in a column named for a roll (`isRollColumn`, in any language of the
+ * interface), and never in a header: a class table's Proficiency Bonus or Rage Damage stays text.
  */
 function bareBonusRolls(textNode: Text): boolean {
   const cell = textNode.parentElement?.closest('td, th');
   if (!(cell instanceof HTMLTableCellElement)) return true;
   if (cell.tagName === 'TH') return false;
-  return ROLL_COLUMN.test(columnNameOf(cell));
+  return isRollColumn(columnNameOf(cell));
 }
 
 /** A clickable span that rolls `formula`, showing `text`. */
