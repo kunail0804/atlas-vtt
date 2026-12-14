@@ -1,3 +1,4 @@
+import { measurementOfShared } from '../../../src/app/online/marks/sharedMeasurement.ts';
 import type { Viewport } from 'pixi-viewport';
 import type { PlayerMessage } from '../../../src/app/online/protocol/game.ts';
 import { GM_MARKS, MARKS_INTERVAL_MS, MAX_MARK_LASER_NUMBERS, type FullMeasure, type MarkPoint, type MarkShape, type MarksMessage, type MeasureState, type SharedCursor, type SharedMeasure } from '../../../src/app/online/protocol/marks.ts';
@@ -104,7 +105,7 @@ export class MarksView {
 
   rules(message: RulesMessage): void {
     if (message.scene !== this.scene()) return;
-    this.measureRules = { grid: { type: message.grid.type, size: message.grid.size, offsetX: message.grid.offsetX, offsetY: message.grid.offsetY }, measurement: { ...message.measurement } };
+    this.measureRules = { grid: { type: message.grid.type, size: message.grid.size, offsetX: message.grid.offsetX, offsetY: message.grid.offsetY }, measurement: measurementOfShared(message.measurement) };
     this.snaps = message.snap;
     this.accent = message.accent ?? FALLBACK_ACCENT;
     if (message.cursors === true && this.cursorTap === null) this.cursorTap = new CursorTap(this.viewport, this.canvas);
