@@ -38,7 +38,8 @@ export interface SoundRootFacts {
 /** What the GM chose to do with the originals of the sounds Atlas converts: send them to the trash, or leave them. */
 export type OriginalsChoice = 'trash' | 'keep';
 
-export type LinkOutcome = 'linked' | 'overlap' | 'reserved';
+/** `holds-vault`: the folder is the vault or holds it, which the library never changes. */
+export type LinkOutcome = 'linked' | 'overlap' | 'reserved' | 'holds-vault';
 
 const OTHER: Readonly<Record<SoundKind, SoundKind>> = { music: 'ambience', ambience: 'music' };
 
@@ -57,9 +58,10 @@ export class SoundRoots {
   /** What this device's facts say of a root: its own link wins, as a device may keep a folder elsewhere. */
   stateOf(kind: SoundKind): SoundRootState {
     const local = this.facts.local(kind);
-    if (local) return { kind, status: 'external', path: local };
+    // A link to the vault or a folder that holds it, which older versions accepted, links nothing
+    if (local) return this.holdsVault(local) ? { kind, status: 'unlinked' } : { kind, status: 'external', path: local };
     const shared: SharedSoundRoot | undefined = this.facts.shared()[kind];
-    if (!shared) return { kind, status: 'unlinked' };
+    if (!shared || (shared.type === 'vault' && shared.path === '')) return { kind, status: 'unlinked' };
     return shared.type === 'vault' ? { kind, status: 'vault', path: shared.path } : { kind, status: 'not-linked-here' };
   }
 
@@ -78,15 +80,21 @@ export class SoundRoots {
     } else if (state.status === 'vault') this.write(kind, { type: 'vault', path: state.path, originals: choice });
   }
 
-  /** Links a folder the system's dialog gave. Inside the vault it is stored as a vault path, whichever way it was reached. */
+  /**
+   * Links a folder the system's dialog gave. Inside the vault it is stored as a vault path, whichever way it was
+   * reached. The vault itself and a folder that holds it are refused, before anything is written.
+   */
   async linkChosen(kind: SoundKind, absolute: string): Promise<LinkOutcome> {
     const base = this.facts.vaultBase();
-    const below = base === null ? null
-      : relativeBelow(base, absolute) ?? relativeBelow(await this.facts.realPath(base), await this.facts.realPath(absolute));
+    if (base === null) return this.linkExternal(kind, absolute);
+    const [realBase, realChosen] = [await this.facts.realPath(base), await this.facts.realPath(absolute)];
+    if (this.holdsVault(absolute) || relativeBelow(realChosen, realBase) !== null) return 'holds-vault';
+    const below = relativeBelow(base, absolute) ?? relativeBelow(realBase, realChosen);
     return below === null ? this.linkExternal(kind, absolute) : this.linkVault(kind, below);
   }
 
   linkVault(kind: SoundKind, path: string): LinkOutcome {
+    if (path === '') return 'holds-vault';
     if (isAtlasOwn(path)) return 'reserved';
     const other = this.stateOf(OTHER[kind]);
     if (other.status === 'vault' && (isWithin(other.path, path) || isWithin(path, other.path))) return 'overlap';
@@ -103,6 +111,12 @@ export class SoundRoots {
     this.facts.setLocalOriginals(kind, null);
     this.write(kind, { type: 'external' });
     return 'linked';
+  }
+
+  /** Whether a folder on this device's disk is the vault's or holds it, as far as its path tells. */
+  private holdsVault(absolute: string): boolean {
+    const base = this.facts.vaultBase();
+    return base !== null && relativeBelow(absolute, base) !== null;
   }
 
   /** A linked vault folder renamed or moved in the vault stays linked. */
