@@ -87,6 +87,10 @@ const MAX_FILES = 20000;
 /** Characters Obsidian refuses in file names, or that break links. */
 const INVALID_NAME_CHARACTERS = /[*"\\/<>:|?#^[\]]/;
 
+/** Whether a zip's manifest is a compendium source's, of any format: the one rule other importers recognise one by. */
+export const isSourceManifestLike = (value: unknown): boolean =>
+  typeof value === 'object' && value !== null && (value as { type?: unknown }).type === SOURCE_TYPE;
+
 export const sourceIdOf = (system: SourceLabel, book: SourceLabel): string => `${system.id}/${book.id}`;
 
 export const zipPathOf = (vaultPath: string): string => `${SOURCE_FILES_DIR}/${vaultPath}`;

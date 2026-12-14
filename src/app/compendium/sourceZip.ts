@@ -1,6 +1,7 @@
 import type JSZip from 'jszip';
 import { sha256 } from '../utils/hashing';
 import { SOURCE_MANIFEST, sourceManifestProblem, zipPathOf, type CompendiumSourceManifest } from './sourceFormat';
+import { t } from '../i18n';
 
 /** A source zip whose manifest is sound and whose every file matches its SHA-256. */
 export interface OpenedSource {
@@ -16,7 +17,7 @@ export async function openSource(data: ArrayBuffer): Promise<OpenedSource> {
   try {
     zip = await JSZip.loadAsync(data);
   } catch {
-    throw new Error('This file is not a readable zip archive.');
+    throw new Error(t('bundle.notZip'));
   }
   const entry = zip.file(SOURCE_MANIFEST);
   if (!entry) throw new Error('This file is not an Atlas compendium source.');

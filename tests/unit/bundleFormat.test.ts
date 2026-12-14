@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BUNDLE_FORMAT, bundleFormatFor, isLegacySnapshotFile, isSafeBundlePath, manifestProblem } from '../../src/app/services/collectionBundle/bundleFormat';
+import { readBundleArchive } from '../../src/app/services/collectionBundle/bundleReader';
+import { SOURCE_FORMAT, SOURCE_TYPE } from '../../src/app/compendium/sourceFormat';
+import { t } from '../../src/app/i18n';
 
 function manifest(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -120,4 +123,23 @@ it('statblock templates, their notes and dice sets', () => {
   {
     expect(manifestProblem(manifest({ format: 7, files: [template] }))).toBeNull();
   }
+});
+
+describe('a zip that is no collection export', () => {
+  it('is a compendium source, which the message says where to install, not an old export', () => {
+    const problem = manifestProblem({ type: SOURCE_TYPE, format: SOURCE_FORMAT, id: 'dnd5e-2024/book' });
+    expect(problem).toBe(t('bundle.compendiumSource', { library: t('compendium.libraryTitle'), install: t('compendium.installFile') }));
+    expect(problem).not.toBe(t('bundle.tooOld'));
+  });
+
+  it('is still too old where it is a collection export of an older format', () => {
+    expect(manifestProblem({ format: 1 })).toBe(t('bundle.tooOld'));
+  });
+
+  it('is told in Obsidian\'s language when it is no zip or has no manifest', async () => {
+    const { default: JSZip } = await import('jszip');
+    await expect(readBundleArchive(new Blob(['not a zip']), () => undefined)).rejects.toThrow(t('bundle.notZip'));
+    const empty = await new JSZip().generateAsync({ type: 'arraybuffer' });
+    await expect(readBundleArchive(new Blob([empty]), () => undefined)).rejects.toThrow(t('bundle.notExport'));
+  });
 });
