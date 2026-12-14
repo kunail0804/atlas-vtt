@@ -3,7 +3,7 @@ import { resolveMeasurementSettings, type MeasurementSettings } from '../../../.
 import { sharedRules } from '../../../../src/app/online/gm/RulesShare.ts';
 import { measurementOfShared } from '../../../../src/app/online/marks/sharedMeasurement.ts';
 import { parseGmMessage, type SharedMeasurement, type SharedRules } from '../../../../src/app/online/protocol/index.ts';
-import type { SceneState } from '../../../../src/app/types/mapTypes';
+import type { SceneState } from '../../../../src/app/online/gm/atlasView.ts';
 
 /*
  * The settings the GM shares with players survive the trip (#64): what the GM's Atlas builds
