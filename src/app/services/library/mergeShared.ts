@@ -13,6 +13,8 @@ export interface LibraryMergeResult {
   folderMoves: PathMove[];
   /** When files that look like copies have stood long enough to be taken in as copies; null when none wait. */
   retryAt: number | null;
+  /** The paths of files that look like copies and are not taken in yet, and of the files their records name: no other record may claim them meanwhile. */
+  waiting: string[];
 }
 
 /** What one merge works on and reports into. */

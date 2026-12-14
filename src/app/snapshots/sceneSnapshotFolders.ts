@@ -7,6 +7,7 @@ import { collectionSnapshotsFolder, isSnapshotJsonPath, legacySnapshotFolderFor,
 import { removeEmptyHiddenFolders } from '../utils/hiddenVaultFiles';
 import { COLLECTIONS_DIR } from '../services/assetPaths';
 import { ensureAdapterFolder, ensureFolder } from '../plugin/vaultFolders';
+import { originalOfCopy } from '../services/library/recordHolders';
 
 type SceneKey = Pick<SceneAsset, 'id' | 'collection'>;
 
@@ -46,17 +47,26 @@ export async function trashSceneSnapshots(app: App, scene: SceneKey): Promise<vo
 }
 
 /**
- * Moves the snapshots of scenes whose collection changed outside Atlas (a map
- * dragged into another collection's folder) to their collection's folder, so
- * they stay with the scene. A scene whose folder is in place is left alone.
+ * Brings each scene its snapshot folder when it lacks one: a scene copied with
+ * its collection's folder outside Atlas (a record of its own, `copyId`) takes
+ * the folder it brought along under the original's id, and a scene whose
+ * collection changed outside Atlas (a map dragged into another collection's
+ * folder) takes its folder from the collection it left. A folder named for a
+ * scene that lives in its own collection is that scene's and never moves, so a
+ * copy's rename leaves the original's snapshots alone. A scene whose folder is
+ * in place is left alone.
  */
 export async function followSceneSnapshots(app: App, scenes: readonly SceneKey[]): Promise<void> {
   const collections = (app.vault.getFolderByPath(COLLECTIONS_DIR)?.children ?? []).filter((child) => child instanceof TFolder);
+  const owned = new Set(scenes.map(snapshotFolderOf));
+  const unowned = (path: string): TFolder | null => (owned.has(path) ? null : app.vault.getFolderByPath(path));
   for (const scene of scenes) {
     const target = snapshotFolderOf(scene);
     if (app.vault.getFolderByPath(target)) continue;
-    const found = collections
-      .map((collection) => app.vault.getFolderByPath(sceneSnapshotFolder(collection.name, scene.id)))
+    const original = originalOfCopy(scene.id);
+    const brought = original !== scene.id ? unowned(sceneSnapshotFolder(scene.collection, original)) : null;
+    const found = brought ?? collections
+      .map((collection) => unowned(sceneSnapshotFolder(collection.name, scene.id)))
       .find((folder): folder is TFolder => folder !== null);
     if (!found) continue;
     await ensureFolder(app, parentFolderOf(target));

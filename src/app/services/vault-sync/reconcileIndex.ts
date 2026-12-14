@@ -19,6 +19,8 @@ export interface VaultListing {
   json: ReadonlyMap<string, unknown>;
   /** Assets whose record file this device has read or written; art or a map missing for now does not remove them. */
   recorded?: ReadonlySet<string>;
+  /** Files of copies the library has not taken in yet (`LibraryMergeResult.waiting`): no record is adopted from them meanwhile. */
+  waiting?: ReadonlySet<string>;
 }
 
 export interface VaultReconciliation {
@@ -76,6 +78,7 @@ export function reconcileIndex(metadata: AssetMetadata, listing: VaultListing, n
   // A listing without any file or collection folder is not trusted to remove anything:
   // the default collection's folder always exists, so the vault is not listed yet.
   const owned = indexedPaths(metadata);
+  for (const path of listing.waiting ?? []) owned.add(path);
   const relinked = files.size > 0 ? relinkAssets(metadata, files, deleted, owned, ops, listing.recorded) : { changed: false, fileMoves: [] };
   changed = relinked.changed || changed;
   if (collectionFolders.size > 0) changed = forgetCollectionsWithoutFolder(metadata, collectionFolders, now) || changed;

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { AssetService, type Asset, type TokenAsset } from '../../../src/app/services/AssetService';
+import { AssetService, type Asset, type SceneAsset, type TokenAsset } from '../../../src/app/services/AssetService';
+import { followSceneSnapshots } from '../../../src/app/snapshots/sceneSnapshotFolders';
 import { AssetThumbnailService, THUMBNAIL_DIR } from '../../../src/app/services/AssetThumbnailService';
 import { transferAssets } from '../../../src/app/services/assetTransfer/assetTransfer';
 import { COPY_SETTLE_MS, libraryClock } from '../../../src/app/services/library/libraryState';
@@ -327,5 +328,60 @@ describe('two devices that encode thumbnails in different formats', () => {
 
     await expectAtRest(tablet, desktop, sync);
     expect([tablet.render.mock.calls.length, desktop.render.mock.calls.length]).toEqual([1, 1]);
+  });
+});
+
+describe('a collection folder copied and then renamed in the file manager of one device', () => {
+  const FEN = `atlas-vtt/collections/${COLLECTION}`;
+  const snapshotsOf = (device: Device): string[] => [...device.vault.files.keys()].filter((path) => path.includes('/snapshots/')).sort();
+
+  /** Exchanges and checks as `settle` does, with snapshot folders following their scenes after every check. */
+  async function settleWithSnapshots(sync: FakeSync, devices: readonly [Device, Device]): Promise<void> {
+    for (let round = 0; round < 3; round++) {
+      await settle(sync, devices);
+      for (const device of devices) await followSceneSnapshots(device.vault.app, (await device.assets.getAssets(undefined, 'scene')) as SceneAsset[]);
+    }
+    await settle(sync, devices);
+  }
+
+  /** What a file manager does on `device`: the folder's files under another name, none of Atlas' doing. */
+  async function copyFolder(device: Device, from: string, to: string, move: boolean): Promise<void> {
+    for (const [path, content] of [...device.vault.files]) {
+      if (!path.startsWith(`${from}/`)) continue;
+      if (move) device.vault.files.delete(path);
+      await device.vault.app.vault.adapter.write(to + path.slice(from.length), content);
+    }
+    if (move) for (const folder of [...device.vault.folders]) if (folder === from || folder.startsWith(`${from}/`)) device.vault.folders.delete(folder);
+  }
+
+  it('gives the copy its own scene and snapshots on both devices and leaves the original alone', async () => {
+    const a = await startDevice('a');
+    await a.assets.createCollection(COLLECTION);
+    const map = `${FEN}/scenes/Cave.atlasmap`;
+    let original!: SceneAsset;
+    await a.assets.runExclusive(async () => {
+      await a.vault.app.vault.create(map, JSON.stringify({ version: 4, state: { schema: 'atlas-vtt', version: 4, background: 'atlas-vtt/assets/cave.webp', objects: { tokens: {} } } }));
+      original = (await a.assets.addAsset({ type: 'scene', name: 'Cave', collection: COLLECTION, tags: [], data: { mapPath: map } })) as SceneAsset;
+    });
+    await a.vault.app.vault.adapter.write(`${FEN}/snapshots/${original.id}/s1.json`, '{"id":"s1"}');
+    const b = await startDevice('b', synced(a.vault), syncedFolders(a.vault));
+    const sync = new FakeSync(a.vault, b.vault, seededRandom(11));
+    await settleWithSnapshots(sync, [a, b]);
+    const originalSnapshot = `${FEN}/snapshots/${original.id}/s1.json`;
+
+    await copyFolder(a, FEN, `${FEN} cp`, false);
+    await settleWithSnapshots(sync, [a, b]);
+    await copyFolder(a, `${FEN} cp`, `${FEN} cr`, true);
+    await settleWithSnapshots(sync, [a, b]);
+
+    expect(await library(b.assets)).toEqual(await library(a.assets));
+    for (const device of [a, b]) {
+      const scenes = (await device.assets.getAssets(undefined, 'scene')) as SceneAsset[];
+      const copy = scenes.find((scene) => scene.collection === `${COLLECTION} cr`);
+      expect(copy?.id, device.name).not.toBe(original.id);
+      expect(snapshotsOf(device), device.name).toEqual([originalSnapshot, `${FEN} cr/snapshots/${copy!.id}/s1.json`].sort());
+      expect([...device.vault.folders].filter((folder) => folder.startsWith(`${FEN} cp`)), device.name).toEqual([]);
+      device.assets.cancelScheduledChecks();
+    }
   });
 });
