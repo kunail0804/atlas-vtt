@@ -97,7 +97,8 @@ function statblockEntries(asset: AnyAsset, selectedAssets: AnyAsset[], deps: Ass
     const create = createStatblockEntry(deps.app, { collectionId: deps.collectionId, from: 'asset-manager', token, onStart: deps.onClose });
     if (create) entries.push(create);
   }
-  const sheet = characterSheetEntry(deps.app, { name: asset.name, imagePath: asset.imagePath ?? asset.imageUrl, statblockPath: asset.statblockPath });
+  // The sheet opens in a tab, which the asset manager would cover.
+  const sheet = characterSheetEntry(deps.app, { name: asset.name, imagePath: asset.imagePath ?? asset.imageUrl, statblockPath: asset.statblockPath }, deps.onClose);
   if (sheet) entries.push(sheet);
   return entries;
 }

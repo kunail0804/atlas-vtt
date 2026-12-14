@@ -26,6 +26,8 @@ interface CreatorSaveOptions {
   /** Whether saving may start now (another pane open, a tag being made, no index yet). */
   allowed: boolean;
   onSaved: () => void;
+  /** Runs right before a new player character's sheet opens in a tab: the asset manager makes way. */
+  beforeSheetOpens?: (() => void) | undefined;
 }
 
 export interface CreatorSave {
@@ -41,7 +43,7 @@ export interface CreatorSave {
 }
 
 /** Saving the creator's previews: one at a time, with progress, and what is left after a failure staying in place. */
-export function useCreatorSave({ app, assetService, mode, collection, editToken, playerCharacters, previews, statblockRow, signal, allowed, onSaved }: CreatorSaveOptions): CreatorSave {
+export function useCreatorSave({ app, assetService, mode, collection, editToken, playerCharacters, previews, statblockRow, signal, allowed, onSaved, beforeSheetOpens }: CreatorSaveOptions): CreatorSave {
   const [saveError, setSaveError] = useState('');
   const [saveBlocked, setSaveBlocked] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -80,11 +82,11 @@ export function useCreatorSave({ app, assetService, mode, collection, editToken,
       // Tokens registered before a failure get their statblocks too.
       statblockRow.createFor(savedTokens);
       // New player characters without a statblock role chosen get a character sheet each; the first opens.
-      if (app && playerCharacters && statblockRow.roleId === null && savedTokens.length > 0) runInBackground(sheetsForPlayerCharacters(app, savedTokens), 'Creating character sheets');
+      if (app && playerCharacters && statblockRow.roleId === null && savedTokens.length > 0) runInBackground(sheetsForPlayerCharacters(app, savedTokens, beforeSheetOpens), 'Creating character sheets');
       setIsSubmitting(false);
       clearProgress();
     }
-  }, [allowed, isSubmitting, saveBlocked, app, assetService, collection, editToken, mode, playerCharacters, onSaved, previews, signal, report, clearProgress, statblockRow]);
+  }, [allowed, isSubmitting, saveBlocked, app, assetService, collection, editToken, mode, playerCharacters, onSaved, beforeSheetOpens, previews, signal, report, clearProgress, statblockRow]);
 
   const clear = useCallback((): void => {
     setIsSubmitting(false);
