@@ -66,6 +66,8 @@ export async function addStarterTokens(app: App, assets: AssetService, settings:
     const collection = assets.getDefaultCollectionId();
     const tag = await assets.createTag(collection, 'tokens', STARTER_TAG);
     for (const token of STARTER_TOKENS) {
+      // A starter token the library already holds keeps its record and its art.
+      if (await assets.getAssetById(starterTokenId(token.name))) continue;
       const data = base64ToArrayBuffer(token.image.slice(token.image.indexOf(',') + 1));
       const imagePath = await writeAssetImage(app, token.name, data);
       await assets.addTokenAsset(
