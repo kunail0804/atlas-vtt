@@ -968,12 +968,14 @@ export class AssetService {
       return; // The default collection stays
     }
 
-    // Delete all assets in the collection
+    // Delete all assets in the collection. Their maps' images are judged by what stays: a scene of the
+    // collection later in the index would otherwise still count as using an image it goes along with.
     const assetsToDelete = Object.values(this.metadata.assets)
       .filter(asset => asset.collection === collectionId);
-    
+    const staying = Object.values(this.metadata.assets).filter((asset) => asset.collection !== collectionId);
+
     for (const asset of assetsToDelete) {
-      await this.deleteAsset(asset.id);
+      await this.runExclusive(() => this.removeAsset(asset.id, staying));
     }
 
     // Delete collection folder
@@ -1127,7 +1129,11 @@ export class AssetService {
     return this.runExclusive(() => this.removeAsset(id));
   }
 
-  private async removeAsset(id: string): Promise<void> {
+  /**
+   * `mapUsers` are the assets a deleted map's files are judged against: the whole index by default,
+   * what stays after a whole collection goes when the map goes with its collection.
+   */
+  private async removeAsset(id: string, mapUsers?: readonly Asset[]): Promise<void> {
     await this.ensureLoaded();
 
     const asset = this.metadata!.assets[id];
@@ -1209,7 +1215,7 @@ export class AssetService {
     if (asset.type === 'map') {
       // Loaded when needed: the reference collector reaches into statblocks and scenes, which import this service.
       const { unusedMapFiles } = await import('./mapAssetFiles');
-      const unused = await unusedMapFiles(this.app, this, asset, Object.values(this.metadata!.assets));
+      const unused = await unusedMapFiles(this.app, this, asset, mapUsers ?? Object.values(this.metadata!.assets));
       for (const path of unused) await this.trashFileIfPresent(path);
     }
 
