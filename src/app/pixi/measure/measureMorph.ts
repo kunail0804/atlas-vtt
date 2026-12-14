@@ -47,6 +47,11 @@ export class MeasureMorph {
     return true;
   }
 
+  /** Whether it is on its way. */
+  get moving(): boolean {
+    return this.move?.isRunning ?? false;
+  }
+
   stop(): void {
     this.move?.cancel();
     this.move = null;
