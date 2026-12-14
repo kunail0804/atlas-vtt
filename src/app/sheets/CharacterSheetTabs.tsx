@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import type { App, TFile } from 'obsidian';
-import { characterTemplateOf, EDITIONS, isCharacterTemplateId, noteFile, type CharacterTemplateId } from './characterTemplates';
+import { characterSheetTemplate, characterTemplateChoices, characterTemplateLookup, noteFile } from './characterTemplates';
+import { useTemplateLibrary } from '../statblocks/library/useTemplateLibrary';
 import { switchEdition } from './editionSwitch';
 import { playerNoteLinks } from './playerNotes';
 import { SheetBook } from './SheetBook';
@@ -30,16 +31,18 @@ function useFrontmatter(app: App, file: TFile | null): Readonly<Record<string, u
   return frontmatter;
 }
 
-/** The rules a sheet follows: only the GM picks them. */
-function EditionPicker({ app, path, edition }: { app: App; path: string; edition: CharacterTemplateId }): ReactElement {
+/** The rules a sheet follows, or the copy of a character template it is on: only the GM picks them, by name. */
+function EditionPicker({ app, path, templateId }: { app: App; path: string; templateId: string }): ReactElement {
+  const library = useTemplateLibrary(app);
+  const choices = characterTemplateChoices(library?.templates ?? [], characterTemplateLookup(app));
   const change = (next: string): void => {
-    if (isCharacterTemplateId(next)) switchEdition(app, path, next).catch((error: unknown) => console.error('[CharacterSheetTabs] Switching the rules failed:', error));
+    switchEdition(app, path, next).catch((error: unknown) => console.error('[CharacterSheetTabs] Switching the rules failed:', error));
   };
   return (
     <label className="atlas-sheet-rules">
       <span className="atlas-sheet-label">{SHEET_TEXT.rules}</span>
-      <select className="atlas-sheet-input" aria-label={SHEET_TEXT.rules} value={edition} onChange={(event) => change(event.target.value)}>
-        {Object.entries(EDITIONS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      <select className="atlas-sheet-input" aria-label={SHEET_TEXT.rules} value={templateId} onChange={(event) => change(event.target.value)}>
+        {choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
       </select>
     </label>
   );
@@ -53,10 +56,12 @@ function EditionPicker({ app, path, edition }: { app: App; path: string; edition
 export function CharacterSheetTabs({ app, notePath, children }: { app: App; notePath: string; children: ReactNode }): ReactElement {
   const file = noteFile(app, notePath);
   const frontmatter = useFrontmatter(app, file);
-  const edition = characterTemplateOf(frontmatter);
+  // A copy reads as a sheet once the library has read it, so the panel follows the library too
+  useTemplateLibrary(app);
+  const sheet = characterSheetTemplate(frontmatter, characterTemplateLookup(app));
   const [tab, setTab] = useState<Tab>('sheet');
   const compendium = useMemo(() => (file === null ? null : gmSheetCompendium(app, file)), [app, file]);
-  if (file === null || edition === null || compendium === null) return <>{children}</>;
+  if (file === null || sheet === null || compendium === null) return <>{children}</>;
   return (
     <div className="atlas-sheet-panel">
       <div className="atlas-sheet-tabs" role="tablist">
@@ -66,7 +71,7 @@ export function CharacterSheetTabs({ app, notePath, children }: { app: App; note
       </div>
       <div hidden={tab !== 'sheet'}>
         <div className="atlas-sheet-compendium">
-          <EditionPicker app={app} path={file.path} edition={edition} />
+          <EditionPicker app={app} path={file.path} templateId={sheet.templateId} />
         </div>
         <SheetCompendiumBar compendium={compendium} />
         {children}

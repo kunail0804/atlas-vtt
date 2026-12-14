@@ -11,7 +11,7 @@ import { companionTimers } from '../companionTimers.ts';
 import { CompendiumShare } from './CompendiumShare.ts';
 import type { CompendiumBook } from '../../../compendium/compendiumEntries';
 import type { PickKind } from '../../../compendium/pickKinds';
-import { characterTemplateOf } from '../../../sheets/characterTemplates';
+import { characterTemplateLookup, characterTemplateOf } from '../../../sheets/characterTemplates';
 import { playerNoteFiles, playerNoteLinks } from '../../../sheets/playerNotes';
 
 /** What reaches a sheet from the table, loaded once a table starts: it reads campaigns, sources and books. */
@@ -48,7 +48,7 @@ export function tableCompendium(app: App, send: (body: GmMessage, to: string) =>
   const sheetOf = (player: string): string | null => {
     const path = statblockOf(player);
     const file = path === null ? null : app.vault.getFileByPath(path);
-    return path !== null && file !== null && characterTemplateOf(app.metadataCache.getFileCache(file)?.frontmatter) !== null ? path : null;
+    return path !== null && file !== null && characterTemplateOf(app.metadataCache.getFileCache(file)?.frontmatter, characterTemplateLookup(app)) !== null ? path : null;
   };
   const sheetValues = (path: string): Readonly<Record<string, unknown>> => {
     const file = app.vault.getFileByPath(path);

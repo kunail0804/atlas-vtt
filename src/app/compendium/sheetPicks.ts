@@ -8,7 +8,7 @@ import type { App, TFile } from 'obsidian';
 import { CampaignFiles } from '../campaigns/CampaignFiles';
 import { CampaignPlay } from '../campaigns/campaignPlay';
 import type { StoredCampaign } from '../campaigns/campaignTypes';
-import { frontmatterSource } from '../statblocks/notes/statblockSource';
+import { characterTemplateLookup, characterTemplateOf, type CharacterTemplateId } from '../sheets/characterTemplates';
 import { FIVE_E_2014_CHARACTER_ID, FIVE_E_2024_CHARACTER_ID } from '../statblocks/presets/fiveECharacter';
 import type { CompendiumChoice, PickKind } from './pickKinds';
 import { CompendiumService } from './CompendiumService';
@@ -28,16 +28,16 @@ const frontmatterOf = (app: App, path: string): Frontmatter => {
   return (file === null ? undefined : app.metadataCache.getFileCache(file)?.frontmatter) ?? {};
 };
 
-/** The game system of the books each character template follows, by template id. */
-const CHARACTER_SYSTEMS: Readonly<Record<string, string>> = {
+/** The game system of the books each character template follows, by its rules. */
+const CHARACTER_SYSTEMS: Readonly<Record<CharacterTemplateId, string>> = {
   [FIVE_E_2014_CHARACTER_ID]: 'dnd5e-2014',
   [FIVE_E_2024_CHARACTER_ID]: 'dnd5e-2024',
 };
 
-/** The game system a character sheet's note follows; null for a note that is no character sheet. */
-function sheetSystem(sheet: Frontmatter | null): string | null {
-  const source = frontmatterSource(sheet);
-  return source?.kind === 'atlas' && Object.hasOwn(CHARACTER_SYSTEMS, source.templateId) ? CHARACTER_SYSTEMS[source.templateId] ?? null : null;
+/** The game system a character sheet's note follows (a copy of a character template, that of the rules it was copied from); null for a note that is no character sheet. */
+function sheetSystem(app: App, sheet: Frontmatter | null): string | null {
+  const edition = characterTemplateOf(sheet, characterTemplateLookup(app));
+  return edition === null ? null : CHARACTER_SYSTEMS[edition];
 }
 
 /** The classes a character note lists, by name: a subclass is picked among theirs. */
@@ -62,7 +62,7 @@ export async function sheetBooks(app: App, sheet: Frontmatter | null = null): Pr
   const sources = sheetCampaign(app)?.sources;
   const ids = Array.isArray(sources) && sources.length > 0 ? sources.filter((id): id is string => typeof id === 'string') : null;
   if (ids !== null) return booksOf(installed, ids);
-  const system = sheetSystem(sheet);
+  const system = sheetSystem(app, sheet);
   return booksOf(installed, null).filter((book) => system === null || book.systemId === system);
 }
 
