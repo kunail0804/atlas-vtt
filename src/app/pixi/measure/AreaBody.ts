@@ -6,6 +6,7 @@ import { cellOutline, hexLayoutOf } from '../../measure/measureGrid';
 import type { Point } from '../../types/visionTypes';
 import { hexColorOf } from '../utils/colorUtils';
 import { destroyTree } from '../utils/destroyTree';
+import { cellHatching, cellHatchingMatrix } from './cellHatching';
 import type { AreaEffects } from './effects/AreaEffects';
 import { MeasureEffectMesh } from './effects/MeasureEffectMesh';
 
@@ -13,8 +14,8 @@ import { MeasureEffectMesh } from './effects/MeasureEffectMesh';
 const BODY = {
   /** The wash over the whole area: present, never hiding the map. */
   wash: 0.12,
-  /** What a covered cell adds to the wash. */
-  cell: 0.16,
+  /** The hatching over a covered cell (#167): its stripes stand out from the area's even wash. */
+  cell: 0.8,
   outline: 0.9,
   /** The outline's width as a share of a cell, and its least. */
   outlineWidth: 1 / 28,
@@ -53,7 +54,7 @@ const sameLook = (a: BodyEffect | null, b: BodyEffect | null): boolean =>
 
 /**
  * The body of one measured area, in world space under the tokens and the lighting: a light wash of
- * its colour over its shape as walls leave it, a stronger tint on each cell it covers (set in from
+ * its colour over its shape as walls leave it, a hatching of its colour on each cell it covers (set in from
  * the cell's edge, so the cells read as cells, and cut by the walls the area stops at), and its
  * outline, drawn inside its edge: nothing of it lies past a wall it stops at. The lighting lights
  * it like the floor. An area with an effect has that in the wash's place (`MeasureEffectMesh`, of
@@ -92,7 +93,7 @@ export class AreaBody {
       for (const ring of rings) g.poly(ring, true);
       g.fill({ color, alpha: BODY.wash });
     }
-    if (traceCells(g, onMap, grid)) g.fill({ color, alpha: BODY.cell });
+    if (traceCells(g, onMap, grid)) g.fill({ texture: cellHatching(), textureSpace: 'global', matrix: cellHatchingMatrix(grid.size), color, alpha: BODY.cell });
     for (const ring of rings) g.poly(ring, true);
     g.stroke({ width: Math.max(BODY.minOutlineWidth, grid.size * BODY.outlineWidth), color, alpha: BODY.outline, alignment: 1, join: 'round' });
   }
