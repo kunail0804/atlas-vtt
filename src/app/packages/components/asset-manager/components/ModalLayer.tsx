@@ -238,6 +238,7 @@ export function ModalLayer({
         tags={data.tagsByGroup}
         initialTab={tagGroupOfTab(activeTab)}
         collections={data.collections}
+        defaultCollectionId={data.assetService?.getDefaultCollectionId() ?? null}
         onCreateTag={(group, tag) => { void tags.handleCreateTag(group, tag); }}
         onCreateCollection={crud.handleCreateCollection}
         onUpdateTag={tags.handleUpdateTag}
