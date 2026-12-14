@@ -17,6 +17,8 @@ export const toolbar: Translation = {
   'toolbar.undoPoint': 'Punkt rückgängig',
   'toolbar.snapNeedsGrid': 'Diese Karte hat kein Raster zum Einrasten.',
   'toolbar.snapNeedsSquares': 'Ein Raum rastet an einem quadratischen Raster ein.',
+  'toolbar.snapToWallEnds': 'An Wandenden einrasten',
+  'toolbar.snapToWallEndsHint': 'Wandenden, Zonenecken und die Griffe eines Lichts. Wände rasten nie am Raster ein.',
   'toolbar.linkToHex': 'Mit Hexfeld verknüpfen',
   'toolbar.constrain': 'Begrenzen',
   'toolbar.lootRoller': 'Zufallstabellen',

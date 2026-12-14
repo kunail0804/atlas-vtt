@@ -17,6 +17,8 @@ export const toolbar = {
   'toolbar.undoPoint': 'Undo point',
   'toolbar.snapNeedsGrid': 'This map has no grid to snap to.',
   'toolbar.snapNeedsSquares': 'A room snaps to a square grid.',
+  'toolbar.snapToWallEnds': 'Snap to wall ends',
+  'toolbar.snapToWallEndsHint': 'Wall ends, zone corners and a light\'s handles. Walls never snap to the grid.',
   'toolbar.linkToHex': 'Link to hex',
   'toolbar.constrain': 'Constrain',
   'toolbar.lootRoller': 'Random tables',

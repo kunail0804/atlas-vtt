@@ -17,6 +17,8 @@ export const toolbar: Translation = {
   'toolbar.undoPoint': 'Annuler le point',
   'toolbar.snapNeedsGrid': 'Cette carte n\'a pas de grille sur laquelle aimanter.',
   'toolbar.snapNeedsSquares': 'Une salle s\'aimante à une grille carrée.',
+  'toolbar.snapToWallEnds': 'Aimanter aux bouts de murs',
+  'toolbar.snapToWallEndsHint': 'Bouts de murs, coins de zones et poignées des lumières. Les murs ne se calent jamais sur la grille.',
   'toolbar.linkToHex': 'Lier à l\'hexagone',
   'toolbar.constrain': 'Contraindre',
   'toolbar.lootRoller': 'Tables aléatoires',

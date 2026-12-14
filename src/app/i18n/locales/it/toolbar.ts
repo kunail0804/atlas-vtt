@@ -57,6 +57,8 @@ export const toolbar = {
   "toolbar.undoPoint": "Annulla punto",
   "toolbar.snapNeedsGrid": "Questa mappa non ha una griglia a cui agganciarsi.",
   "toolbar.snapNeedsSquares": "Una stanza si aggancia a una griglia quadrata.",
+  "toolbar.snapToWallEnds": "Aggancia alle estremità dei muri",
+  "toolbar.snapToWallEndsHint": "Estremità dei muri, angoli delle zone e maniglie di una luce. I muri non si agganciano mai alla griglia.",
   "toolbar.linkToHex": "Collega all’esagono",
   "toolbar.constrain": "Vincola",
   "toolbar.pinOptions": "Opzioni del segnaposto",

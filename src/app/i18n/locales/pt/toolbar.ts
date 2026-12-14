@@ -17,6 +17,8 @@ export const toolbar: Translation = {
   'toolbar.undoPoint': 'Desfazer ponto',
   'toolbar.snapNeedsGrid': 'Este mapa não tem grade para encaixar.',
   'toolbar.snapNeedsSquares': 'Uma sala se encaixa em uma grade quadrada.',
+  'toolbar.snapToWallEnds': 'Ajustar às pontas das paredes',
+  'toolbar.snapToWallEndsHint': 'Pontas das paredes, cantos de zonas e as alças de uma luz. As paredes nunca se ajustam à grade.',
   'toolbar.linkToHex': 'Vincular ao hexágono',
   'toolbar.constrain': 'Restringir',
   'toolbar.lootRoller': 'Tabelas aleatórias',
