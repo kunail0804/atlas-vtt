@@ -12,7 +12,8 @@ export interface EmbedCardContent {
   meta?: string;
   /** Fills the art area; it shows a breathing placeholder until then. */
   art: (artEl: HTMLElement) => void;
-  action: EmbedCardAction;
+  /** Absent where the file is no longer in the library: nothing can be handed to Atlas then. */
+  action?: EmbedCardAction;
   /** Further ways to hand the file to Atlas, in a menu beside the button. */
   more?: readonly EmbedCardAction[];
 }
@@ -45,23 +46,49 @@ export abstract class AtlasLinkEmbed extends Component implements FileEmbed {
     this.captionEl = card.createDiv({ cls: 'atlas-link-embed__caption' });
   }
 
-  /** Reads what the card shows; Obsidian calls it once the embed is added to its note. */
+  /** Counts the reads, so a read that a later one overtook draws nothing. */
+  private reads = 0;
+  private following = false;
+
+  /**
+   * Reads what the card shows; Obsidian calls it once the embed is added to its note. The card then
+   * follows the library: it reads again when the asset index changes or its file is deleted, until
+   * the embed is unloaded.
+   */
   async loadFile(): Promise<void> {
-    this.render(await this.content());
+    await this.read();
+    if (this.following) return;
+    this.following = true;
+    const { app } = this.ctx;
+    this.registerEvent(app.workspace.on('atlas-vtt:refresh-assets', () => this.readAgain()));
+    this.registerEvent(app.vault.on('delete', (file) => {
+      if (file.path === this.file.path) this.readAgain();
+    }));
+  }
+
+  private async read(): Promise<void> {
+    const read = ++this.reads;
+    const content = await this.content();
+    if (read === this.reads) this.render(content);
+  }
+
+  private readAgain(): void {
+    runInBackground(this.read(), `Reading ${this.file.path} for its card again`);
   }
 
   protected abstract content(): Promise<EmbedCardContent>;
 
   private render(content: EmbedCardContent): void {
-    const placeholder = this.artEl.querySelector('.atlas-image-placeholder');
+    const shown = [...this.artEl.children];
     content.art(this.artEl);
-    placeholder?.remove();
+    // What the card showed before, its placeholder at first, goes once the new art is in.
+    for (const child of shown) child.remove();
 
     this.captionEl.empty();
     const text = this.captionEl.createDiv({ cls: 'atlas-link-embed__text' });
     text.createDiv({ cls: 'atlas-link-embed__title', text: content.title });
     if (content.meta) text.createDiv({ cls: 'atlas-link-embed__meta', text: content.meta });
-    this.renderAction(content.action);
+    if (content.action) this.renderAction(content.action);
     if (content.more?.length) this.renderMore(content.more);
   }
 
