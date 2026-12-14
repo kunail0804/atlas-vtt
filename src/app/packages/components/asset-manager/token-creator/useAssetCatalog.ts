@@ -8,7 +8,7 @@ export interface AssetCatalog {
   collections: CollectionMetadata[];
 }
 
-/** Loads the asset service and collections the creator can assign. */
+/** Loads the asset service and the collections the creator can assign, and follows them while open. */
 export function useAssetCatalog(app: App | null | undefined, isOpen: boolean): AssetCatalog {
   const [assetService, setAssetService] = useState<AssetService | null>(null);
   const [collections, setCollections] = useState<CollectionMetadata[]>([]);
@@ -19,12 +19,22 @@ export function useAssetCatalog(app: App | null | undefined, isOpen: boolean): A
     runInBackground(service.initialize().then(() => setAssetService(service)), 'Initializing asset service');
   }, [app]);
 
+  // Read when it opens and again whenever collections come, go or are renamed while it is open.
   useEffect(() => {
-    if (!assetService || !isOpen) return;
-    assetService.getCollections()
-      .then((data) => setCollections(data))
-      .catch((error) => console.error('[TokenCreator] Error loading collections:', error));
-  }, [assetService, isOpen]);
+    if (!app || !assetService || !isOpen) return;
+    let current = true;
+    const read = (): void => {
+      assetService.getCollections()
+        .then((data) => { if (current) setCollections(data); })
+        .catch((error) => console.error('[TokenCreator] Error loading collections:', error));
+    };
+    read();
+    const ref = app.workspace.on('atlas-vtt:collections-changed', read);
+    return () => {
+      current = false;
+      app.workspace.offref(ref);
+    };
+  }, [app, assetService, isOpen]);
 
   return { assetService, collections };
 }

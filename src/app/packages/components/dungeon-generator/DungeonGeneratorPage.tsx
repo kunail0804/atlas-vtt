@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import type { App } from 'obsidian';
 import { ContextMenuProvider } from '../../../react/root/ContextMenuContext';
 import { useAssetCatalog } from '../asset-manager/token-creator/useAssetCatalog';
@@ -31,7 +31,12 @@ export function DungeonGeneratorPage(props: DungeonGeneratorPageProps): React.JS
 
 function Page({ app, collectionId, onCollectionChange, onCreated, onClose }: DungeonGeneratorPageProps): React.JSX.Element {
   const wizard = useWizard({ app, collectionId, onCreated });
-  const { collections } = useAssetCatalog(app, true);
+  const { assetService, collections } = useAssetCatalog(app, true);
+  // A collection chosen here that went meanwhile gives way to the default one.
+  useEffect(() => {
+    if (!assetService || collections.length === 0 || collections.some((collection) => collection.id === collectionId)) return;
+    onCollectionChange(assetService.getDefaultCollectionId());
+  }, [assetService, collections, collectionId, onCollectionChange]);
   return (
     <div className="atlas-dungeon-generator-page" inert={wizard.actions.creating}>
       <div className="atlas-dungeon-generator-page__grid">
