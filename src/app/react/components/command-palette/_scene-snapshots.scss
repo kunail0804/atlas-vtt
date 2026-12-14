@@ -239,7 +239,10 @@ $snapshots-min-height: 240px;
     }
   }
 
+  // The date takes the pointer and the keyboard for its tooltip (the exact date); the rest of the caption lets clicks through to the image.
   &__date {
+    @include atlas-focus-ring;
+    pointer-events: auto;
     font-size: $font-ui-smaller;
     font-variant-numeric: tabular-nums;
     color: rgb(255 255 255 / 0.66);

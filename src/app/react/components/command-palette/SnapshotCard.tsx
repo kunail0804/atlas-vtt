@@ -106,7 +106,7 @@ export function SnapshotCard({
           </button>
         )}
         <LabelTooltip label={t(updatedAt ? 'snapshots.updatedAt' : 'snapshots.savedAt', { date: dateFormat.format(takenAt) })} describe>
-          <span className="atlas-snapshot-card__date">{formatRelativeTime(takenAt)}</span>
+          <span className="atlas-snapshot-card__date" tabIndex={0}>{formatRelativeTime(takenAt)}</span>
         </LabelTooltip>
       </div>
     </div>
