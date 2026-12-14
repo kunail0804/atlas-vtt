@@ -10,7 +10,10 @@ interface LootRollerTutorialsProps {
   rolled: boolean;
 }
 
-/** The loot roller's tour the first time it has items, then the tour of the first roll's cards. */
+/**
+ * The loot roller's tour the first time it has items, then the tour of the first roll's cards. Each
+ * has a key of its own, so the second starts at its first step instead of where the first ended.
+ */
 export function LootRollerTutorials({ hasRarities, rolled }: LootRollerTutorialsProps): React.ReactElement | null {
   const settings = useAtlasSettings();
   const hotkeyLabel = useHotkeyLabels();
@@ -18,6 +21,7 @@ export function LootRollerTutorials({ hasRarities, rolled }: LootRollerTutorials
   if (settings.shouldShowTutorial('lootRoller')) {
     return (
       <Tutorial
+        key="lootRoller"
         settings={settings}
         id="lootRoller"
         label={LOOT_TUTORIAL_LABEL}
@@ -26,5 +30,5 @@ export function LootRollerTutorials({ hasRarities, rolled }: LootRollerTutorials
     );
   }
   if (!rolled) return null;
-  return <Tutorial settings={settings} id="lootResults" label={LOOT_TUTORIAL_LABEL} steps={LOOT_RESULT_STEPS} />;
+  return <Tutorial key="lootResults" settings={settings} id="lootResults" label={LOOT_TUTORIAL_LABEL} steps={LOOT_RESULT_STEPS} />;
 }

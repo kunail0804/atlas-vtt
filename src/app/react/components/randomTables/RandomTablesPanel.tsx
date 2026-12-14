@@ -24,7 +24,7 @@ import { LootRollerTutorials } from '../loot/LootRollerTutorials';
 import { CollectionSettingsModal } from '../CollectionSettingsModal';
 import { openTemplateEditor } from '../../../statblocks/editor/openTemplateEditor';
 import { useRandomTables } from './useRandomTables';
-import { librarySources, selectedSource } from './tableSelection';
+import { librarySources, selectedSource, showsLoot } from './tableSelection';
 import { TablesSidebar } from './TablesSidebar';
 import { tableName } from './tableFacts';
 import { TableSummary } from './TableSummary';
@@ -182,7 +182,7 @@ function RandomTablesPanel(): React.ReactElement {
         </>
       ) : (
         <div className="atlas-loot-roller__body">
-          <LootRollerTutorials hasRarities={sourceRoll.rarityCounts.size > 0} rolled={freshRollId !== null} />
+          {showsLoot(library, source) && <LootRollerTutorials hasRarities={sourceRoll.rarityCounts.size > 0} rolled={freshRollId !== null} />}
           <aside className="atlas-loot-roller__sidebar">
             <TablesSidebar
               library={library}

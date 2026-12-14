@@ -25,6 +25,12 @@ export function selectedSource(library: ListedLibrary, selected: string | undefi
   return sources.find((source) => source.id === selected) ?? sources[0] ?? null;
 }
 
+/** Whether the window shows loot: a base, or a table of the Items group. A text table or a generator is no loot. */
+export function showsLoot(library: ListedLibrary, source: SelectedSource | null): boolean {
+  if (source === null) return false;
+  return source.kind === 'base' || library.items.tables.some((table) => table.id === source.id);
+}
+
 /** Whether a name matches what was typed in the search: every word, in any case. */
 export function matchesSearch(name: string, search: string): boolean {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
