@@ -8,6 +8,7 @@ import { hasAssetTag } from '../../../../services/tagGroups';
 import { runInBackground } from '../../../../utils/backgroundTask';
 import { TagSearchModal } from '../TagSearchModal';
 import type { AssetTagChange } from '../utils/assetTags';
+import { favoriteChange, setFavorites } from '../utils/assetFavorites';
 import { COLLECTION_ICON } from '../components/collectionGlyph';
 import { t } from '../../../../i18n';
 
@@ -75,9 +76,23 @@ function tagsEntry(asset: AnyAsset, deps: AssetContextMenuDeps): ContextMenuEntr
   };
 }
 
-/** The menu's group that files the asset: player character, folder, collection and tags. */
+/** Favourite or no longer: the selection the clicked asset is in, as tags go (`favoriteChange`). */
+function favoriteEntries(selectedAssets: AnyAsset[], deps: AssetContextMenuDeps): ContextMenuEntry[] {
+  const { assetService } = deps;
+  if (!assetService || selectedAssets.length === 0) return [];
+  const { on } = favoriteChange(selectedAssets);
+  return [{
+    type: 'item',
+    label: on ? t('am.menu.addFavorite') : t('am.menu.removeFavorite'),
+    icon: on ? 'star' : 'star-off',
+    onClick: () => runInBackground(setFavorites(deps.app, assetService, selectedAssets), 'Marking favourites', t('am.menu.favoriteFailed')),
+  }];
+}
+
+/** The menu's group that files the asset: favourite, player character, folder, collection and tags. */
 export function assetOrganiseEntries(asset: AnyAsset, selectedAssets: AnyAsset[], deps: AssetContextMenuDeps): ContextMenuEntry[] {
   return [
+    ...favoriteEntries(selectedAssets, deps),
     ...playerCharacterEntries(asset, selectedAssets, deps),
     ...moveEntries(asset, selectedAssets, deps),
     tagsEntry(asset, deps),

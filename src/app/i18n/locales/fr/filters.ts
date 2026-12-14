@@ -19,6 +19,8 @@ export const filters: Translation = {
   'filters.layout': 'Mise en page',
   'filters.template': 'Modèle',
   'filters.tag': 'Étiquette',
+  'filters.favorites': 'Favoris',
+  'filters.favoritesOnly': 'Favoris seulement',
   'filters.linkHint': 'Liez des fiches à ces personnages pour les filtrer par facteur de puissance, type et plus encore.',
   'filters.showFewer': 'Afficher moins',
   'filters.showAll': 'Afficher les {count}',

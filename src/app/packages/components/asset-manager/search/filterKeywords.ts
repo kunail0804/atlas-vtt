@@ -8,7 +8,7 @@ import { t } from '../../../../i18n';
 
 /** A keyword of the asset search and what it filters. */
 export type FilterKeyword = QueryKeyword & (
-  | { kind: 'name' | 'tag' | 'statblock' | 'template' | 'text' }
+  | { kind: 'name' | 'tag' | 'favorite' | 'statblock' | 'template' | 'text' }
   | { kind: 'range' | 'options'; filterId: string }
 );
 
@@ -34,6 +34,12 @@ const STATBLOCK_VALUES: Readonly<Record<string, 'any' | 'linked' | 'unlinked'>> 
 export function statblockValue(value: string): 'any' | 'linked' | 'unlinked' | null {
   return STATBLOCK_VALUES[value.toLowerCase()] ?? null;
 }
+
+/** The words `is:` takes for favourites: `is:favorite`, `is:fav`, `is:starred`, and the British spelling. */
+const FAVORITE_VALUES: ReadonlySet<string> = new Set(['favorite', 'favourite', 'fav', 'favorites', 'favourites', 'starred']);
+
+/** Whether `is:value` asks for favourites. */
+export const isFavoriteValue = (value: string): boolean => FAVORITE_VALUES.has(value.toLowerCase());
 
 /** Bounds as typed: one value (`1/4`) or a range (`1-3`, `1..3`, `1/4–2`). */
 export function rangeValue(value: string): NumericRange | null {
@@ -77,12 +83,16 @@ function creatureKeyword(definition: CreatureFilterDefinition, taken: Set<string
     : { kind: 'options', filterId: definition.id, prefix: names.prefix, aliases, numeric: false, negatable: true, description: definition.label };
 }
 
-/** The keywords the search of a tab understands: name and tag everywhere, statblock fields on the tabs of characters. */
-export function filterKeywords(tab: Tab, definitions: readonly CreatureFilterDefinition[]): FilterKeyword[] {
+/**
+ * The keywords the search of a tab understands: name and tag everywhere, `is:favorite` where the search
+ * can show favourites alone (`favorites`), statblock fields on the tabs of characters.
+ */
+export function filterKeywords(tab: Tab, definitions: readonly CreatureFilterDefinition[], favorites = false): FilterKeyword[] {
   const keywords: FilterKeyword[] = [
     { kind: 'name', prefix: 'name', aliases: ['n'], numeric: false, description: t('filters.keyword.name') },
     { kind: 'tag', prefix: 'tag', aliases: ['tags'], numeric: false, description: t('filters.tag') },
   ];
+  if (favorites) keywords.push({ kind: 'favorite', prefix: 'is', aliases: [], numeric: false, description: t('filters.favorites'), accepts: isFavoriteValue });
   if (!isCharacterTab(tab)) return keywords;
   keywords.push({ kind: 'statblock', prefix: 'statblock', aliases: ['sb'], numeric: false, description: t('filters.keyword.statblock'), accepts: (value) => statblockValue(value) !== null });
   // Last, so a typed "t" offers the type before them; `layout:` is the template's name from before native templates

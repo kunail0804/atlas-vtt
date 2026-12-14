@@ -51,20 +51,23 @@ export interface DisplayedContent {
 /** The search, the filters and the sorting applied to the loaded assets and folders, and the place the pane shows. */
 export function useDisplayedContent({ isOpen, activeTab, selectedCollection, search, setSearch, data, sel, visibleIds }: DisplayedContentOptions): DisplayedContent {
   const filterDefinitions = useCollectionFilterDefinitions(data.app, data.assetService, selectedCollection);
-  const searchKeywords = useSearchKeywords(activeTab, filterDefinitions, search);
+  const searchKeywords = useSearchKeywords(activeTab, filterDefinitions, search, true);
 
   const assetFilter = useMemo((): AssetFilter => ({
     tab: activeTab,
     folderId: sel.selectedFolderId,
     search: searchKeywords.nameQuery,
     tags: sel.selectedTagIds.map((tagId) => data.availableTags.find((tag) => tag.id === tagId) ?? { id: tagId, name: tagId }),
-  }), [activeTab, sel.selectedFolderId, searchKeywords.nameQuery, sel.selectedTagIds, data.availableTags]);
+    favorites: sel.favoritesOnly,
+  }), [activeTab, sel.selectedFolderId, searchKeywords.nameQuery, sel.selectedTagIds, sel.favoritesOnly, data.availableTags]);
 
   const creature = useCreatureFilters({
     app: data.app, definitions: filterDefinitions, isOpen,
     assets: data.assets, filter: assetFilter,
   });
 
+  const { favoritesOnly, setFavoritesOnly } = sel;
+  const favorites = useMemo(() => ({ on: favoritesOnly, set: setFavoritesOnly }), [favoritesOnly, setFavoritesOnly]);
   const filterSearch = useFilterSearch({
     keywords: searchKeywords,
     setSearch,
@@ -72,6 +75,7 @@ export function useDisplayedContent({ isOpen, activeTab, selectedCollection, sea
     tags: data.availableTags,
     tagIds: sel.selectedTagIds,
     setTagIds: sel.setSelectedTagIds,
+    favorites,
   });
 
   const displayedAssets = useMemo(
@@ -99,7 +103,7 @@ export function useDisplayedContent({ isOpen, activeTab, selectedCollection, sea
     folders: displayedFolders,
     folderId: sel.selectedFolderId,
     folderPath: sel.selectedFolderId ? sel.getFolderPath(sel.selectedFolderId) : [],
-    refinement: [searchKeywords.nameQuery, sel.sortBy, sel.sortOrder, ...sel.selectedTagIds, creature.refinementKey].join('\n'),
+    refinement: [searchKeywords.nameQuery, sel.sortBy, sel.sortOrder, ...sel.selectedTagIds, String(sel.favoritesOnly), creature.refinementKey].join('\n'),
   });
 
   visibleIds.current = {
