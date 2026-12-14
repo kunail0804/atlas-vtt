@@ -18,7 +18,7 @@ const CLOSE_TEXT: Readonly<Record<number, string>> = {
   [CLOSE.movedAway]: 'Ta place a été reprise depuis un autre navigateur ou appareil, avec l\'accord du MJ.',
   [CLOSE.unknownKey]: 'Ta place n\'est plus gardée sur ce navigateur : entre à nouveau.',
   [CLOSE.version]: 'Cette page n\'est plus à jour : recharge-la.',
-  [CLOSE.rateLimited]: 'Trop de messages envoyés d\'un coup.',
+  [CLOSE.rateLimited]: 'Ta page a envoyé trop de messages d\'un coup : la table l\'a déconnectée, et ce qu\'elle envoyait est perdu.',
   [CLOSE.protocol]: 'Erreur de communication avec la table.',
 };
 

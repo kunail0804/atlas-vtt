@@ -8,6 +8,7 @@ import { createAccount } from './account.ts';
 import { createAssetStore } from './assetStore.ts';
 import { createDiagnostics } from './diagnostics.ts';
 import { IdleStop } from './idle.ts';
+import type { PlayerRateLimits } from './playerLimits.ts';
 import { Link } from './link.ts';
 import { readJson, sendJson, sendText } from './respond.ts';
 import { servePlayerPage } from './staticFiles.ts';
@@ -28,6 +29,8 @@ export interface RelayOptions {
   /** Before anyone connected for the first time, stop after this long instead; null or absent: `idleStopMs`. */
   readonly firstIdleStopMs?: number | null;
   readonly onIdle: () => void;
+  /** How fast a player's page may send; absent: `DEFAULT_PLAYER_RATE_LIMITS`. */
+  readonly playerLimits?: PlayerRateLimits;
 }
 
 export interface RunningRelay {
@@ -79,7 +82,7 @@ function listen(server: Server, port: number, host: string): Promise<number> {
 }
 
 export async function startRelay(options: RelayOptions): Promise<RunningRelay> {
-  const tables = new Tables(new TableStore(options.dataDir));
+  const tables = new Tables(new TableStore(options.dataDir), options.playerLimits);
   // Compression is off: every frame would pay for deflate on both ends, and latency matters more
   // than bytes here. `ws` sets TCP_NODELAY on every socket, so small frames leave at once.
   // The frame limits leave room for the protocol's own (MAX_GM_FRAME, MAX_PLAYER_FRAME), which `Link`

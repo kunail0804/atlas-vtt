@@ -142,6 +142,8 @@ export const online = {
   'online.seats.loading': 'The worlds and the table\'s players are still loading. Try again in a moment.',
   'online.seats.newer': 'The table\'s players file is from a newer Atlas.',
   'online.seats.noTable': 'Start an online table first.',
+  'online.player.rateLimited': '{name}\'s page sent too many messages at once: the relay disconnected it, and what it was sending was lost. It reconnects by itself.',
+  'online.player.rateLimitedSomeone': 'A player\'s page sent too many messages at once: the relay disconnected it, and what it was sending was lost. It reconnects by itself.',
   'online.seats.unreadable': 'Atlas cannot read {file}. It keeps what it read last and changes nothing in the file until it can read it again.',
   'online.seats.tableFileName': 'The online table keeps a file by this name in the worlds\' folder.',
   'online.selectTokensFirst': 'Select tokens on the map first.',

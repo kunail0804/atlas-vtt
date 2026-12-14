@@ -170,7 +170,8 @@ export type RelayFrame =
   /** `gmLevel`: what the table's GM serves (`GM_LEVEL`) while one is there; an older relay names none. `clock`: as the GM's. */
   | { readonly v: 1; readonly t: 'welcome'; readonly role: 'player'; readonly id: string; readonly key: string; readonly gmOnline: boolean; readonly gmLevel?: number; readonly clock?: true }
   | { readonly v: 1; readonly t: 'player-joined'; readonly id: string; readonly name: string }
-  | { readonly v: 1; readonly t: 'player-left'; readonly id: string }
+  /** `limited`: the player's page sent faster than the relay allows and was cut off; it reconnects by itself. */
+  | { readonly v: 1; readonly t: 'player-left'; readonly id: string; readonly limited?: true }
   /** The GM came or went; `level`: what the GM who came serves, named by a relay that knows it. */
   | { readonly v: 1; readonly t: 'gm'; readonly online: boolean; readonly level?: number }
   /**
@@ -298,7 +299,8 @@ export function parseRelayFrame(text: string): RelayFrame | null {
       return player === null ? null : { v: 1, t: 'player-joined', ...player };
     }
     case 'player-left':
-      return typeof value.id === 'string' ? { v: 1, t: 'player-left', id: value.id } : null;
+      if (typeof value.id !== 'string') return null;
+      return value.limited === true ? { v: 1, t: 'player-left', id: value.id, limited: true } : { v: 1, t: 'player-left', id: value.id };
     case 'knock': {
       const knock = knockInfo(value);
       return knock === null ? null : { v: 1, t: 'knock', ...knock };

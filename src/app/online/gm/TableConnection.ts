@@ -15,7 +15,8 @@ export interface TableEvents {
   /** Welcomed, first or after a reconnect: everything the players should have goes out again. */
   welcome(players: readonly PlayerInfo[]): void;
   joined(player: PlayerInfo): void;
-  left(player: string): void;
+  /** `limited`: the relay cut the player's page off for sending too fast; it reconnects by itself. */
+  left(player: string, limited: boolean): void;
   message(from: string, body: unknown): void;
   /** The table closes at `closesAt` (the relay's clock) because its account may no longer host; null: it does not, said by the relay or by a welcome. */
   access(closesAt: number | null): void;
@@ -312,7 +313,7 @@ export class TableConnection {
     } else if (frame.t === 'player-left') {
       this.players.delete(frame.id);
       this.dropUnreachable();
-      this.events.left(frame.id);
+      this.events.left(frame.id, frame.limited === true);
     } else if (frame.t === 'game' && frame.from !== undefined) this.events.message(frame.from, frame.body);
   }
 
