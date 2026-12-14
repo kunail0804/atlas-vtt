@@ -6,7 +6,8 @@ import { useAtlasSettings } from '../keyboard/useMapHotkeys';
 import type { SettingsService, TutorialId } from '../services/SettingsService';
 import { useDialogFocus } from './useDialogFocus';
 import { useTutorialTarget } from './useTutorialTarget';
-import { placeTutorialCard } from './tutorialPlacement';
+import { placeTutorialCard, TUTORIAL_GAP } from './tutorialPlacement';
+import { useCardHeight } from './useCardHeight';
 import { t } from '../i18n';
 import { portalHost } from '../host/portalHost';
 
@@ -61,11 +62,13 @@ function TutorialCard({ settings, id, steps, label = t('tour.label'), action, ro
   };
   // Screenshots need room to be read.
   const seen = visibleViewport(window);
-  const width = Math.min(step.image ? 440 : 360, seen.right - 32);
-  const height = card.current?.offsetHeight ?? 240;
+  const width = Math.min(step.image ? 440 : 360, seen.right - 2 * TUTORIAL_GAP);
+  // The card never grows past the window: its text scrolls, its buttons stay in view.
+  const maxHeight = Math.max(0, seen.bottom - 2 * TUTORIAL_GAP);
+  const height = Math.min(useCardHeight(card), maxHeight);
   const placement: React.CSSProperties = rect
-    ? { width, ...placeTutorialCard(rect, { width, height }, { width: seen.right, height: seen.bottom }) }
-    : { width, left: (seen.right - width) / 2, top: Math.max(16, (seen.bottom - height) / 2) };
+    ? { width, maxHeight, ...placeTutorialCard(rect, { width, height }, { width: seen.right, height: seen.bottom }) }
+    : { width, maxHeight, left: (seen.right - width) / 2, top: Math.max(TUTORIAL_GAP, (seen.bottom - height) / 2) };
   return createPortal(
     <div className="atlas-vtt-plugin atlas-vtt-root atlas-onboarding-overlay">
       <div
@@ -75,23 +78,25 @@ function TutorialCard({ settings, id, steps, label = t('tour.label'), action, ro
           : { left: seen.right / 2, top: seen.bottom / 2, width: 0, height: 0 }}
       />
       <div ref={card} className="atlas-onboarding-card" style={placement} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={bodyId} onKeyDown={onKeyDown}>
-        {step.image && <img className="atlas-onboarding-image" src={step.image.src} alt={step.image.alt} />}
-        <div className="atlas-onboarding-content">
-          <div className="atlas-onboarding-eyebrow">
-            <span>{label}</span>
-            {steps.length > 1 && (
-              <span className="atlas-onboarding-progress">
-                <span className="atlas-onboarding-progress__label">{t('tour.progress', { step: at + 1, total: steps.length })}</span>
-                {steps.map((_, i) => <span key={i} aria-hidden="true" className={dotClassName(i, at)} />)}
-              </span>
-            )}
-          </div>
-          <div className="atlas-onboarding-step" key={at}>
-            <h3 id={titleId}>{step.title}</h3>
-            <p id={bodyId}>{step.body}</p>
-            {step.keys && step.keys.length > 0 && (
-              <div className="atlas-onboarding-keys">{step.keys.map(key => <kbd key={key}>{key}</kbd>)}</div>
-            )}
+        <div className="atlas-onboarding-scroll">
+          {step.image && <img className="atlas-onboarding-image" src={step.image.src} alt={step.image.alt} />}
+          <div className="atlas-onboarding-content">
+            <div className="atlas-onboarding-eyebrow">
+              <span>{label}</span>
+              {steps.length > 1 && (
+                <span className="atlas-onboarding-progress">
+                  <span className="atlas-onboarding-progress__label">{t('tour.progress', { step: at + 1, total: steps.length })}</span>
+                  {steps.map((_, i) => <span key={i} aria-hidden="true" className={dotClassName(i, at)} />)}
+                </span>
+              )}
+            </div>
+            <div className="atlas-onboarding-step" key={at}>
+              <h3 id={titleId}>{step.title}</h3>
+              <p id={bodyId}>{step.body}</p>
+              {step.keys && step.keys.length > 0 && (
+                <div className="atlas-onboarding-keys">{step.keys.map(key => <kbd key={key}>{key}</kbd>)}</div>
+              )}
+            </div>
           </div>
         </div>
         <div className="atlas-onboarding-actions">

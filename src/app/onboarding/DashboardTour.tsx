@@ -2,7 +2,7 @@ import React from 'react';
 import type { App } from 'obsidian';
 import { Tutorial } from './Tutorial';
 import { SettingsService } from '../services/SettingsService';
-import { isOnScreen, useWatched } from './useWatched';
+import { isFreeForTour, useWatched } from './useWatched';
 import { t } from '../i18n';
 
 interface DashboardTourProps {
@@ -14,9 +14,12 @@ interface DashboardTourProps {
   onCreateScene: () => void;
 }
 
-/** Atlas' welcome: the first time the start page shows, what Atlas is and where things begin. */
+/**
+ * Atlas' welcome: the first time the start page shows, what Atlas is and where things begin. It waits
+ * while a modal is open (the changelog after an update), and is marked seen only once it was finished.
+ */
 export function DashboardTour({ app, root, hasScene, onCreateScene }: DashboardTourProps): React.JSX.Element | null {
-  const shown = useWatched(root, isOnScreen);
+  const shown = useWatched(root, isFreeForTour);
   if (!shown) return null;
   return (
     <Tutorial
