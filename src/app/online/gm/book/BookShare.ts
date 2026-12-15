@@ -122,6 +122,7 @@ export class BookShare implements LootRecipientSource {
       changed: (path) => this.whileRunning(() => this.passes.of(this.characters.playersOfNote(path))),
       answered: (player, asSent) => this.whileRunning(() => this.resendStatblock(player, asSent)),
       owe: (player) => this.whileRunning(() => this.owed.owe(player)),
+      timers: ports,
       failed: (path) => this.whileRunning(() => ports.notice(t('online.statblockFailed', { name: noteName(path) }))),
     });
     this.rests = new BookRests({

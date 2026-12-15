@@ -23,12 +23,14 @@ const ABILITIES: StatblockTemplate = templateOf(
 );
 const MAGE: ResolvedStatblock = resolvedOf(TEMPLATE, { name: 'Mage recette', hp: 40, traits: [{ name: 'Arcane', desc: LONG }] });
 const never = <T>(): Promise<T> => new Promise<T>(() => undefined);
+/** The table's timers as the GM's side hands them on, on the test's fake clock. */
+const TIMERS = { setTimer: (run: () => void, ms: number): number => setTimeout(run, ms) as unknown as number, clearTimer: (timer: number): void => clearTimeout(timer) };
 
 describe('a player\'s statblock that cannot be prepared', () => {
   let failed: string[];
   let changed: number;
   const sheets = (read: () => Promise<ResolvedStatblock | null>, stored?: AssetStoring, readLink?: () => Promise<string | null>): StatblockSheets =>
-    new StatblockSheets({ read, now: () => 0, changed: () => void (changed += 1), failed: (path) => void failed.push(path), stored, ...(readLink && { readLink }) });
+    new StatblockSheets({ read, now: () => 0, changed: () => void (changed += 1), failed: (path) => void failed.push(path), stored, timers: TIMERS, ...(readLink && { readLink }) });
   /**
    * Asks for the statblock, lets `ms` pass and the real work in between (hashing takes the crypto's
    * own time) and asks again, until it is drawn or `tries` ran out.
