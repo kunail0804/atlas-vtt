@@ -111,13 +111,15 @@ describe('a player\'s own character\'s statblock at a running table', () => {
   it('is sent to the character\'s player alone, after their book, with nothing of what players may not see', async () => {
     const { online, socket } = await linkedTable();
     const all = delivered(socket);
+    // Before the token links the note her character has none, and her page is told so rather than left waiting.
     const ana = statblocks(all, ANA);
-    expect(ana).toHaveLength(1);
-    expect(ana[0]).toMatchObject({ editable: true, displayName: 'Brannoch', abilities: [{ name: 'Actions', tabs: [{ list: 'actions', entries: [{ name: 'Cleave' }] }] }] });
-    expect(speedOf(ana[0])).toBe('30 ft.');
-    // Ben plays Mira, who has no statblock: he is sent none, and nothing of Brannoch's.
-    expect(statblocks(all, BEN)).toEqual([]);
-    expect(ofType(all, 'book-statblock').filter(({ to }) => to !== ANA)).toEqual([]);
+    expect(ana).toHaveLength(2);
+    expect(ana[0]).toBeNull();
+    expect(ana[1]).toMatchObject({ editable: true, displayName: 'Brannoch', abilities: [{ name: 'Actions', tabs: [{ list: 'actions', entries: [{ name: 'Cleave' }] }] }] });
+    expect(speedOf(ana[1])).toBe('30 ft.');
+    // Ben plays Mira, who has no statblock: he is told he has none, and sent nothing of Brannoch's.
+    expect(statblocks(all, BEN)).toEqual([null]);
+    expect(ofType(all, 'book-statblock').filter(({ to }) => to !== ANA).map(({ body }) => body.statblock)).toEqual([null]);
     const toBen = traffic(all.filter(({ to }) => to === BEN || to === ALL_PLAYERS));
     for (const his of ['Cleave', '30 ft.', 'sailed']) expect(toBen).not.toContain(his);
     for (const secret of [SECRET, BODY, BRANNOCH_NOTE, 'atlas-template']) expect(traffic(all)).not.toContain(secret);
@@ -179,8 +181,9 @@ describe('a player\'s own character\'s statblock at a running table', () => {
     table.tab.store.set(cave({ brannoch: { statblockPath: BRANNOCH_NOTE }, mira: { statblockPath: BRANNOCH_NOTE } }));
     await advance(BOOK_POLL_MS);
     const all = delivered(table.socket);
-    expect(statblocks(all, ANA).map(speedOf)).toEqual(['30 ft.']);
-    expect(statblocks(all, BEN).map(speedOf)).toEqual(['30 ft.']);
+    // Before the tokens link the note, neither character has a statblock: each page is told so first.
+    expect(statblocks(all, ANA).map(speedOf)).toEqual([undefined, '30 ft.']);
+    expect(statblocks(all, BEN).map(speedOf)).toEqual([undefined, '30 ft.']);
 
     // Nothing changed: neither is drawn or sent again.
     const since = all.length;
@@ -210,14 +213,15 @@ describe('a player\'s own character\'s statblock at a running table', () => {
     ownership.give([BRANNOCH], {}, BEN);
     await advance(BOOK_POLL_MS);
     const after = delivered(socket).slice(since);
-    // Ana's book is empty and comes without a statblock (the page clears it with every book); Ben's is Brannoch's.
-    expect(kinds(after, ANA)).toEqual(['book']);
+    // Ana's book is empty and is followed by no statblock, so her page drops Brannoch's; Ben's is Brannoch's.
+    expect(kinds(after, ANA)).toEqual(['book', 'book-statblock']);
+    expect(statblocks(after, ANA)).toEqual([null]);
     expect(kinds(after, BEN)).toEqual(['book', 'book-statblock']);
     expect(statblocks(after, BEN)[0]).toMatchObject({ displayName: 'Brannoch' });
     online.stop();
   });
 
-  it('is the library token\'s note where the token links none, and nothing while a player has no character', async () => {
+  it('is the library token\'s note where the token links none, and none while a player has no character', async () => {
     notes.library.set(MIRA_ART, MIRA_NOTE);
     notes.put(MIRA_NOTE, TEMPLATE, note('Mira', '25 ft.'));
     const { online, socket } = await openTable(new BookShelf(), PLAYERS, undefined, WITH_CAL);
@@ -225,14 +229,15 @@ describe('a player\'s own character\'s statblock at a running table', () => {
     await advance(1_000);
     const all = delivered(socket);
     expect(statblocks(all, BEN).map(speedOf)).toEqual(['25 ft.']);
-    expect(statblocks(all, ANA)).toEqual([]);
-    expect(kinds(all, CAL)).toEqual(['book']);
+    expect(statblocks(all, ANA)).toEqual([null]);
+    expect(kinds(all, CAL)).toEqual(['book', 'book-statblock']);
+    expect(statblocks(all, CAL)).toEqual([null]);
     online.stop();
   });
 
   it('names the whole text of a long value by the id the store keeps it under, to its player alone', async () => {
     const { online, socket } = await linkedTable();
-    const story = statblocks(delivered(socket), ANA)[0]?.blocks.find((block) => block.k === 'value' && block.value.look === 'markdown');
+    const story = statblocks(delivered(socket), ANA).find((statblock) => statblock !== null)?.blocks.find((block) => block.k === 'value' && block.value.look === 'markdown');
     const whole = story?.k === 'value' ? story.value.text.whole : undefined;
     expect(whole).toEqual(await storedRef(new TextEncoder().encode(STORY).slice(), TEXT_MIME_TYPE));
     expect(JSON.stringify(delivered(socket).filter(({ to }) => to !== ANA))).not.toContain(whole?.hash);

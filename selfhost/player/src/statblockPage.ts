@@ -40,6 +40,8 @@ const SIGILS = ['hp', 'armor', 'level', 'type'] as const;
 export class StatblockSheet {
   private statblock: BookStatblock | null = null;
   private received = false;
+  /** Whether the GM's Atlas said the statblock could not be read or drawn. */
+  private failed = false;
   private notes: readonly FoundNote[] = [];
   private character: BookCharacter | null = null;
   private readonly drafts = new Map<string, string>();
@@ -51,8 +53,9 @@ export class StatblockSheet {
 
   constructor(private readonly ports: StatblockPorts) {}
 
-  receive(statblock: BookStatblock | null): void {
+  receive(statblock: BookStatblock | null, failed = false): void {
     this.received = true;
+    this.failed = statblock === null && failed;
     this.statblock = statblock;
     // A rest's form belongs to the statblock it was opened on; a button gone takes it along.
     if (this.ui.rest !== null && !(statblock?.recovery ?? []).some((rest) => rest.id === this.ui.rest?.button)) this.ui.rest = null;
@@ -82,7 +85,7 @@ export class StatblockSheet {
     const page = node('div', 'book-page sb-page');
     const statblock = this.statblock;
     if (statblock === null) {
-      page.append(node('p', 'book-empty', this.received ? TEXT.sheet.none : TEXT.sheet.coming));
+      page.append(node('p', 'book-empty', this.failed ? TEXT.sheet.failed : this.received ? TEXT.sheet.none : TEXT.sheet.coming));
       return page;
     }
     const context = this.context(statblock);

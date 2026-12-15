@@ -1,3 +1,4 @@
+import type { DeadlineTimers } from './statblockDeadline.ts';
 import type { BookAbilityMessage, BookFieldMessage, BookListMessage, BookStatblock } from '../../protocol/index.ts';
 import type { ResolvedStatblock } from '../../../statblocks/model/resolvedTypes';
 import type { NotePatch } from '../../../statblocks/notes/patchTypes';
@@ -31,6 +32,10 @@ export interface StatblockSharePorts {
   answered(player: string, asSent: boolean): void;
   /** A player's edit was refused once it was written: they are owed their whole book. */
   owe(player: string): void;
+  /** The note at `path` could not be read, or its statblock not drawn, for its players: the GM is told. */
+  failed?(path: string): void;
+  /** What reads and drawings are timed by. */
+  readonly timers?: DeadlineTimers;
 }
 
 /** A player's edit of their character's statblock: a value, an entry of a list, or an ability. */

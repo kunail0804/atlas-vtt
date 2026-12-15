@@ -1,3 +1,4 @@
+import type { DeadlineTimers } from './statblockDeadline.ts';
 import { MAX_CARD_COLUMNS, MAX_CARD_WIDTH, MAX_COLUMN_WIDTH, MIN_CARD_WIDTH, MIN_COLUMN_WIDTH, type AbilityComponent, type BookStatblock, type SheetCard, type SheetSigils, type SheetValue } from '../../protocol/index.ts';
 import type { ResourceDefinition, ResourceValue } from '../../../resources/resourceTypes';
 import { FALLBACK_PANEL_WIDTH, paneCardWidth } from '../../../statblocks/editor/note-panel/paneCardWidth';
@@ -52,6 +53,8 @@ function sheetCard(template: StatblockTemplate, panelWidth: number | undefined, 
 export interface DrawnStatblock {
   readonly statblock: BookStatblock | null;
   readonly texts: readonly SheetTextAsset[];
+  /** Set where the note could not be read or drawn (an error, or too long): the player gets no statblock and is told why. */
+  readonly failed?: true;
 }
 
 /** The template a native statblock is drawn with for its player, and whether they may change it; null for a statblock of Fantasy Statblocks or the auto template. */
@@ -141,12 +144,12 @@ async function linkedTexts(input: StatblockSheetInput): Promise<ReadonlyMap<stri
 }
 
 /** The statblock drawn with the texts its abilities link and every whole text it names by hash (drawn twice: hashing takes a promise), and those texts to store. */
-export async function drawnStatblock(input: StatblockSheetInput, stored?: AssetStoring): Promise<DrawnStatblock> {
+export async function drawnStatblock(input: StatblockSheetInput, stored?: AssetStoring, timers?: DeadlineTimers): Promise<DrawnStatblock> {
   const linked = await linkedTexts(input);
   const first = new SheetTexts(new Map(), linked);
   const statblock = statblockSheet(input, first);
   if (statblock === null || first.wanted.size === 0) return { statblock, texts: [] };
-  const assets = await first.hashed(stored);
+  const assets = await first.hashed(stored, timers);
   const drawn = statblockSheet(input, new SheetTexts(new Map([...assets].map(([text, asset]) => [text, asset.ref])), linked));
   const named = new Set(namedTexts(drawn));
   return { statblock: drawn, texts: [...assets.values()].filter((asset) => named.has(asset.ref.hash)) };

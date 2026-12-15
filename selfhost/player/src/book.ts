@@ -106,7 +106,7 @@ export class BookPanel {
     else if (this.book !== null && message.t === 'book-item') {
       this.book = { ...this.book, items: [...this.book.items.filter((item) => item.id !== message.item.id), message.item] };
       this.tell(TEXT.book.newItem(message.item.name));
-    } else if (message.t === 'book-statblock') this.sheet.receive(message.statblock);
+    } else if (message.t === 'book-statblock') this.sheet.receive(message.statblock, message.failed === true);
     else if (message.t === 'book-rest-answer') this.sheet.receiveRestAnswer(message);
     this.tellAvailable();
     if (!this.panel.hidden) this.render();
